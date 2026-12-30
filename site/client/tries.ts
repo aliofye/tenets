@@ -3,14 +3,14 @@ export type Try = { tab: string; tenet: string; file: string; wrong: string; rig
 
 export const TRIES: Try[] = [
   {
-    tab: 'Import',
+    tab: 'Reach across features',
     tenet: 'react-web/unidirectional-imports',
     file: 'web/components/Price.tsx',
     wrong: "import { cart } from '../features/cart/cart';\nimport { cents } from '../lib/cents';\n\nexport const Price = () => <b>{cents(cart.total)}</b>;\n",
     right: "import { cents } from '../lib/cents';\n\nexport const Price = ({ total }: { total: number }) => (\n  <b>{cents(total)}</b>\n);\n",
   },
   {
-    tab: 'Error',
+    tab: 'Swallow an error',
     tenet: 'architecture/no-swallowed-errors',
     file: 'server/orders/ordersService.ts',
     wrong: 'export const orders = async () => {\n  try {\n    return await store.orders();\n  } catch {\n    return [];\n  }\n};\n',
@@ -18,7 +18,7 @@ export const TRIES: Try[] = [
       "export const orders = async () => {\n  try {\n    return await store.orders();\n  } catch (cause) {\n    throw new Error('Could not read the orders', { cause });\n  }\n};\n",
   },
   {
-    tab: 'Layer',
+    tab: 'Leak HTTP inward',
     tenet: 'hono/http-is-an-adapter',
     file: 'server/orders/refund.ts',
     wrong:
@@ -27,7 +27,7 @@ export const TRIES: Try[] = [
       "import { DomainError } from '../util/domainError';\n\nexport const refund = (order: Order) => {\n  if (order.isRefunded) throw new DomainError('failed_precondition', 'Refunded already');\n};\n",
   },
   {
-    tab: 'Commit',
+    tab: 'Mumble a commit',
     tenet: 'git/conventional-commits',
     file: 'COMMIT_MSG',
     wrong: 'fixed some stuff\n',

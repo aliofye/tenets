@@ -1,4 +1,4 @@
-<h1><img src="site/logo.svg" alt="Tenets" width="420"></h1>
+<h1><img src="site/logo.svg" alt="Tenets" width="300"></h1>
 
 What recognised experts and the authors of your tools say good code is, taught to whoever writes it and checked as it grows.
 

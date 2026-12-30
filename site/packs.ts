@@ -3,7 +3,6 @@ import { isOpinion, sourcesOf } from '../engine/guide';
 import type { Pack, Tenet } from '../engine/types';
 import { ALWAYS } from '../packs/all';
 import { code, command, escaped, sentence } from './html';
-import { glassAt } from './paint';
 
 type Fill = (text: string) => string;
 
@@ -17,44 +16,51 @@ const exampleOf = ({ example }: Tenet, fill: Fill): string => {
 
 const sourceLine = (tenet: Tenet, pack: Pack): string => {
   const links = sourcesOf(tenet).map(({ name, url }) => `<a href="${escaped(url)}">${escaped(name)}</a>`);
-  if (links.length > 0) return `<p class="source">Source: ${links.join(', ')}</p>`;
-  return isOpinion(tenet, [pack]) ? '<p class="source"><b>An opinion</b>, with no source</p>' : '';
+  if (links.length > 0) return `<p class="source">As written by ${links.join(', ')}</p>`;
+  return isOpinion(tenet, [pack]) ? '<p class="source">An opinion, with no source</p>' : '';
 };
 
-const tenetRow = (tenet: Tenet, pack: Pack, fill: Fill): string => {
+const tenetRow = (tenet: Tenet, place: number, pack: Pack, fill: Fill): string => {
   const { id, says, why, how, sign } = tenet;
   const isChecked = checksOf(tenet).length > 0;
-  return `<li id="${id}" data-tenet class="${isChecked ? 'checked' : 'taught'}"><details><summary>${sentence(fill(says))}</summary>
+  return `<li id="${id}" data-tenet><details><summary><sup>${place}</sup><span>${sentence(fill(says))}</span>${isChecked ? '<em>checked</em>' : ''}</summary><div class="more">
 <p>${sentence(fill(why))}.</p>
-${how ? `<p><b>How</b> ${sentence(fill(how))}.</p>` : ''}${sign ? `<p><b>You broke it when</b> ${sentence(fill(sign))}.</p>` : ''}${exampleOf(tenet, fill)}
-${sourceLine(tenet, pack)}</details></li>`;
+${how ? `<p><b>How</b> ${sentence(fill(how))}.</p>` : ''}${sign ? `<p><b>Thou hast broken it when</b> ${sentence(fill(sign))}.</p>` : ''}${exampleOf(tenet, fill)}
+${sourceLine(tenet, pack)}<p class="source"><a href="#${id}">Link to this tenet</a></p></div></details></li>`;
 };
 
-const COLUMNS = 3;
-
-/** A small window with a pane for each of the pack's tenets. */
-const lancet = ({ tenets = [] }: Pack, glass: string): string => {
-  const rows = Math.ceil(tenets.length / COLUMNS);
-  const panes = tenets.map((tenet, index) => {
-    const row = Math.floor(index / COLUMNS);
-    const across = 200 / (row === rows - 1 ? tenets.length - row * COLUMNS : COLUMNS);
-    const kept = checksOf(tenet).length > 0 ? 'checked' : 'taught';
-    return `<rect class="pane ${glass} ${kept} s${(index * 3 + row) % 4}" x="${((index % COLUMNS) * across).toFixed(1)}" y="${((row * 300) / rows).toFixed(1)}" width="${across.toFixed(1)}" height="${(300 / rows).toFixed(1)}"/>`;
-  });
-  return `<svg viewBox="-8 -8 216 316" aria-hidden="true"><g clip-path="url(#lancet)">${panes.join('')}</g><path class="frame" d="M0 300V130C0 60 50 16 100 0C150 16 200 60 200 130V300Z"/></svg>`;
+/** What a pack is called on the page, where its own name is not how people write it. */
+const TITLES: Record<string, string> = {
+  architecture: 'Architecture',
+  'claude-agent': 'Claude agents',
+  drizzle: 'Drizzle',
+  electrobun: 'Electrobun',
+  git: 'Git',
+  hono: 'Hono',
+  performance: 'Performance',
+  react: 'React',
+  'react-native': 'React Native',
+  'react-web': 'React for the web',
+  server: 'Server',
+  shadcn: 'shadcn/ui',
+  style: 'Style',
+  'tanstack-query': 'TanStack Query',
+  typescript: 'TypeScript',
+  zod: 'Zod',
 };
+const titleOf = ({ name }: Pack): string => TITLES[name] ?? name;
 
-/** The packs as a row of windows, to choose one from. */
-export const windows = (packs: Pack[]): string =>
-  `<div class="windows" role="group" aria-label="Packs">${packs.map((pack, index) => `<button type="button" data-window="${pack.name}" aria-pressed="${index === 0}">${lancet(pack, glassAt(index))}<b>${pack.name}</b></button>`).join('')}</div>`;
+/** The packs as a list of contents, to choose one from. */
+export const contents = (packs: Pack[]): string =>
+  `<div class="contents" role="group" aria-label="Packs">${packs.map((pack, index) => `<button type="button" data-choose="${pack.name}" aria-pressed="${index === 0}"><b>${titleOf(pack)}</b><i>${pack.tenets?.length ?? 0} tenets</i></button>`).join('')}</div>`;
 
 const packSection = (pack: Pack, index: number, fill: Fill): string => {
   const { name, about, tenets = [] } = pack;
   const isAlways = ALWAYS.some((one) => one.name === name);
-  return `<section class="pack ${glassAt(index)}" id="${name}" data-pack aria-labelledby="${name}-title"${index === 0 ? '' : ' hidden'}>
-<header><h3 id="${name}-title">${name}</h3><p>${sentence(about.replace(' (always included)', ''))}.</p>
-${isAlways ? '<p><b>In every project</b></p>' : command(`bunx tenets add ${name}`)}</header>
-<ul>${tenets.map((tenet) => tenetRow(tenet, pack, fill)).join('\n')}</ul>
+  return `<section class="pack" id="${name}" data-pack aria-labelledby="${name}-title"${index === 0 ? '' : ' hidden'}>
+<header><h3 id="${name}-title">${titleOf(pack)}</h3><p>${sentence(about.replace(' (always included)', ''))}.</p>
+${isAlways ? '<p class="always">In every project</p>' : command(`bunx tenets add ${name}`)}</header>
+<ol>${tenets.map((tenet, place) => tenetRow(tenet, place + 1, pack, fill)).join('\n')}</ol>
 </section>`;
 };
 
