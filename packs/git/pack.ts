@@ -1,31 +1,41 @@
-import type { Pack } from '../../engine/types';
+import type { Pack, Tenet } from '../../engine/types';
 import { type CommitOptions, messageCheck, TYPES } from './commitMessage';
+
+const conventionalCommits = ({ types, letters }: Required<CommitOptions>): Tenet => ({
+  id: 'git/conventional-commits',
+  says: `A commit follows Conventional Commits: \`<type>(<optional scope>): <description>\`, in at most ${letters} characters`,
+  why: 'You can then tell what a commit is from a list, and make a changelog of them',
+  how: `The type is \`feat\` for a new feature, \`fix\` for a bug fix, or one of ${types
+    .filter((type) => type !== 'feat' && type !== 'fix')
+    .map((type) => `\`${type}\``)
+    .join(', ')}. A \`!\` before the colon marks a breaking change. For example: \`fix(chat): clear answered questions at once\``,
+  source: [
+    { name: 'Conventional Commits', url: 'https://www.conventionalcommits.org/en/v1.0.0/' },
+    { name: 'Beams, How to Write a Git Commit Message', url: 'https://cbea.ms/git-commit/' },
+  ],
+  check: messageCheck({ types, letters }),
+  example: { COMMIT_MSG: '# A comment of git\nFixed the chat ✗\n\nWhy, in more words.\n' },
+});
+
+const taught: Tenet[] = [
+  {
+    id: 'git/imperative-mood',
+    says: 'A subject is in the imperative mood, with no full stop',
+    why: 'It says what the commit does to the code when applied, as the messages git writes itself do',
+    how: 'Write "add", not "added" or "adds". Say what changed and why in the body',
+    source: { name: 'Git, Submitting Patches', url: 'https://git-scm.com/docs/SubmittingPatches#imperative-mood' },
+  },
+  {
+    id: 'git/one-logical-change',
+    says: 'A commit holds one logical change',
+    why: 'It can then be read, reverted or moved by itself',
+    source: { name: 'Git, Submitting Patches', url: 'https://git-scm.com/docs/SubmittingPatches#separate-commits' },
+  },
+];
 
 export const git = ({ types = TYPES, letters = 72 }: CommitOptions = {}): Pack => ({
   name: 'git',
-  about: 'Commit messages in one format, and hooks that run the checks (always included)',
+  about: 'Conventional Commits, and hooks that run the checks (always included)',
   directory: import.meta.dirname,
-  tenets: [
-    {
-      id: 'git/commit-format',
-      says: `A commit's subject is \`<type>(<optional scope>): <what changed>\`, in at most ${letters} letters`,
-      why: 'You can then tell what a commit is from a list, and make a changelog of them',
-      how: `The type is \`feat\` for something new a user can see or do, \`fix\` for something that was wrong for a user and now works, or one of ${types
-        .filter((type) => type !== 'feat' && type !== 'fix')
-        .map((type) => `\`${type}\``)
-        .join(', ')}. A \`!\` before the colon marks a breaking change. For example: \`fix(chat): Answered questions clear at once\``,
-      check: messageCheck({ types, letters }),
-      example: { COMMIT_MSG: '# A comment of git\nFixed the chat ✗\n\nWhy, in more words.\n' },
-    },
-    {
-      id: 'git/plain-subject',
-      says: 'A subject says what changed for the user, in plain words and the present tense, with no full stop',
-      why: 'It is read by people who will never see the code',
-    },
-    {
-      id: 'git/one-change-in-a-commit',
-      says: 'One change in each commit',
-      why: 'It can then be read, undone or moved by itself',
-    },
-  ],
+  tenets: [conventionalCommits({ types, letters }), ...taught],
 });

@@ -80,12 +80,12 @@ describe('tenets add', () => {
     const { ok, said } = await run(project, 'node_modules/.bin/tenets', 'check', '--quick');
     expect(ok).toBe(false);
     for (const id of [
-      'style/file-names',
-      'architecture/every-failure-goes-somewhere',
-      'typescript/types-hold',
-      'typescript/no-any',
-      'typescript/nothing-unused',
-      'typescript/no-cycles',
+      'style/filename-case',
+      'architecture/no-swallowed-errors',
+      'typescript/type-check',
+      'typescript/no-explicit-any',
+      'typescript/no-unused-code',
+      'typescript/no-import-cycles',
     ])
       expect(said).toContain(`✗ ${id}`);
     expect(said).not.toContain('aspect-ratio');
@@ -100,10 +100,10 @@ describe('tenets add', () => {
   }, 60_000);
 
   it('says how to make a part the project takes on later', async () => {
-    expect((await tenets(project, 'add', 'bun')).said).toContain('bunx tenets setup bun');
-    const { said } = await run(project, 'node_modules/.bin/tenets', 'setup', 'bun');
-    expect(said).toContain('# Setting up: bun');
+    expect((await tenets(project, 'add', 'server')).said).toContain('bunx tenets setup server');
+    const { said } = await run(project, 'node_modules/.bin/tenets', 'setup', 'server');
+    expect(said).toContain('# Setting up: server');
     expect(said).not.toContain('# Setting up: architecture');
-    expect(readFileSync(join(project, 'tenets.config.ts'), 'utf8')).toContain('packs: [bun(), style(), drizzle(), shadcn()]');
+    expect(readFileSync(join(project, 'tenets.config.ts'), 'utf8')).toContain('packs: [server(), style(), drizzle(), shadcn()]');
   }, 60_000);
 });

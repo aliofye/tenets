@@ -57,6 +57,9 @@ export type Check = {
   lint?: LintRules;
 };
 
+/** Who says so, and where to read it. */
+export type Source = { name: string; url: string };
+
 /**
  * One thing you hold to be true of good code. The guide people and agents read, the check, what it says when it fails, and
  * the example that proves the check all come from here.
@@ -68,6 +71,10 @@ export type Tenet = {
   says: string;
   /** What goes wrong without it. */
   why: string;
+  /** The recognised authority it comes from: a tool's own docs, a standard, or the author who named the idea. */
+  source?: Source | Source[];
+  /** No authority says so: it is a taste, or what one team learned. It is shown as such. */
+  opinionated?: boolean;
   /** How to keep it, and so what to do when it is broken. */
   how?: string;
   /** How to notice you broke it, for what no check can see. */
@@ -113,6 +120,8 @@ export type Pack = {
   /** The packs it builds on. */
   needs?: Pack[];
   tenets?: Tenet[];
+  /** All its tenets are opinions, so a project has to ask for it. */
+  opinionated?: boolean;
   /** The folders it expects, by name. A project says where it keeps its own. */
   folders?: Folders;
   /** The packages and files that show a project uses it. */

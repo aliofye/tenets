@@ -1,21 +1,24 @@
-import { imports, lint } from '../../checks';
+import { imports, lines, lint } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
+import { ANTI_CORRUPTION, FEATURES, GATEWAY, LAYERS, PORTS_AND_ADAPTERS, PUBLISHED_INTERFACE, typescriptEslint } from '../sources';
 import { typescript } from '../typescript/pack';
 
 const tenets: Tenet[] = [
   {
-    id: 'bun/server-knows-no-app',
-    says: 'The server knows none of the apps that call it',
+    id: 'server/no-client-imports',
+    says: 'The server imports none of the apps that call it',
     why: 'It outlives any one of them',
     how: 'Put what both sides need in {shared}/, or in {contracts}/',
+    source: FEATURES,
     check: imports({ files: ['{server}'], disallow: ['{web}', '{mobile}'] }),
     example: { '{server}/orders/list.ts': "import { price } from '../../web/lib/price'; // ✗\nimport { limits } from '../../shared/limits';\n" },
   },
   {
-    id: 'bun/details-know-no-service',
-    says: 'The store and the integrations return plain data, and know no service',
-    why: 'Details depend on decisions, never the other way around',
+    id: 'server/layered-architecture',
+    says: 'The store and the integrations return plain data, and import no service',
+    why: 'Imports go one way, from the services down, so a service can change without what it stands on',
     how: 'Return the data to the service that calls',
+    source: [LAYERS, PORTS_AND_ADAPTERS],
     check: imports({ files: ['{store}', '{integrations}'], disallow: ['{server}/**/*Service'] }),
     example: {
       '{store}/db.ts': "import { ordersService } from '../orders/ordersService'; // ✗\n",
@@ -23,54 +26,57 @@ const tenets: Tenet[] = [
     },
   },
   {
-    id: 'bun/an-integration-knows-one-system',
-    says: 'An integration speaks to one outside system, and knows nothing of what the app does with it',
-    why: 'It can then change, or be used for something else, without the app',
+    id: 'server/anti-corruption-layer',
+    says: 'An integration translates one outside system, and imports nothing of what the app does with it',
+    why: "The other system's model then never leaks into the app, and either can change without the other",
     how: 'Take what it needs as an argument',
+    source: ANTI_CORRUPTION,
     check: imports({ files: ['{integrations}'], disallow: ['{server}'], allow: ['{integrations}', '{contracts}', '{util}'] }),
     example: { '{integrations}/mail/send.ts': "import { orders } from '../../orders/list'; // ✗\nimport { key } from './key';\n" },
   },
   {
-    id: 'bun/contracts-stand-alone',
-    says: 'A contract depends on neither side',
+    id: 'server/published-interface',
+    says: 'A contract imports neither side',
     why: 'Both sides build on it, so one that depends on a side ties the other to it',
     how: 'Keep it to types, and import only other contracts',
+    source: PUBLISHED_INTERFACE,
     check: imports({ files: ['{contracts}'], disallow: ['{server}', '{web}', '{mobile}'], allow: ['{contracts}'] }),
     example: { '{contracts}/orders.ts': "import type { Row } from '../store/db'; // ✗\nimport type { Money } from './money';\n" },
   },
   {
-    id: 'bun/programs-run-behind-integrations',
+    id: 'server/child-process-gateway',
     says: 'Only {integrations}/ runs other programs',
     why: 'Another program is an outside system, with its own failures and versions',
     how: 'Give each a folder there, with functions named for what the app wants',
-    check: imports({ disallow: ['node:child_process'], ignores: ['{integrations}', '{scripts}', '{desktop}', '*.config.ts'] }),
+    source: GATEWAY,
+    check: [
+      imports({ disallow: ['node:child_process', 'child_process'], ignores: ['{integrations}', '{scripts}', '{desktop}', '*.config.ts'] }),
+      imports({ disallow: ['bun'], importNames: ['$', 'spawn', 'spawnSync'], ignores: ['{integrations}', '{scripts}', '{desktop}', '*.config.ts'] }),
+      lines({ pattern: /\bBun\.(?:spawn(?:Sync)?|\$)/, ignores: ['{integrations}', '{scripts}', '{desktop}', '*.config.ts'] }),
+    ],
     example: {
-      '{server}/orders/print.ts': "import { spawn } from 'node:child_process'; // ✗\n",
+      '{server}/orders/print.ts':
+        "import { spawn } from 'node:child_process'; // ✗\nimport { $ } from 'bun'; // ✗\n\nBun.spawn(['lp']); // ✗\nBun.serve({});\n",
       '{integrations}/printer/print.ts': "import { spawn } from 'node:child_process';\n",
     },
   },
   {
-    id: 'bun/no-forgotten-work',
+    id: 'server/no-unhandled-rejections',
     says: 'Work nobody waits on still has its failure caught and logged',
-    why: 'One that escapes stops the whole server, and `void` hides it',
-    how: 'Hand it to `inBackground` (`bunx tenets copy background`). Long work that a page waits on is a job, with an owner, a way to stop it and cleanup in a `finally`',
+    why: 'An unhandled rejection stops the whole server, and `void` hides one from the linter',
+    how: 'Hand it to `inBackground` (`bunx tenets copy background`)',
+    source: [{ name: 'Node.js, --unhandled-rejections', url: 'https://nodejs.org/api/cli.html' }, typescriptEslint('no-floating-promises')],
     check: lint({ 'no-void': 'error' }, { files: ['{server}'], ignoreTests: true }),
     example: {
       '{server}/jobs.ts':
         'declare const save: () => Promise<void>;\n\nexport const startsAndForgets = () => {\n  void save(); // ✗ its failure would stop the server\n};\n',
     },
   },
-  {
-    id: 'bun/two-at-once-take-turns',
-    says: 'Two at once on the same thing take turns',
-    why: 'The second would undo the first',
-    how: "Use `serialQueue` or `coalescing` (`bunx tenets copy serial`), when one step in the database can't do it",
-  },
 ];
 
-export const bun = (): Pack => ({
-  name: 'bun',
-  about: 'A server on Bun',
+export const server = (): Pack => ({
+  name: 'server',
+  about: 'A server in layers: services, with a store and integrations beneath them',
   directory: import.meta.dirname,
   needs: [typescript()],
   tenets,

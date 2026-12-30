@@ -1,10 +1,13 @@
 <h1><img src="site/logo.svg" alt="Tenets" width="420"></h1>
 
-What you hold to be true of good code, taught to whoever writes it and checked as it grows.
+What recognised experts and the authors of your tools say good code is, taught to whoever writes it and checked as it grows.
 
 A **tenet** is one sentence about good code, with its reason: "A route only translates HTTP", because then a job or a test can
 ask for the same work without pretending to be a browser. You write it once. People and coding agents read it before they
 write, a check stops the commit that breaks it and says why, and its example proves the check.
+
+Each tenet names its **source**: a standard, a tool's own docs, or the author who named the idea. One that nobody else says is marked as an opinion, and the
+most opinionated packs are only there when you ask for them.
 
 Tenets come in **packs**, for TypeScript, React, Hono and more. Take the ones you believe in, leave out what you don't, and add
 your own.
@@ -35,19 +38,20 @@ go down, so new code holds to every tenet from the first day, and old code gets 
 
 | Pack | What it is about |
 |---|---|
-| `architecture` | How to split a codebase, for people and agents (always included) |
-| `bun` | A server on Bun |
+| `architecture` | The principles a codebase is split by, for people and agents (always included) |
 | `claude-agent` | Agents that run on the Claude Agent SDK |
-| `drizzle` | Leaves Drizzle's migrations as it wrote them, and never lets one that is out change |
-| `electrobun` | A desktop app with its own window, built with Electrobun |
-| `git` | Commit messages in one format, and hooks that run the checks (always included) |
+| `drizzle` | Drizzle behind a repository, with migrations that never change once applied |
+| `electrobun` | A desktop app with its own window, built with Electrobun: what one team learned (opinionated) |
+| `git` | Conventional Commits, and hooks that run the checks (always included) |
 | `hono` | The server's HTTP API, built with Hono |
 | `performance` | What a web app costs: how fast it starts, what its pages leak, and what it does at rest |
-| `react` | Rules for components and hooks, wherever they are drawn |
+| `react` | React's own rules for components and hooks, wherever they are drawn |
 | `react-native` | A React Native app for iOS and Android, built with Expo |
 | `react-web` | A React app for the browser, built with Vite |
-| `shadcn` | Leaves shadcn's components as it wrote them |
-| `style` | A taste in code: small, plain and written one way |
+| `server` | A server in layers: services, with a store and integrations beneath them |
+| `shadcn` | Components from shadcn/ui, which are yours to change |
+| `style` | An opinion on how code reads: small, plain and written one way |
+| `tanstack-query` | Server state with TanStack Query |
 | `typescript` | Strict types, sound code, tests, and nothing left behind |
 | `zod` | Schemas that check what comes in, and never drift from their types |
 
@@ -65,8 +69,8 @@ export default defineTenets({
   packs: [reactWeb(), hono(), style({ functionLines: 50 })],
   folders: { routes: 'server/api' },
   rules: {
-    'style/const-only': { severity: 'off', reason: 'we like let' },
-    'typescript/no-any': { ignores: { 'server/old': 'gone by spring' } },
+    'style/no-let': { severity: 'off', reason: 'we like let' },
+    'typescript/no-explicit-any': { ignores: { 'server/old': 'gone by spring' } },
   },
 });
 ```
@@ -159,7 +163,7 @@ your code from then on: change it as you like, and no update touches it.
 |---|---|
 | `serial` | `serialQueue` and `coalescing`: work on the same thing runs one at a time |
 | `background` | `inBackground`: work nobody waits on, whose failure is still logged |
-| `refusal` | `Refusal`: a request turned down on purpose, with its reason and status |
+| `domainError` | `DomainError`: a request turned down on purpose, with a code that knows no HTTP |
 | `fill` | `fill`: puts values in a prompt or message kept in a Markdown file |
 | `exactly` | `exactly`: a Zod schema that must match its type, optional fields too |
 | `tied` | `startTied`: runs a command that never outlives the app, even one that is force quit |

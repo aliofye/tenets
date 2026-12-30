@@ -1,4 +1,4 @@
-import { imports, lint, lintRest, sharedBy, tool } from '../../checks';
+import { imports, lint, lintRest, tool } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 import { looseSettings, TOOLS } from '../../tools';
 import { flowTenets } from './flowTenets';
@@ -12,6 +12,8 @@ const QUIET = {
   'vitest/require-mock-type-parameters': 'off', // vi.fn() takes its type from where it's passed; spelling it out adds nothing.
   'require-await': 'off', // A callback often has to return a promise, and `async` is the plain way to write one.
   'typescript/require-await': 'off', // As require-await.
+  // A table of cases names its tests from its keys.
+  'vitest/valid-title': ['error', { allowArguments: true }],
   'typescript/consistent-return': 'off', // TypeScript's noImplicitReturns checks this, and an effect returns its cleanup on some paths only.
 };
 /** Generator fakes needn't yield, and helpers sit beside the cases that use them. */
@@ -19,23 +21,26 @@ const QUIET_IN_TESTS = { 'require-yield': 'off', 'typescript/no-unsafe-type-asse
 
 const projectTenets: Tenet[] = [
   {
-    id: 'typescript/no-likely-mistakes',
-    says: 'Code has no likely mistake the linter knows',
-    why: 'It is wrong, or reads as something it is not',
+    id: 'typescript/recommended-rules',
+    says: "Code passes the linter's own recommended rules",
+    why: 'What they find is wrong, or likely to be',
     how: 'A line that must break a rule says why, in `// oxlint-disable-next-line <rule> -- <reason>`',
+    source: { name: 'Oxlint, Rules: correctness, suspicious and perf', url: 'https://oxc.rs/docs/guide/usage/linter/rules' },
     check: [lintRest(), lint(QUIET), lint(QUIET_IN_TESTS, { files: ['**/__tests__/**', '**/*.test.*', '**/*.spec.*'] })],
   },
   {
-    id: 'typescript/nothing-unused',
-    says: 'Nothing is left behind that nothing uses',
-    why: 'Whoever reads it has to work out that it does nothing',
-    how: 'Take it out. Git keeps it',
+    id: 'typescript/no-unused-code',
+    says: 'No unused file, export or dependency',
+    why: 'Whoever reads it has to work out that it does nothing, and it slows down every build and update',
+    how: 'Delete it. Git keeps it',
+    source: { name: 'Knip, Why use Knip', url: 'https://knip.dev/explanations/why-use-knip' },
     check: tool('unused'),
   },
   {
-    id: 'typescript/no-cycles',
-    says: 'No two modules need each other',
-    why: 'They are one module, or a third beneath them is missing',
+    id: 'typescript/no-import-cycles',
+    says: 'No import cycles',
+    why: 'Modules that need each other are one module, or a third beneath them is missing, and which loads first decides what is undefined',
+    source: { name: 'eslint-plugin-import, no-cycle', url: 'https://github.com/import-js/eslint-plugin-import/blob/main/docs/rules/no-cycle.md' },
     check: lint({ 'import/no-cycle': 'error' }),
     example: {
       'ring.ts': "import { other } from './ringOther'; // ✗ each needs the other\n\nexport const ring = (): number => other();\n",
@@ -43,67 +48,23 @@ const projectTenets: Tenet[] = [
     },
   },
   {
-    id: 'typescript/one-layout',
-    says: 'Every file is laid out the same',
+    id: 'typescript/formatter',
+    says: 'A formatter lays out every file',
     why: 'A change then shows what changed, and nobody discusses commas',
     how: 'Run `bun run format`',
+    source: { name: 'Prettier, Why Prettier', url: 'https://prettier.io/docs/why-prettier' },
     check: tool('format'),
   },
   {
     id: 'typescript/tests-pass',
-    says: 'The project still does what its tests say',
+    says: 'The tests pass',
     why: 'What worked yesterday is what people rely on today',
+    source: { name: 'Fowler, Self Testing Code', url: 'https://martinfowler.com/bliki/SelfTestingCode.html' },
     check: tool('test', { slow: true }),
   },
   {
-    id: 'typescript/tests-say-what-they-mean',
-    says: 'A test has a name, and says what a fake was called with',
-    why: 'A test that fails is read by someone who did not write it',
-    check: lint({
-      'vitest/prefer-called-with': 'error',
-      'vitest/prefer-called-times': 'error',
-      'vitest/valid-title': ['error', { allowArguments: true }], // A table of cases names its tests from its keys.
-    }),
-    example: {
-      'save.test.ts': [
-        "import { expect, it, vi } from 'vitest';",
-        '',
-        "it('says what it was called with', () => {",
-        '  const save = vi.fn<(count: number) => void>();',
-        '  save(1);',
-        '  expect(save).toHaveBeenCalled(); // ✗ with what, and how often?',
-        '  expect(save).toHaveBeenCalledOnce(); // ✗ one way to count, whatever the number',
-        '});',
-        '',
-        "it('', () => { // ✗",
-        '  expect(1).toBe(1);',
-        '});',
-      ].join('\n'),
-    },
-  },
-  {
-    id: 'typescript/shared-knows-no-side',
-    says: '{shared}/ imports none of the sides that run it',
-    why: 'It is code every side runs, so it can depend on none of them',
-    how: 'Pass in what it needs, or move it to the side it belongs to',
-    check: imports({ files: ['{shared}'], disallow: ['{server}', '{web}', '{mobile}'] }),
-    example: { '{shared}/limits.ts': "import { env } from '../server/env'; // ✗\nimport { units } from './units';\n" },
-  },
-  {
-    id: 'typescript/shared-is-shared',
-    says: 'What is in {shared}/ is used by two sides or more',
-    why: 'What one side uses can change without asking the other',
-    how: 'Move it to the side that uses it',
-    check: sharedBy({ folder: '{shared}', parts: ['{server}', '{web}', '{mobile}'] }),
-    example: {
-      '{shared}/limits.ts': 'export const limit = 1;\n',
-      '{shared}/colors.ts': "export const red = 'red'; // ✗ only the web uses it\n",
-      '{web}/one.ts': "import { limit } from '../shared/limits';\nimport { red } from '../shared/colors';\n",
-      '{server}/one.ts': "import { limit } from '../shared/limits';\n",
-    },
-  },
-  {
     id: 'typescript/app-runs-without-tenets',
+    opinionated: true,
     says: 'The app never imports Tenets',
     why: 'Tenets watches over the app, which must build and run without it',
     how: '`bunx tenets copy` gives you a helper as code of your own',
@@ -117,10 +78,11 @@ const projectTenets: Tenet[] = [
 
 const tenets: Tenet[] = [
   {
-    id: 'typescript/strict-settings',
-    says: 'TypeScript is as strict as it can be, by settings the project holds itself',
-    why: "A list item that may be missing is then something you handle, and the project's build reads these, so they can't live in Tenets",
-    how: 'Run `bunx tenets link`, which turns them on',
+    id: 'typescript/strict',
+    says: 'TypeScript runs with `strict`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `noImplicitOverride` and `noFallthroughCasesInSwitch`',
+    why: 'A list item that may be missing is then something you handle, and a branch that returns nothing is an error',
+    how: "Run `bunx tenets link`, which turns them on in the project's own tsconfig.json, since its build reads that",
+    source: { name: 'TypeScript, TSConfig Reference', url: 'https://www.typescriptlang.org/tsconfig/#strict' },
     check: { finds: looseSettings },
     example: {
       'tsconfig.json':

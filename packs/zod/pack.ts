@@ -4,26 +4,25 @@ import { typescript } from '../typescript/pack';
 
 const tenets: Tenet[] = [
   {
-    id: 'zod/parse-once-at-the-edge',
-    says: 'Parse at the edge, once',
-    why: 'A check repeated deeper means nobody knows who checked',
-    how: "Turn a request, a file, another service's answer or a model's reply into a typed value where it comes in, and let everything inside trust the type",
-  },
-  {
-    id: 'zod/the-schema-is-the-type',
-    says: 'The schema is the type',
+    id: 'zod/infer-types',
+    says: 'The type is inferred from the schema',
     why: '`satisfies ZodType` lets a schema miss an optional field, and that field is lost on read',
     how: 'Take the type from the schema with `z.infer`. When the type must exist on its own, as a contract the browser reads, tie them with `exactly<Order>()(schema)` (`bunx tenets copy exactly`)',
+    source: { name: 'Zod, Inferring types', url: 'https://zod.dev/basics#inferring-types' },
     check: lines({ pattern: /\bsatisfies\s+(?:z\.)?ZodType\b/ }),
     example: {
       'server/order.ts': 'export const order = z.object({}) satisfies z.ZodType<Order>; // ✗\nexport const fine = exactly<Order>()(z.object({}));\n',
     },
   },
   {
-    id: 'zod/say-what-is-wrong',
-    says: "Say what is wrong in the person's words",
-    why: 'They have to put it right',
-    how: 'The first problem, by the name of the field, is enough',
+    id: 'zod/report-every-issue',
+    says: "An invalid form reports every issue, by field and in the person's words",
+    why: 'They fix them all at once, instead of one for each try',
+    how: 'Use `z.flattenError`, and show each message beside its field',
+    source: [
+      { name: 'Zod, Formatting errors', url: 'https://zod.dev/error-formatting' },
+      { name: 'GOV.UK Design System, Error summary', url: 'https://design-system.service.gov.uk/components/error-summary/' },
+    ],
   },
 ];
 

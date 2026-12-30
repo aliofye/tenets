@@ -1,4 +1,5 @@
 import { checksOf } from '../engine/check';
+import { isOpinion, sourcesOf } from '../engine/guide';
 import type { Pack, Tenet } from '../engine/types';
 import { ALWAYS } from '../packs/all';
 import { code, command, escaped, sentence } from './html';
@@ -14,12 +15,19 @@ const exampleOf = ({ example }: Tenet, fill: Fill): string => {
   return files.join('');
 };
 
-const tenetRow = (tenet: Tenet, fill: Fill): string => {
+const sourceLine = (tenet: Tenet, pack: Pack): string => {
+  const links = sourcesOf(tenet).map(({ name, url }) => `<a href="${escaped(url)}">${escaped(name)}</a>`);
+  if (links.length > 0) return `<p><b>Source</b> ${links.join(' and ')}</p>`;
+  return isOpinion(tenet, [pack]) ? '<p><b>Source</b> None: this one is an opinion.</p>' : '';
+};
+
+const tenetRow = (tenet: Tenet, pack: Pack, fill: Fill): string => {
   const { id, says, why, how, sign } = tenet;
   const isChecked = checksOf(tenet).length > 0;
   const more = [
     how && `<p><b>How</b> ${sentence(fill(how))}.</p>`,
     sign && `<p><b>You broke it when</b> ${sentence(fill(sign))}.</p>`,
+    sourceLine(tenet, pack),
     exampleOf(tenet, fill),
   ].filter(Boolean);
   return `<li id="${id}" data-tenet class="${isChecked ? 'checked' : 'taught'}">
@@ -38,7 +46,7 @@ const packSection = (pack: Pack, paint: string, fill: Fill): string => {
   return `<section class="pack ${paint}" id="${name}" data-pack aria-labelledby="${name}-title">
 <header><h3 id="${name}-title">${name}</h3><p>${sentence(about.replace(' (always included)', ''))}.</p>${counts}${builtOn}
 ${isAlways ? '<p>In every project</p>' : command(`bunx tenets add ${name}`)}</header>
-<ul>${tenets.map((tenet) => tenetRow(tenet, fill)).join('\n')}</ul>
+<ul>${tenets.map((tenet) => tenetRow(tenet, pack, fill)).join('\n')}</ul>
 </section>`;
 };
 

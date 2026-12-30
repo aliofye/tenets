@@ -1,5 +1,6 @@
 import { lint } from '../../checks';
 import type { Tenet } from '../../engine/types';
+import { eslint, typescriptEslint } from '../sources';
 
 const allOn = (...rules: string[]): Record<string, unknown> => Object.fromEntries(rules.map((rule) => [rule, 'error']));
 
@@ -26,7 +27,13 @@ export class Account {
   constructor(public balance: number) {} // ✗
   show = () => this.owner;
 }
-export type Store = { save(value: string): void }; // ✗
+export const caught = () => {
+  try {
+    return JSON.parse(name) as unknown;
+  } catch (problem) { // ✗ an error is called one
+    throw new Error('Not JSON', { cause: problem });
+  }
+};
 export const digs = box.item && box.item.name; // ✗
 export const has = list.indexOf('one') !== -1; // ✗
 export const total = list.reduce((sum, one) => ({ ...sum, [one]: 1 }), {} as Record<string, number>); // ✗
@@ -89,17 +96,17 @@ export const joined = (): string => {
 /** One way to write each thing. */
 export const writingTenets: Tenet[] = [
   {
-    id: 'style/const-only',
-    says: 'Bindings are `const`',
+    id: 'style/no-let',
+    says: 'Every variable is `const`',
     why: 'A name then has one value, wherever you read it',
     how: 'Give a value that changes a new name, or make it with a `map`, a `reduce` or a small function',
-    check: lint(allOn('tenets/no-let', 'prefer-const')),
+    check: lint(allOn('tenets/no-let')),
     example: { 'bindings.ts': 'let changes = 1; // ✗\nchanges += 1;\nlet never = 1; // ✗\nexport const uses = [changes, never];\n' },
   },
   {
     id: 'style/arrow-functions',
     says: 'Functions are const arrow functions',
-    why: 'There is one kind to read, and none can be used above where it is written',
+    why: 'There is one kind to read. One that reads `this`, or a generator, stays a `function`',
     check: lint(allOn('tenets/arrow-functions', 'prefer-arrow-callback', 'arrow-body-style')),
     example: {
       'arrows.ts': `declare const list: string[];
@@ -117,10 +124,10 @@ export const answers = () => { // ✗
     },
   },
   {
-    id: 'style/plain-flow',
-    says: 'Code reads from top to bottom, one question at a time',
+    id: 'style/early-return',
+    says: 'Return early, and nest no ternary',
     why: 'Each branch you hold in mind is one you can get wrong',
-    how: 'Leave early, ask what is true rather than what is not, and give a second question a name',
+    how: 'Ask what is true rather than what is not, and give a second question a name',
     check: lint({
       ...allOn(
         'no-nested-ternary',
@@ -138,9 +145,11 @@ export const answers = () => { // ✗
     example: { 'flow.ts': flowExample },
   },
   {
-    id: 'style/named-imports',
-    says: 'Imports are named, never default, and each says what it takes',
+    id: 'style/no-default-export',
+    says: 'Exports are named, never default, and a type is imported with `import type`',
     why: 'A thing then has one name everywhere, and search finds every use',
+    how: 'Where a framework needs a default export, as Expo Router does for a route, add its folder to `ignores`',
+    source: { name: 'Google TypeScript Style Guide, Exports', url: 'https://google.github.io/styleguide/tsguide.html#exports' },
     check: [
       lint({
         ...allOn('no-duplicate-imports', 'unicorn/prefer-export-from', 'unicorn/prefer-node-protocol', 'import/no-default-export'),
@@ -172,18 +181,45 @@ export default list; // ✗
     },
   },
   {
-    id: 'style/one-way-to-write-it',
-    says: 'Each thing is written in the one form for it, the shortest that says it',
+    id: 'style/consistent-syntax',
+    says: 'Where there are two ways to write a thing, one is used',
     why: 'Two ways to write a thing make you look for the difference',
     how: 'Most of these are put right by `bunx oxlint --fix`',
     check: lint({
       ...allOn('prefer-template', 'object-shorthand', 'prefer-destructuring', 'no-useless-computed-key', 'unicorn/numeric-separators-style'),
       ...allOn('typescript/prefer-function-type', 'typescript/no-inferrable-types', 'typescript/prefer-readonly', 'typescript/parameter-properties'),
-      ...allOn('typescript/prefer-optional-chain', 'typescript/prefer-includes', 'typescript/prefer-reduce-type-parameter', 'unicorn/prefer-regexp-test'),
+      ...allOn(
+        'typescript/prefer-optional-chain',
+        'typescript/prefer-includes',
+        'typescript/prefer-reduce-type-parameter',
+        'unicorn/prefer-regexp-test',
+        'unicorn/catch-error-name',
+      ),
       'typescript/consistent-type-definitions': ['error', 'type'],
       'typescript/array-type': ['error', { default: 'array' }],
-      'typescript/method-signature-style': ['error', 'property'],
     }),
     example: { 'forms.ts': formExample },
+  },
+  {
+    id: 'style/no-shadow',
+    says: 'A name means one thing: none is shadowed, and no parameter is reassigned',
+    why: 'Whoever reads the line has otherwise to work out which one, and when',
+    how: 'Give the new value a name of its own',
+    source: [typescriptEslint('no-shadow'), eslint('no-param-reassign')],
+    check: lint(allOn('no-shadow', 'no-param-reassign')),
+    example: {
+      'names.ts': `declare const step: (value: unknown) => number;
+
+export const changesInput = (value: number) => {
+  value = 2; // ✗
+  return step(value);
+};
+
+export const hides = () => {
+  const step = 1; // ✗ the one above, by the same name
+  return step;
+};
+`,
+    },
   },
 ];

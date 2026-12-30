@@ -4,7 +4,7 @@ import { typescript } from '../typescript/pack';
 
 const tenets: Tenet[] = [
   {
-    id: 'electrobun/the-page-is-a-web-page',
+    id: 'electrobun/web-first',
     says: 'The page is a web page, and works in a browser too',
     why: 'You can then test it there, and people can use it without the app',
     how: 'Never let it need the window to do its job. Only {desktop}/ knows Electrobun: ask the desktop app for what the window does, or do without',
@@ -19,43 +19,44 @@ const tenets: Tenet[] = [
     },
   },
   {
-    id: 'electrobun/the-window-opens-an-address',
+    id: 'electrobun/thin-shell',
     says: 'The window knows the app by its address only',
     why: 'It runs the built app and opens its page, as a person could by hand, so either can change or break without the other',
     check: imports({ files: ['{desktop}'], disallow: ['{server}', '{web}'] }),
     example: { '{desktop}/src/main.ts': "import { app } from '../../server/http/app'; // ✗\nimport { limits } from '../../shared/limits';\n" },
   },
   {
-    id: 'electrobun/the-server-ends-with-the-app',
+    id: 'electrobun/no-orphan-processes',
     says: 'The server ends with the app, even one that is force quit',
     why: 'A `kill` as the app closes never runs when it crashes',
     how: 'Start it with `startTied` (`bunx tenets copy tied`)',
   },
   {
-    id: 'electrobun/finder-has-no-terminal',
+    id: 'electrobun/shell-environment',
     says: "An app opened from Finder has none of the terminal's variables",
     why: 'Programs it runs are not found',
     how: "Read them with `terminalEnv` (`bunx tenets copy terminalEnv`), and don't make the window wait for them",
   },
   {
-    id: 'electrobun/look-before-starting',
-    says: 'Look before starting',
+    id: 'electrobun/single-instance',
+    says: 'Only one instance of the app runs',
     why: 'The app may be up already, or another program may have its port, and the Dock icon clicked twice must not start two',
     how: "Ask the address who answers, and say so in a notification when it isn't yours",
   },
   {
-    id: 'electrobun/links-out-open-outside',
+    id: 'electrobun/open-external-links',
+    source: { name: 'Electron, Security: shell.openExternal', url: 'https://www.electronjs.org/docs/latest/tutorial/security' },
     says: "Links out open in the person's browser, and only `http` and `https` ones",
     why: 'The window is for the app, and any other kind of link can start a program',
   },
   {
-    id: 'electrobun/see-it-in-the-real-window',
+    id: 'electrobun/test-in-the-system-web-view',
     says: "Its web view is the system's, not Chrome",
     why: 'On a Mac that is WebKit, which draws, scrolls and leaks in its own ways',
     how: 'See changes in the real window, and measure there: `tenets perf` does with `macWindow`',
   },
   {
-    id: 'electrobun/little-native-code',
+    id: 'electrobun/minimal-native-code',
     says: 'Native code does only what nothing else can, and the app opens when it fails',
     why: 'It breaks with updates of the system, which you do not choose',
   },
@@ -63,7 +64,8 @@ const tenets: Tenet[] = [
 
 export const electrobun = (): Pack => ({
   name: 'electrobun',
-  about: 'A desktop app with its own window, built with Electrobun',
+  about: 'A desktop app with its own window, built with Electrobun: what one team learned',
+  opinionated: true,
   directory: import.meta.dirname,
   needs: [typescript()],
   detects: { packages: ['electrobun'], files: ['desktop/electrobun.config.ts', 'electrobun.config.ts'] },

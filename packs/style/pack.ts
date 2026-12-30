@@ -1,5 +1,6 @@
-import { type Case, colocatedTests, filenameCase } from '../../checks';
+import { type Case, colocatedTests, filenameCase, lint } from '../../checks';
 import type { Pack, FilePattern, Tenet } from '../../engine/types';
+import { COLOCATION } from '../sources';
 import { typescript } from '../typescript/pack';
 import { sizeTenets, type Sizes } from './sizeTenets';
 import { writingTenets } from './writingTenets';
@@ -9,9 +10,17 @@ export type StyleOptions = Sizes & {
   fileNames?: Record<FilePattern, Case>;
 };
 
-const FILE_NAMES: Record<FilePattern, Case> = { '**/*.tsx': 'PascalCase', '**/*.jsx': 'PascalCase', '**/*.ts': 'camelCase', '**/*.js': 'camelCase' };
+const FILE_NAMES: Record<FilePattern, Case> = {
+  '**/main.tsx': 'camelCase',
+  '**/index.tsx': 'camelCase',
+  '**/*.tsx': 'PascalCase',
+  '**/*.jsx': 'PascalCase',
+  '**/*.ts': 'camelCase',
+  '**/*.js': 'camelCase',
+};
 const NAMED = {
   'web/Price.tsx': '\n',
+  'web/main.tsx': '\n',
   'web/priceTag.tsx': '// ✗\n',
   'server/runStore.ts': '\n',
   'server/RunStore.ts': '// ✗\n',
@@ -19,7 +28,7 @@ const NAMED = {
 };
 
 const named = (fileNames: Record<FilePattern, Case>): Tenet => ({
-  id: 'style/file-names',
+  id: 'style/filename-case',
   says: `Files are named one way: ${Object.entries(fileNames)
     .map(([place, wanted]) => `\`${place}\` in ${wanted}`)
     .join(', ')}`,
@@ -30,18 +39,43 @@ const named = (fileNames: Record<FilePattern, Case>): Tenet => ({
 });
 
 const besideTests: Tenet = {
-  id: 'style/tests-beside-what-they-test',
+  id: 'style/colocated-tests',
+  source: COLOCATION,
   says: 'A test sits beside the one file it tests, and is named after it: `price.test.ts` for `price.ts`',
   why: 'You then find it, move it and delete it with the file',
   check: colocatedTests(),
   example: { 'a/one.ts': '\n', 'a/one.test.ts': '\n', 'a/one.more.test.ts': '// ✗\n', 'a/two.tsx': '\n', 'a/two.test.ts': '// ✗ two.tsx has two.test.tsx\n' },
 };
 
-/** One taste in code, out of many: small, plain and written one way. Leave it out, or take it with sizes of your own. */
+const jsxShorthand: Tenet = {
+  id: 'style/jsx-shorthand',
+  says: 'JSX says each thing the short way',
+  why: 'What is there then means something',
+  check: lint({
+    'react/jsx-no-useless-fragment': 'error',
+    'react/self-closing-comp': 'error',
+    'react/jsx-curly-brace-presence': 'error',
+    'react/jsx-boolean-value': 'error',
+  }),
+  example: {
+    'react.d.ts':
+      "declare module 'react/jsx-runtime' {\n  export namespace JSX {\n    type Element = object;\n    type IntrinsicElements = Record<string, object>;\n  }\n}\n",
+    'web/Plain.tsx': `declare const Row: (props: { name: string; wide?: boolean }) => object;
+
+export const Wrapped = () => <><Row name="one" /></>; // ✗
+export const Unclosed = () => <Row name="one"></Row>; // ✗
+export const Braces = () => <Row name={'one'} />; // ✗
+export const SaysTrue = () => <Row name="one" wide={true} />; // ✗
+`,
+  },
+};
+
+/** One opinion out of many. Leave it out, or take it with sizes of your own. */
 export const style = ({ fileNames = FILE_NAMES, ...sizes }: StyleOptions = {}): Pack => ({
   name: 'style',
-  about: 'A taste in code: small, plain and written one way',
+  about: 'An opinion on how code reads: small, plain and written one way',
   directory: import.meta.dirname,
+  opinionated: true,
   needs: [typescript()],
-  tenets: [...sizeTenets(sizes), ...writingTenets, named(fileNames), besideTests],
+  tenets: [...sizeTenets(sizes), ...writingTenets, jsxShorthand, named(fileNames), besideTests],
 });

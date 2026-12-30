@@ -25,12 +25,14 @@ A pack uses only what anyone's pack can. If one needs a shortcut, the engine is 
 
 ## Add a tenet
 
-1. **Say it as what holds when it is kept,** in one plain sentence without its full stop: "Every promise has someone waiting for it", not "No floating promises".
-2. **Give the reason as what goes wrong without it.** If you can't, it is a taste, and belongs in `style` or in your own project.
-3. **Say how to keep it.** This is what a person or an agent reads when they have broken it.
-4. **Check it if a check can tell.** One that is often wrong teaches people to look away: leave it taught, and use `sign` to say how to notice.
-5. **Give an example,** with `✗` on each wrong line and a good line beside it. It is the test of the check.
-6. **Say `{folder}` for a folder,** never its path, so it holds wherever a project keeps things.
+1. **Say it in one plain sentence,** without its full stop.
+2. **Name its source,** after reading it: a standard, the tool's own docs, or the author who named the idea. When nobody says so, set `opinionated`. One that contradicts its source is wrong.
+3. **Call it what the field calls it.** A tenet has the name of its paradigm or lint rule (`parse-dont-validate`, `no-floating-promises`), and an option the word ESLint or tsconfig has for it. Coin no term.
+4. **Give the reason as what goes wrong without it.**
+5. **Say how to keep it.** This is what a person or an agent reads when they have broken it.
+6. **Check it if a check can tell.** One that is often wrong teaches people to look away: leave it taught, and use `sign` to say how to notice.
+7. **Give an example,** with `✗` on each wrong line and a good line beside it. It is the test of the check.
+8. **Say `{folder}` for a folder,** never its path, so it holds wherever a project keeps things.
 
 ## Add a pack
 

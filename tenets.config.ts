@@ -1,15 +1,29 @@
 import { imports } from './checks';
+import type { Check } from './engine/types';
 import { defineTenets } from './index';
 import { style, typescript } from './packs';
+import { PACKS } from './packs/all';
 
 const TOOLS = ['oxlint', 'oxfmt', 'knip', 'vitest', 'tsc'];
+
+/** Each tenet names who says so, or says that it is an opinion. One in an opinionated pack may do both. */
+const sourced: Check = {
+  finds: () =>
+    Object.values(PACKS)
+      .map((make) => make())
+      .flatMap(({ name, tenets = [], opinionated = false }) =>
+        tenets
+          .filter((tenet) => !opinionated && (tenet.source === undefined) !== (tenet.opinionated === true))
+          .map(({ id }) => ({ file: `packs/${name}/pack.ts`, says: `${id} needs a source or \`opinionated\`, and not both` })),
+      ),
+};
 
 /** Tenets holds to its own tenets. */
 export default defineTenets({
   packs: [typescript(), style()],
   folders: { shared: false },
   rules: {
-    'architecture/every-failure-goes-somewhere': {
+    'architecture/no-swallowed-errors': {
       ignores: {
         'packs/architecture/pack.ts': 'it is the example of that very tenet',
         'site/client/scenes.ts': 'the page shows what swallowing one looks like',
@@ -17,6 +31,13 @@ export default defineTenets({
     },
   },
   tenets: [
+    {
+      id: 'tenets/cite-a-source',
+      says: 'Every tenet of a pack names its source, or says it is an opinion',
+      why: 'Tenets gathers what recognised experts and the authors of the tools say, and whoever reads one can look it up',
+      how: 'Read the source before you name it, and give `source`. When nobody says so, set `opinionated`',
+      check: sourced,
+    },
     {
       id: 'tenets/the-engine-holds-no-opinion',
       says: 'The engine and the checks know no tenet, no pack and no tool',

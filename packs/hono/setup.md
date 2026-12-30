@@ -1,6 +1,6 @@
 # Setting up: hono
 
-Set up the server first (`bun`).
+Set up the server first (`server`).
 
 1. `bun add hono`
 2. `server/http/app.ts` exports `app`, a Hono app with one route, `GET /api/health`, that answers `{ ok: true }`.

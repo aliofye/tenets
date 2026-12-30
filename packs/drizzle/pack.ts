@@ -1,3 +1,4 @@
+import { imports } from '../../checks';
 import type { Pack, Repo, Tenet } from '../../engine/types';
 import { typescript } from '../typescript/pack';
 import { editedMigrations } from './migrations';
@@ -14,23 +15,37 @@ const folders = (read: Repo['read']): string[] => {
 
 const tenets: Tenet[] = [
   {
-    id: 'drizzle/change-the-schema',
-    says: 'To change the database, edit the schema and run `drizzle-kit generate`',
-    why: 'It writes the migration that fits, and the two never disagree',
-    how: 'Commit both',
+    id: 'drizzle/codebase-first',
+    says: 'The schema in the code is the source of truth, and `drizzle-kit generate` writes the migrations',
+    why: 'The two then never disagree',
+    how: 'Edit the schema, generate, and commit both',
+    source: { name: 'Drizzle, Migrations', url: 'https://orm.drizzle.team/docs/migrations' },
   },
   {
-    id: 'drizzle/migrations-never-change',
-    says: 'A migration that is out never changes',
+    id: 'drizzle/immutable-migrations',
+    says: 'A migration that has been applied never changes',
     why: 'It has run on real databases, and a changed one never runs again there',
     how: 'Never write, edit, format or delete one by hand. Fix a mistake with a new migration',
+    source: { name: 'Flyway, Versioned migrations', url: 'https://documentation.red-gate.com/fd/versioned-migrations-273973333.html' },
     check: { finds: ({ root, read }) => editedMigrations(root, folders(read)) },
+  },
+  {
+    id: 'drizzle/repository',
+    says: 'Only {store}/ imports Drizzle',
+    why: 'The rest asks for what it wants in its own words, so a query is written once, and a test needs no database',
+    how: 'Give {store}/ a function named for what the app asks',
+    source: { name: 'Fowler, Repository', url: 'https://martinfowler.com/eaaCatalog/repository.html' },
+    check: imports({ disallow: ['drizzle-orm', 'drizzle-kit'], ignores: ['{store}', '{scripts}', 'drizzle.config.*'] }),
+    example: {
+      '{server}/orders/ordersService.ts': "import { eq } from 'drizzle-orm'; // ✗\nimport { orderStore } from '../store/orderStore';\n",
+      '{store}/orderStore.ts': "import { eq } from 'drizzle-orm';\n",
+    },
   },
 ];
 
 export const drizzle = (): Pack => ({
   name: 'drizzle',
-  about: "Leaves Drizzle's migrations as it wrote them, and never lets one that is out change",
+  about: 'Drizzle behind a repository, with migrations that never change once applied',
   directory: import.meta.dirname,
   needs: [typescript()],
   ignores: folders,

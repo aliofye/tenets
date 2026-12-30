@@ -19,7 +19,7 @@ export type ImportRule = {
 };
 
 const named = (names: string[]): ((value: string) => boolean) => {
-  const all = new RegExp(`^(?:${names.map((name) => name.replaceAll('*', '.*')).join('|')})$`);
+  const all = new RegExp(`^(?:${names.map((name) => name.replaceAll('$', String.raw`\$`).replaceAll('*', '.*')).join('|')})$`);
   return (value) => value === '*' || all.test(value);
 };
 

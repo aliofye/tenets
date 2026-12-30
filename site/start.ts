@@ -10,8 +10,8 @@ export default defineTenets({
   folders: { routes: 'server/api' },
   // You don't hold to one, or not everywhere yet
   rules: {
-    'style/const-only': { severity: 'off', reason: 'we like let' },
-    'typescript/no-any': { ignores: { 'server/old': 'gone by spring' } },
+    'style/no-let': { severity: 'off', reason: 'we like let' },
+    'typescript/no-explicit-any': { ignores: { 'server/old': 'gone by spring' } },
   },
   // One of your own
   tenets: [

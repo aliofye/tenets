@@ -1,4 +1,4 @@
-# Setting up: bun
+# Setting up: server
 
 A server is one small file, so no tool makes it.
 

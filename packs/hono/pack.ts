@@ -1,12 +1,13 @@
 import { type Import, imports, importsIn, lint } from '../../checks';
 import { fileIn } from '../../engine/paths';
 import type { Check, Pack, Tenet } from '../../engine/types';
-import { bun } from '../bun/pack';
+import { server } from '../server/pack';
+import { PORTS_AND_ADAPTERS, SERVICE_LAYER } from '../sources';
 
 /** The folders whose services these imports reach: `runs` for `server/runs/runsService`. */
-const areasOf = (found: Import[], server: string): string[] => {
-  const services = found.map(({ target }) => target).filter((target) => target.startsWith(`${server}/`) && target.endsWith('Service'));
-  return [...new Set(services.map((target) => target.slice(server.length + 1).replace(/\/[^/]*$/, '')))];
+const areasOf = (found: Import[], folder: string): string[] => {
+  const services = found.map(({ target }) => target).filter((target) => target.startsWith(`${folder}/`) && target.endsWith('Service'));
+  return [...new Set(services.map((target) => target.slice(folder.length + 1).replace(/\/[^/]*$/, '')))];
 };
 
 /** A route that calls two areas is deciding how they work together, which is a service's work. */
@@ -14,7 +15,7 @@ const oneArea: Check = {
   finds: (repo) => {
     const isRoute = fileIn(repo.where(['{routes}']));
     return repo.modules.filter(isRoute).flatMap((file) => {
-      const areas = repo.where(['{server}']).flatMap((server) => areasOf(importsIn(repo, file), server));
+      const areas = repo.where(['{server}']).flatMap((folder) => areasOf(importsIn(repo, file), folder));
       return areas.length > 1 ? [{ file, says: `calls ${areas.join(' and ')}` }] : [];
     });
   },
@@ -22,21 +23,28 @@ const oneArea: Check = {
 
 const tenets: Tenet[] = [
   {
-    id: 'hono/routes-only-translate',
-    says: 'A route only translates HTTP',
+    id: 'hono/thin-routes',
+    says: 'Routes are thin: they translate HTTP, and a service does the work',
     why: 'Then a job, a test or a command can ask for the same work without pretending to be a browser',
-    how: "Check the request, call one method of one area's service, and answer, in at most 8 statements. Move the rest to that service",
-    check: [
-      imports({ files: ['{routes}'], allow: ['{http}', '{contracts}', '{shared}', '{util}/refusal', '{server}/**/*Service', 'hono', '@hono/*', 'zod'] }),
-      lint({ 'max-statements': ['error', 8] }, { files: ['{routes}'], ignoreTests: true }),
-    ],
+    how: "Check the request, call one method of one area's service, and answer. Move the rest to that service",
+    source: SERVICE_LAYER,
+    check: imports({
+      files: ['{routes}'],
+      allow: ['{http}', '{contracts}', '{shared}', '{util}/domainError', '{server}/**/*Service', 'hono', '@hono/*', 'zod'],
+    }),
+    example: {
+      '{routes}/orders.ts': "import { ordersService } from '../../orders/ordersService';\nimport { db } from '../../store/db'; // ✗ the service reads it\n",
+    },
+  },
+  {
+    id: 'hono/max-statements',
+    says: 'A handler has at most 8 statements',
+    why: 'One with more is deciding something, which is work for the service',
+    opinionated: true,
+    check: lint({ 'max-statements': ['error', 8] }, { files: ['{routes}'], ignoreTests: true }),
     example: {
       '{routes}/orders.ts': [
-        "import { ordersService } from '../../orders/ordersService';",
-        "import { db } from '../../store/db'; // ✗ the service reads it",
-        '',
         'declare const step: (value: number) => void;',
-        'export const uses = [ordersService, db];',
         'export const decides = () => { // ✗ more than HTTP',
         ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((count) => `  step(${count});`),
         '};',
@@ -44,7 +52,8 @@ const tenets: Tenet[] = [
     },
   },
   {
-    id: 'hono/one-area-for-each-route',
+    id: 'hono/one-service-area-per-route',
+    opinionated: true,
     says: 'A route calls the services of one area',
     why: 'How two areas work together is a decision, and a route is no place for one',
     how: 'Give it to one service. A route that needs two areas has found a missing one',
@@ -56,10 +65,11 @@ const tenets: Tenet[] = [
     },
   },
   {
-    id: 'hono/nothing-beneath-knows-http',
-    says: 'Beneath {http}/, nothing knows of HTTP',
+    id: 'hono/http-is-an-adapter',
+    says: 'HTTP is an adapter: beneath {http}/, nothing knows of it',
     why: 'The way requests come in may change without what they ask for, and HTTP is only one way in',
-    how: 'To turn a request down, throw a `Refusal` (`bunx tenets copy refusal`) with its reason and status, and let {http}/ make an answer of it. Anything else thrown is a fault: logged, and answered 500 without its details. Hono itself stays in {http}/, and its typed client in the apps that call it',
+    how: 'To turn a request down, throw a `DomainError` (`bunx tenets copy domainError`) with a code, and let {http}/ pick the status: 400 for `invalid_argument`, 404 for `not_found`, 409 for `failed_precondition`. Anything else thrown is a fault: logged, and answered 500 without its details',
+    source: PORTS_AND_ADAPTERS,
     check: [
       imports({ files: ['{server}'], ignores: ['{http}', '{serverStart}'], disallow: ['{http}'] }),
       imports({ disallow: ['hono'], ignores: ['{http}', '{serverStart}', '{web}/api', '{mobile}/api'] }),
@@ -71,15 +81,17 @@ const tenets: Tenet[] = [
     },
   },
   {
-    id: 'hono/errors-have-one-shape',
-    says: 'Errors have one shape',
-    why: 'Then the apps read them in one place',
+    id: 'hono/problem-details',
+    says: 'Errors are Problem Details: `application/problem+json`, with `type`, `title`, `status` and `detail`',
+    why: 'Every client then reads them in one place, by a standard it may know already',
     how: 'Build it in one place, with `onError`',
+    source: { name: 'RFC 9457, Problem Details for HTTP APIs', url: 'https://www.rfc-editor.org/rfc/rfc9457.html' },
   },
   {
-    id: 'hono/chain-the-routes-of-an-area',
+    id: 'hono/chained-routes',
     says: 'The routes of an area are one chained expression',
     why: 'Its type then holds them all, and the apps get a typed client from it with `hc`, taking only the type from the server',
+    source: { name: 'Hono, RPC', url: 'https://hono.dev/docs/guides/rpc#using-rpc-with-larger-applications' },
   },
 ];
 
@@ -87,7 +99,7 @@ export const hono = (): Pack => ({
   name: 'hono',
   about: "The server's HTTP API, built with Hono",
   directory: import.meta.dirname,
-  needs: [bun()],
+  needs: [server()],
   folders: { routes: '{http}/routes', serverStart: '{server}/main' },
   detects: { packages: ['hono'] },
   tenets,

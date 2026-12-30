@@ -10,4 +10,4 @@ The app is in `{web}/`, and `bun run dev:web` starts it:
 | A call to the server | `{webApi}/`, one typed client that only hooks use |
 | The frame, the pages and what they all need | `{webFrame}/` |
 
-Two features that need the same thing don't import each other: it moves to `{webComponents}/` or `{webLib}/`.
+Features are put together in `{webFrame}/`: one never imports another.

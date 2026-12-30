@@ -7,7 +7,7 @@ const HELPERS = join(import.meta.dirname, '../helpers');
 const KNOWN = [
   { name: 'serial', folder: 'server/util', about: 'Work on the same thing runs one at a time' },
   { name: 'background', folder: 'server/util', about: 'Work nobody waits on, whose failure is still logged' },
-  { name: 'refusal', folder: 'server/util', about: 'A request turned down on purpose, with its reason and status' },
+  { name: 'domainError', folder: 'server/util', about: 'A request turned down on purpose, with a code that knows no HTTP' },
   { name: 'fill', folder: 'server/util', about: 'Puts values in a prompt or message kept in a Markdown file' },
   { name: 'exactly', folder: 'server/util', about: 'A Zod schema that must match its type, optional fields too' },
   { name: 'tied', folder: 'desktop/src', about: 'Runs a command that never outlives the app, even one that is force quit' },

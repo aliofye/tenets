@@ -21,7 +21,7 @@ Ask it for these, each with its file, line and an input or a state that makes it
 - what fails without anyone hearing of it, or breaks when two happen at once;
 - a test that was weakened, or would pass without the change;
 - a secret, or input from outside that is trusted;
-- a law of the architecture guide that is broken where no check looks: a fact decided twice, a layer for a need nobody has, a name that hides what a thing does.
+- a principle of the architecture guide that is broken where no check looks: a fact decided twice, a layer for a need nobody has, a name that hides what a thing does.
 
 No style remarks: the checks have those.
 

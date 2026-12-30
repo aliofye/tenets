@@ -6,10 +6,14 @@ import { react } from '../react/pack';
 const tenets: Tenet[] = [
   ...appTenets('react-web', 'web'),
   {
-    id: 'react-web/everyone-can-use-it',
-    says: 'Everything works from the keyboard, and everything a person can press says what it does',
+    id: 'react-web/accessibility',
+    says: 'Everything works from the keyboard, and everything a person can press has a name',
     why: 'Some people have no mouse, and some hear the page instead of seeing it',
-    how: 'Use the real element (`button`, `a`, `h2`) before a role',
+    how: 'Use the native element (`button`, `a`, `h2`) before an ARIA role. The linter sees only the markup, so also go through the page with the keyboard',
+    source: [
+      { name: 'WCAG 2.2, Keyboard', url: 'https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html' },
+      { name: 'W3C, First Rule of ARIA Use', url: 'https://www.w3.org/TR/using-aria/#rule1' },
+    ],
     check: lint({
       'jsx-a11y/alt-text': 'error',
       'jsx-a11y/click-events-have-key-events': 'error',

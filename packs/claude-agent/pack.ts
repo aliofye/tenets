@@ -7,7 +7,8 @@ const SDK = '@anthropic-ai/claude-agent-sdk';
 
 const tenets: Tenet[] = [
   {
-    id: 'claude-agent/a-session-is-a-module',
+    id: 'claude-agent/session-modules',
+    opinionated: true,
     says: 'Each session is a module of its own, which takes what it needs and returns plain data',
     why: 'A session is slow, costs money and can say anything',
     how: 'Give it a `queryFn` its tests replace, a limit on turns and an abort signal, in {sessions}/, and check what it answers with a schema before trusting it',
@@ -20,10 +21,11 @@ const tenets: Tenet[] = [
     },
   },
   {
-    id: 'claude-agent/sessions-say-how-they-ended',
-    says: 'Every session says how it ended',
+    id: 'claude-agent/handle-result-subtypes',
+    says: 'Every session handles how it ended, by the `subtype` of its result',
     why: 'Leaving the loop with `break` hides whether it finished, ran out of turns or failed',
-    how: 'Return what it gave, or throw with the reason in its result',
+    how: 'Return what a `success` gave, and throw for the rest, such as `error_max_turns`, with the reason',
+    source: { name: 'Claude Agent SDK, Agent loop', url: 'https://code.claude.com/docs/en/agent-sdk/agent-loop' },
     check: lines({ pattern: sessionBreaks, files: ['{server}'] }),
     example: {
       '{server}/chat/sessions/ask.ts': `export const ask = async () => {
@@ -38,7 +40,8 @@ const tenets: Tenet[] = [
     },
   },
   {
-    id: 'claude-agent/tools-know-no-agent',
+    id: 'claude-agent/agent-agnostic-tools',
+    opinionated: true,
     says: 'A tool is what the app can do, whichever agent asks',
     why: 'One that knows the agent using it works for that one only',
     how: 'Define it in {agentTools}/ as a name, a description, an input schema and a function that returns plain data, and let {claude}/ hand it to the SDK',
@@ -53,7 +56,8 @@ const tenets: Tenet[] = [
     },
   },
   {
-    id: 'claude-agent/prompts-are-files',
+    id: 'claude-agent/prompts-in-files',
+    opinionated: true,
     says: 'What a session is told lives in Markdown files, not inside the code',
     why: 'It then reads as text, and changes without touching code',
     how: 'Move a text of 160 characters or more to {prompts}/, and fill it with `fill` (`bunx tenets copy fill`)',
@@ -61,16 +65,18 @@ const tenets: Tenet[] = [
     example: { '{server}/chat/ask.ts': `export const short = 'Be brief.';\nexport const long = '${'Say more. '.repeat(16)}'; // ✗\n` },
   },
   {
-    id: 'claude-agent/a-description-is-part-of-the-prompt',
-    says: 'A description of a tool is part of the prompt',
+    id: 'claude-agent/tool-descriptions',
+    says: 'A tool is described as you would to a new hire',
     why: 'An agent sees nothing else of it',
-    how: 'Say what the tool does, when to use it and what comes back',
+    how: 'Say what the tool does, when to use it, what its words mean and what comes back',
+    source: { name: 'Anthropic, Writing tools for agents', url: 'https://www.anthropic.com/engineering/writing-tools-for-agents' },
   },
   {
-    id: 'claude-agent/permissions-decide',
-    says: 'Instructions ask; permissions decide',
+    id: 'claude-agent/enforce-with-permissions',
+    says: 'What an agent must never do is denied by permissions, not only by its prompt',
     why: 'An agent can miss an instruction',
-    how: 'What it must never do is refused by the code that runs the tool, not only by its prompt. Options and permissions live in {claude}/',
+    how: 'Use a deny rule, a hook or `canUseTool`. Options and permissions live in {claude}/',
+    source: { name: 'Claude Agent SDK, Permissions', url: 'https://code.claude.com/docs/en/agent-sdk/permissions' },
   },
 ];
 

@@ -537,7 +537,7 @@ input[type='range'] {
   cursor: ew-resize;
 }
 
-.doors {
+.gateway {
   background: var(--mint);
 }
 .wire {
@@ -555,7 +555,7 @@ input[type='range'] {
 .vendor {
   --front: var(--pink);
 }
-#doors[data-door='false'] .gate {
+#gateway[data-gateway='false'] .gate {
   visibility: hidden;
 }
 .hit .front {
@@ -855,7 +855,7 @@ footer {
 }
 
 /* What went well is mint, which that whole scene is. */
-.doors .outcome .mint {
+.gateway .outcome .mint {
   --paint: var(--yellow);
 }
 @media (max-width: 900px) {

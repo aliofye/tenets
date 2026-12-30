@@ -1,7 +1,7 @@
 import { startArch } from './arch';
 import { find, findAll } from './dom';
-import { startDoors } from './doors';
 import { startFailure } from './failure';
+import { startGateway } from './gateway';
 import { startLive } from './live';
 import { startRace } from './race';
 
@@ -45,5 +45,5 @@ for (const button of findAll('[data-copy]'))
 startArch();
 startLive();
 startRace();
-startDoors();
+startGateway();
 startFailure();

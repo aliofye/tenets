@@ -4,14 +4,14 @@ export type Try = { tab: string; tenet: string; file: string; wrong: string; rig
 export const TRIES: Try[] = [
   {
     tab: 'an import',
-    tenet: 'react-web/shared-parts-know-no-feature',
+    tenet: 'react-web/unidirectional-imports',
     file: 'web/components/Price.tsx',
     wrong: "import { cart } from '../features/cart/cart';\nimport { cents } from '../lib/cents';\n\nexport const Price = () => <b>{cents(cart.total)}</b>;\n",
     right: "import { cents } from '../lib/cents';\n\nexport const Price = ({ total }: { total: number }) => (\n  <b>{cents(total)}</b>\n);\n",
   },
   {
     tab: 'a failure',
-    tenet: 'architecture/every-failure-goes-somewhere',
+    tenet: 'architecture/no-swallowed-errors',
     file: 'server/orders/ordersService.ts',
     wrong: 'export const orders = async () => {\n  try {\n    return await store.orders();\n  } catch {\n    return [];\n  }\n};\n',
     right:
@@ -19,12 +19,18 @@ export const TRIES: Try[] = [
   },
   {
     tab: 'a layer',
-    tenet: 'hono/nothing-beneath-knows-http',
+    tenet: 'hono/http-is-an-adapter',
     file: 'server/orders/refund.ts',
     wrong:
       "import { HTTPException } from 'hono/http-exception';\n\nexport const refund = (order: Order) => {\n  if (order.isRefunded) throw new HTTPException(409);\n};\n",
     right:
-      "import { Refusal } from '../util/refusal';\n\nexport const refund = (order: Order) => {\n  if (order.isRefunded) throw new Refusal('Refunded already', 409);\n};\n",
+      "import { DomainError } from '../util/domainError';\n\nexport const refund = (order: Order) => {\n  if (order.isRefunded) throw new DomainError('failed_precondition', 'Refunded already');\n};\n",
   },
-  { tab: 'a commit', tenet: 'git/commit-format', file: 'COMMIT_MSG', wrong: 'fixed some stuff\n', right: 'fix(cart): The total counts the discount once\n' },
+  {
+    tab: 'a commit',
+    tenet: 'git/conventional-commits',
+    file: 'COMMIT_MSG',
+    wrong: 'fixed some stuff\n',
+    right: 'fix(cart): count the discount once in the total\n',
+  },
 ];

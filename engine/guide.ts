@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checksOf } from './check';
-import type { Pack, Project, Tenet } from './types';
+import type { Pack, Project, Source, Tenet } from './types';
 
 /** What Tenets makes for a project, from its config. It is made anew by each command, so it is never committed. */
 export const MADE = 'node_modules/.tenets';
@@ -14,10 +14,22 @@ export const writeMade = (root: string, name: string, text: string) => {
   writeFileSync(file, text);
 };
 
+export const sourcesOf = ({ source = [] }: Tenet): Source[] => [source].flat();
+
+/** Whether a tenet is an opinion, by itself or with the rest of its pack. */
+export const isOpinion = (tenet: Tenet, packs: Pack[]): boolean =>
+  tenet.opinionated === true || packs.some(({ opinionated, tenets }) => opinionated === true && tenets?.includes(tenet) === true);
+
 /** A tenet in the words a person or an agent reads before writing code. */
 const taught = (tenet: Tenet): string => {
   const { says, why, how, sign } = tenet;
-  return [`- **${says}.**${checksOf(tenet).length > 0 ? ' ✓' : ''} ${why}.`, how && `${how}.`, sign && `*You broke it when ${sign}.*`]
+  const sources = sourcesOf(tenet).map(({ name }) => name);
+  return [
+    `- **${says}.**${checksOf(tenet).length > 0 ? ' ✓' : ''} ${why}.`,
+    how && `${how}.`,
+    sign && `*You broke it when ${sign}.*`,
+    sources.length > 0 && `(${sources.join('; ')})`,
+  ]
     .filter(Boolean)
     .join(' ');
 };
@@ -53,7 +65,7 @@ export const writeGuides = (project: Project) => {
 };
 
 /** One tenet with all there is to know of it. */
-export const explained = ({ tenets, off, fill, config }: Project, id: string): string => {
+export const explained = ({ tenets, off, fill, config, packs }: Project, id: string): string => {
   const tenet = [...tenets, ...off.map((one) => one.tenet)].find((one) => one.id === id);
   if (!tenet) throw new Error(`There is no tenet ${id}. \`tenets list\` shows them all`);
   const { says, why, how, sign, example = {} } = tenet;
@@ -64,6 +76,8 @@ export const explained = ({ tenets, off, fill, config }: Project, id: string): s
     `Why: ${why}`,
     how && `How: ${how}`,
     sign && `You broke it when ${sign}`,
+    ...sourcesOf(tenet).map(({ name, url }) => `Source: ${name}, ${url}`),
+    isOpinion(tenet, packs) && 'Source: none, this one is an opinion',
     rule?.reason !== undefined && `${rule.severity === 'off' ? 'Off' : 'Only a warning'} here: ${rule.reason}`,
     rule?.ignores &&
       `Ignores: ${Object.entries(rule.ignores)
@@ -74,13 +88,13 @@ export const explained = ({ tenets, off, fill, config }: Project, id: string): s
 };
 
 /** Every tenet in a line, with whether it is checked, only taught, or off. */
-export const listed = ({ tenets, off, fill }: Project): string => {
+export const listed = ({ tenets, off, fill, packs }: Project): string => {
   const width = Math.max(...[...tenets, ...off.map(({ tenet }) => tenet)].map(({ id }) => id.length));
-  const lineOf = (tenet: Tenet, mark: string) => `${mark} ${tenet.id.padEnd(width)}  ${fill(tenet.says)}`;
+  const lineOf = (tenet: Tenet, mark: string) => `${mark}${isOpinion(tenet, packs) ? '~' : ' '} ${tenet.id.padEnd(width)}  ${fill(tenet.says)}`;
   return [
     ...tenets.map((tenet) => lineOf(tenet, checksOf(tenet).length > 0 ? '✓' : '·')),
     ...off.map(({ tenet, reason }) => `${lineOf(tenet, '-')} (off: ${reason})`),
     '',
-    '✓ checked   · only taught   - off',
+    '✓ checked   · only taught   - off   ~ an opinion, with no source',
   ].join('\n');
 };
