@@ -95,7 +95,7 @@ export const plant = async (root: string, asked: string[], fresh: boolean): Prom
   const planned = plannedProject(root, packs);
   const { packs: all, tools } = planned;
   const alike = tools.map(({ settings = [] }) => settings);
-  const kept = all.flatMap(({ folder }) => (folder === undefined ? [] : copyMissing(join(folder, 'files'), root, alike)));
+  const kept = all.flatMap(({ directory }) => (directory === undefined ? [] : copyMissing(join(directory, 'files'), root, alike)));
   startPackage(root);
   addScripts(root, tools);
   // Before installing, which links the settings by itself and would leave nothing to tell of.

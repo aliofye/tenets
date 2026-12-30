@@ -13,4 +13,4 @@ the next change smaller, and write the choice down. ✓ marks what a check enfor
 5. **Write down why,** in `docs/architecture.md`, when the next person would wonder: what was decided, what was turned down, and what would make you decide again.
 
 A check that stops you is usually right about the design: look for the missing piece before asking for an exception. A
-real exception goes under `except` in `tenets.config.ts` with its reason, and is reported once it isn't needed.
+real exception goes under `rules` in `tenets.config.ts` with its reason, and is reported once it isn't needed.

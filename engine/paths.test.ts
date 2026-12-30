@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { fileIn, filledIn, filledText, globsOf, targetIn } from './places';
+import { fileIn, filledIn, filledText, globsOf, targetIn } from './paths';
 
-const PLACES = { server: 'src', http: '{server}/http', routes: '{http}/routes', web: ['apps/one', 'apps/two'], mobile: false, top: '.' } as const;
-const places = { ...PLACES, web: [...PLACES.web] };
+const FOLDERS = { server: 'src', http: '{server}/http', routes: '{http}/routes', web: ['apps/one', 'apps/two'], mobile: false, top: '.' } as const;
+const folders = { ...FOLDERS, web: [...FOLDERS.web] };
 
-describe('a place', () => {
+describe('a pattern', () => {
   it('stands for a folder and all in it, or a module with or without its ending', () => {
     expect(['server/store', 'server/store/db.ts', 'server/storefront/a.ts'].map(fileIn(['server/store']))).toEqual([true, true, false]);
     expect(['server/pick.ts', 'server/pick/one.ts', 'server/picker.ts'].map(fileIn(['server/pick.ts']))).toEqual([true, false, false]);
@@ -26,20 +26,20 @@ describe('a place', () => {
   });
 });
 
-describe('a role', () => {
-  it('stands for where the project keeps it, through other roles', () => {
-    expect(filledIn(places, ['{routes}/orders.ts', '{web}/api', '{mobile}/api', 'zod'])).toEqual([
+describe('a {folder}', () => {
+  it('stands for where the project keeps it, through other folders', () => {
+    expect(filledIn(folders, ['{routes}/orders.ts', '{web}/api', '{mobile}/api', 'zod'])).toEqual([
       'src/http/routes/orders.ts',
       'apps/one/api',
       'apps/two/api',
       'zod',
     ]);
-    expect(filledText(places, 'Put it in `{routes}/`, not {mobile}, { ok: true } or {other}')).toBe(
+    expect(filledText(folders, 'Put it in `{routes}/`, not {mobile}, { ok: true } or {other}')).toBe(
       'Put it in `src/http/routes/`, not mobile, { ok: true } or {other}',
     );
   });
 
   it('that nobody has is a mistake', () => {
-    expect(() => filledIn(places, ['{rotues}'])).toThrow('No pack has a place called {rotues}');
+    expect(() => filledIn(folders, ['{rotues}'])).toThrow('No pack has a folder called {rotues}');
   });
 });

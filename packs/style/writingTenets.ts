@@ -147,7 +147,7 @@ export const answers = () => { // ✗
         ...allOn('typescript/consistent-type-imports', 'typescript/consistent-type-exports'),
         'import/no-unassigned-import': ['error', { allow: ['**/*.css'] }], // A stylesheet is imported for what it does.
       }),
-      lint({ 'import/no-default-export': 'off' }, { within: ['**/*.config.*'] }), // Tools load these by their default export.
+      lint({ 'import/no-default-export': 'off' }, { files: ['**/*.config.*'] }), // Tools load these by their default export.
     ],
     example: {
       'imports.ts': `import path from 'path'; // ✗ is it Node's own, or a package?

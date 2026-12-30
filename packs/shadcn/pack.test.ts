@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { shadcn } from './pack';
 
-const written = (settings: string | null) => shadcn().generated?.(() => settings);
+const written = (settings: string | null) => shadcn().ignores?.(() => settings);
 
 it('finds the folder shadcn writes to, under whatever folder its short form stands for', () => {
   expect(written('{ "aliases": { "ui": "~/shared/ui" } }')).toEqual(['**/shared/ui']);

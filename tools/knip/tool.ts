@@ -1,4 +1,4 @@
-import { generatedIn } from '../../engine/project';
+import { ignoredIn } from '../../engine/project';
 import { runTool } from '../../engine/runTool';
 import type { Finding, Tool } from '../../engine/types';
 import { leaveOut } from '../../setup/leaveOut';
@@ -45,7 +45,7 @@ export const knip: Tool = {
   },
   configure: (project) => {
     startSettings(project.repo.root, SETTINGS, START);
-    leaveOut(project.repo.root, { files: SETTINGS, key: 'ignore' }, generatedIn(project));
+    leaveOut(project.repo.root, { files: SETTINGS, key: 'ignore' }, ignoredIn(project));
     return [];
   },
 };

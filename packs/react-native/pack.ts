@@ -1,6 +1,6 @@
 import { lint } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
-import { appPlaces, appTenets } from '../react/appPack';
+import { appFolders, appTenets } from '../react/appPack';
 import { react } from '../react/pack';
 
 const tenets: Tenet[] = [
@@ -14,7 +14,7 @@ const tenets: Tenet[] = [
         'no-use-before-define': ['error', { functions: true, classes: true, variables: false }],
         'react/style-prop-object': ['error', { allow: ['StatusBar'] }], // Expo's takes a word, such as "auto".
       },
-      { within: ['{mobile}'] },
+      { files: ['{mobile}'] },
     ),
     example: {
       '{mobile}/Bar.tsx': `declare const StatusBar: (props: { style: string }) => object;
@@ -46,8 +46,8 @@ const styles = { text: 'red' };
 export const reactNative = (): Pack => ({
   name: 'react-native',
   about: 'A React Native app for iOS and Android, built with Expo',
-  folder: import.meta.dirname,
+  directory: import.meta.dirname,
   needs: [react()],
-  places: appPlaces('mobile'),
+  folders: appFolders('mobile'),
   tenets,
 });

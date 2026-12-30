@@ -66,8 +66,8 @@ const smallFunctions = ({ functionLines, componentLines }: All): Tenet => ({
   why: 'You can then read it in one go. Functions inside it count on their own',
   how: 'Split it by what it does, not by trimming it',
   check: [
-    lint({ 'tenets/function-length': ['error', { max: functionLines }], 'max-nested-callbacks': ['error', 3] }, { notInTests: true }),
-    lint({ 'tenets/function-length': ['error', { max: componentLines }] }, { within: COMPONENTS, notInTests: true }),
+    lint({ 'tenets/function-length': ['error', { max: functionLines }], 'max-nested-callbacks': ['error', 3] }, { ignoreTests: true }),
+    lint({ 'tenets/function-length': ['error', { max: componentLines }] }, { files: COMPONENTS, ignoreTests: true }),
     lint({ complexity: ['error', 15], 'max-depth': ['error', 4], 'max-params': ['error', 4] }),
   ],
   example: functionExample(functionLines),
@@ -78,7 +78,7 @@ const smallFiles = ({ fileLines, componentFileLines }: All): Tenet => ({
   says: `A file has at most ${fileLines} lines, or ${componentFileLines} for a \`.tsx\` file`,
   why: 'A longer one holds more than one thing, and each change to one is a risk to the rest',
   how: 'Split it by what it does, not by trimming it',
-  check: [lint(maxLines(fileLines), { notInTests: true }), lint(maxLines(componentFileLines), { within: COMPONENTS, notInTests: true })],
+  check: [lint(maxLines(fileLines), { ignoreTests: true }), lint(maxLines(componentFileLines), { files: COMPONENTS, ignoreTests: true })],
 });
 
 const namesSaySomething = ({ nameLetters }: All): Tenet => ({

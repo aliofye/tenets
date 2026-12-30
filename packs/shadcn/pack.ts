@@ -22,9 +22,9 @@ const tenets: Tenet[] = [
 export const shadcn = (): Pack => ({
   name: 'shadcn',
   about: "Leaves shadcn's components as it wrote them",
-  folder: import.meta.dirname,
+  directory: import.meta.dirname,
   needs: [react()],
-  generated: (read) => {
+  ignores: (read) => {
     const settings = read('components.json');
     return settings === null ? [] : [`**/${componentsFolder(settings)}`];
   },

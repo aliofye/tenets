@@ -63,19 +63,18 @@ import { hono, reactWeb, style } from '@aliofye/tenets/packs';
 
 export default defineTenets({
   packs: [reactWeb(), hono(), style({ functionLines: 50 })],
-  places: { routes: 'server/api' },
-  except: {
-    'style/const-only': 'we like let',
-    'typescript/no-any': { 'server/old': 'gone by spring' },
+  folders: { routes: 'server/api' },
+  rules: {
+    'style/const-only': { severity: 'off', reason: 'we like let' },
+    'typescript/no-any': { ignores: { 'server/old': 'gone by spring' } },
   },
 });
 ```
 
-- **`places`** says where you keep things. Tenets speak of roles, such as `{routes}`, and the guides, checks and examples then all use your paths. `false` says you have none.
-- **`except`** says what you don't hold to, and why: a sentence turns a tenet off, and a list of places lets only those past. You hear when a place no longer needs it.
-- **`advice`** lists tenets that are shown and fail nothing, while you get there.
+- **`folders`** says where you keep things. A tenet says `{routes}`, and the guides, checks and examples then all use your path. `false` says you have none.
+- **`rules`** sets a tenet to `off`, `warn` or `error`, with the reason, or lists the files it `ignores`. You hear when a file no longer needs it.
 - **`tools`** swaps the tool for a job, or takes it out with `false`.
-- **`source`** and **`generated`** say which folders are your code, and which files a tool wrote.
+- **`include`** and **`ignores`** say which files are your code, and which no tenet looks at, such as what a tool wrote.
 
 ## Write a tenet
 
@@ -91,7 +90,7 @@ export default defineTenets({
       says: 'A price is a whole number of cents',
       why: 'Parts of a cent get lost in sums',
       how: 'Read it with `cents`, in shared/cents.ts',
-      check: lines({ find: /parseFloat\(.*price/i }),
+      check: lines({ pattern: /parseFloat\(.*price/i }),
       example: { 'web/price.ts': 'const total = parseFloat(price); // ✗\n' },
     },
   ],
@@ -103,15 +102,16 @@ wrong and no other is, and `bunx tenets test` tries the check on it.
 
 | Check | What it looks for |
 |---|---|
-| `imports` | What some places may import, or never |
-| `door` | The one way in to an outside system, by import and by name |
+| `imports` | What some files may import, or never, in the words of ESLint's `no-restricted-imports` |
 | `sharedBy` | What is shared, and used by one side only |
 | `pure` | Code that should only compute, and reads the clock, a file or chance |
 | `lines` | Lines that match a pattern |
-| `longTexts` | Long texts inside the code |
-| `names`, `testsBeside` | How files are named, and where tests are |
+| `maxTextLength` | Long texts inside the code |
+| `filenameCase`, `colocatedTests` | How files are named, and where tests are |
 | `lint` | Any rule Oxlint has |
 | `command` | Any command that fails when something is wrong |
+
+To let only one folder import something, disallow it everywhere and ignore that folder: `imports({ disallow: ['stripe'], ignores: ['{integrations}/payments'] })`.
 
 A check of your own is an object with `finds`, a function that takes the project and returns what is wrong.
 

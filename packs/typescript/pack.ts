@@ -23,7 +23,7 @@ const projectTenets: Tenet[] = [
     says: 'Code has no likely mistake the linter knows',
     why: 'It is wrong, or reads as something it is not',
     how: 'A line that must break a rule says why, in `// oxlint-disable-next-line <rule> -- <reason>`',
-    check: [lintRest(), lint(QUIET), lint(QUIET_IN_TESTS, { within: ['**/__tests__/**', '**/*.test.*', '**/*.spec.*'] })],
+    check: [lintRest(), lint(QUIET), lint(QUIET_IN_TESTS, { files: ['**/__tests__/**', '**/*.test.*', '**/*.spec.*'] })],
   },
   {
     id: 'typescript/nothing-unused',
@@ -86,7 +86,7 @@ const projectTenets: Tenet[] = [
     says: '{shared}/ imports none of the sides that run it',
     why: 'It is code every side runs, so it can depend on none of them',
     how: 'Pass in what it needs, or move it to the side it belongs to',
-    check: imports({ from: ['{shared}'], never: ['{server}', '{web}', '{mobile}'] }),
+    check: imports({ files: ['{shared}'], disallow: ['{server}', '{web}', '{mobile}'] }),
     example: { '{shared}/limits.ts': "import { env } from '../server/env'; // ✗\nimport { units } from './units';\n" },
   },
   {
@@ -107,7 +107,7 @@ const projectTenets: Tenet[] = [
     says: 'The app never imports Tenets',
     why: 'Tenets watches over the app, which must build and run without it',
     how: '`bunx tenets copy` gives you a helper as code of your own',
-    check: imports({ from: ['{server}', '{web}', '{mobile}', '{shared}', '{desktop}'], never: ['@aliofye/tenets', 'tenets.config'] }),
+    check: imports({ files: ['{server}', '{web}', '{mobile}', '{shared}', '{desktop}'], disallow: ['@aliofye/tenets', 'tenets.config'] }),
     example: {
       '{server}/one.ts': "import { fill } from '@aliofye/tenets/helpers/fill'; // ✗\n",
       'oxfmt.config.ts': "import { FORMAT } from '@aliofye/tenets/format';\n",
@@ -135,7 +135,7 @@ const tenets: Tenet[] = [
 export const typescript = (): Pack => ({
   name: 'typescript',
   about: 'Strict types, sound code, tests, and nothing left behind',
-  folder: import.meta.dirname,
+  directory: import.meta.dirname,
   // A project can bring its own for any job, under `tools`.
   tools: TOOLS,
   tenets,

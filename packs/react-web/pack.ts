@@ -1,6 +1,6 @@
 import { lint } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
-import { appPlaces, appTenets } from '../react/appPack';
+import { appFolders, appTenets } from '../react/appPack';
 import { react } from '../react/pack';
 
 const tenets: Tenet[] = [
@@ -32,8 +32,8 @@ export const Role = () => <p role="buton">Open</p>; // ✗ no such role
 export const reactWeb = (): Pack => ({
   name: 'react-web',
   about: 'A React app for the browser, built with Vite',
-  folder: import.meta.dirname,
+  directory: import.meta.dirname,
   needs: [react()],
-  places: appPlaces('web'),
+  folders: appFolders('web'),
   tenets,
 });

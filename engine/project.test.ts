@@ -4,7 +4,7 @@ import { madeUp } from './repo';
 import type { Config, Pack, Tenet } from './types';
 
 const tenet = (id: string): Tenet => ({ id, says: id, why: 'x' });
-const base: Pack = { name: 'base', about: '', places: { home: 'home' }, tenets: [tenet('base/one')] };
+const base: Pack = { name: 'base', about: '', folders: { home: 'home' }, tenets: [tenet('base/one')] };
 const top: Pack = { name: 'top', about: '', needs: [base], tenets: [tenet('top/one')] };
 const project = (config: Partial<Config>, files = {}) => projectOf(madeUp(files), { packs: [top], ...config });
 
@@ -18,15 +18,15 @@ describe('a project', () => {
   });
 
   it('turns off a tenet with a reason, and only one there is', () => {
-    const { tenets, off } = project({ except: { 'base/one': 'not for us' } });
+    const { tenets, off } = project({ rules: { 'base/one': { severity: 'off', reason: 'not for us' } } });
     expect([tenets.map(({ id }) => id), off.map(({ reason }) => reason)]).toEqual([['top/one'], ['not for us']]);
-    expect(() => project({ except: { 'base/two': 'x' } })).toThrow('speaks of base/two');
+    expect(() => project({ rules: { 'base/two': { severity: 'off', reason: 'x' } } })).toThrow('speaks of base/two');
     expect(() => project({ tenets: [tenet('top/one')] })).toThrow('Two tenets are called top/one');
   });
 
-  it('has its own places, its own code, and leaves out what a tool wrote', () => {
+  it('has its own folders, its own code, and leaves out what a tool wrote', () => {
     const files = { 'src/one.ts': '', 'src/one.test.ts': '', 'src/made/two.ts': '', 'other/three.ts': '' };
-    const { repo, fill } = project({ places: { home: 'src' }, source: ['{home}'], generated: ['{home}/made'] }, files);
+    const { repo, fill } = project({ folders: { home: 'src' }, include: ['{home}'], ignores: ['{home}/made'] }, files);
     expect(repo.modules).toEqual(['src/one.ts']);
     expect(fill('in {home}/')).toBe('in src/');
   });

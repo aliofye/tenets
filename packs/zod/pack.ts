@@ -14,7 +14,7 @@ const tenets: Tenet[] = [
     says: 'The schema is the type',
     why: '`satisfies ZodType` lets a schema miss an optional field, and that field is lost on read',
     how: 'Take the type from the schema with `z.infer`. When the type must exist on its own, as a contract the browser reads, tie them with `exactly<Order>()(schema)` (`bunx tenets copy exactly`)',
-    check: lines({ find: /\bsatisfies\s+(?:z\.)?ZodType\b/ }),
+    check: lines({ pattern: /\bsatisfies\s+(?:z\.)?ZodType\b/ }),
     example: {
       'server/order.ts': 'export const order = z.object({}) satisfies z.ZodType<Order>; // ✗\nexport const fine = exactly<Order>()(z.object({}));\n',
     },
@@ -30,7 +30,7 @@ const tenets: Tenet[] = [
 export const zod = (): Pack => ({
   name: 'zod',
   about: 'Schemas that check what comes in, and never drift from their types',
-  folder: import.meta.dirname,
+  directory: import.meta.dirname,
   needs: [typescript()],
   detects: { packages: ['zod'] },
   tenets,

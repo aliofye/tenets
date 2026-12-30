@@ -1,4 +1,4 @@
-import { generatedIn } from '../../engine/project';
+import { ignoredIn } from '../../engine/project';
 import { runTool } from '../../engine/runTool';
 import type { Tool } from '../../engine/types';
 import { leaveOut } from '../../setup/leaveOut';
@@ -20,7 +20,7 @@ export const oxfmt: Tool = {
   },
   configure: (project) => {
     startSettings(project.repo.root, SETTINGS, START);
-    leaveOut(project.repo.root, { files: SETTINGS, key: 'ignorePatterns' }, generatedIn(project));
+    leaveOut(project.repo.root, { files: SETTINGS, key: 'ignorePatterns' }, ignoredIn(project));
     return [];
   },
 };

@@ -1,4 +1,4 @@
-import { door, imports, lines, longTexts } from '../../checks';
+import { imports, lines, maxTextLength } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 import { typescript } from '../typescript/pack';
 import { sessionBreaks } from './sessionLoops';
@@ -11,7 +11,7 @@ const tenets: Tenet[] = [
     says: 'Each session is a module of its own, which takes what it needs and returns plain data',
     why: 'A session is slow, costs money and can say anything',
     how: 'Give it a `queryFn` its tests replace, a limit on turns and an abort signal, in {sessions}/, and check what it answers with a schema before trusting it',
-    check: door({ to: SDK, taking: ['query'], from: ['{sessions}', '{scripts}'] }),
+    check: imports({ disallow: [SDK], importNames: ['query'], ignores: ['{sessions}', '{scripts}'] }),
     example: {
       '{server}/chat/sessions/ask.ts': `import { query } from '${SDK}';\n`,
       '{server}/chat/one.ts': `import { query as run } from '${SDK}'; // ✗\n`,
@@ -24,7 +24,7 @@ const tenets: Tenet[] = [
     says: 'Every session says how it ended',
     why: 'Leaving the loop with `break` hides whether it finished, ran out of turns or failed',
     how: 'Return what it gave, or throw with the reason in its result',
-    check: lines({ find: sessionBreaks, within: ['{server}'] }),
+    check: lines({ pattern: sessionBreaks, files: ['{server}'] }),
     example: {
       '{server}/chat/sessions/ask.ts': `export const ask = async () => {
   for await (const message of query({})) {
@@ -43,8 +43,8 @@ const tenets: Tenet[] = [
     why: 'One that knows the agent using it works for that one only',
     how: 'Define it in {agentTools}/ as a name, a description, an input schema and a function that returns plain data, and let {claude}/ hand it to the SDK',
     check: [
-      ...door({ to: SDK, taking: ['createSdkMcpServer', 'tool'], from: ['{claude}'] }),
-      imports({ from: ['{agentTools}'], never: [SDK, '@modelcontextprotocol', '{integrations}', '{http}', '{sessions}'] }),
+      imports({ disallow: [SDK], importNames: ['createSdkMcpServer', 'tool'], ignores: ['{claude}'] }),
+      imports({ files: ['{agentTools}'], disallow: [SDK, '@modelcontextprotocol', '{integrations}', '{http}', '{sessions}'] }),
     ],
     example: {
       '{agentTools}/search.ts': "import { z } from 'zod';\nimport { ask } from '../chat/sessions/ask'; // ✗\n",
@@ -57,7 +57,7 @@ const tenets: Tenet[] = [
     says: 'What a session is told lives in Markdown files, not inside the code',
     why: 'It then reads as text, and changes without touching code',
     how: 'Move a text of 160 characters or more to {prompts}/, and fill it with `fill` (`bunx tenets copy fill`)',
-    check: longTexts({ within: ['{server}'], outside: ['{prompts}'], limit: 160 }),
+    check: maxTextLength({ files: ['{server}'], ignores: ['{prompts}'], max: 160 }),
     example: { '{server}/chat/ask.ts': `export const short = 'Be brief.';\nexport const long = '${'Say more. '.repeat(16)}'; // ✗\n` },
   },
   {
@@ -77,9 +77,9 @@ const tenets: Tenet[] = [
 export const claudeAgent = (): Pack => ({
   name: 'claude-agent',
   about: 'Agents that run on the Claude Agent SDK',
-  folder: import.meta.dirname,
+  directory: import.meta.dirname,
   needs: [typescript()],
   detects: { packages: [SDK] },
-  places: { prompts: '{server}/prompts', sessions: '{server}/*/sessions', agentTools: '{server}/tools', claude: '{integrations}/claude' },
+  folders: { prompts: '{server}/prompts', sessions: '{server}/*/sessions', agentTools: '{server}/tools', claude: '{integrations}/claude' },
   tenets,
 });

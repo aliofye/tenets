@@ -31,8 +31,8 @@ const tenets: Tenet[] = [
 export const drizzle = (): Pack => ({
   name: 'drizzle',
   about: "Leaves Drizzle's migrations as it wrote them, and never lets one that is out change",
-  folder: import.meta.dirname,
+  directory: import.meta.dirname,
   needs: [typescript()],
-  generated: folders,
+  ignores: folders,
   tenets,
 });

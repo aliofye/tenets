@@ -7,11 +7,11 @@ import { hono, reactWeb, style } from '@aliofye/tenets/packs';
 export default defineTenets({
   packs: [reactWeb(), hono(), style({ functionLines: 50 })],
   // You keep your routes somewhere else
-  places: { routes: 'server/api' },
+  folders: { routes: 'server/api' },
   // You don't hold to one, or not everywhere yet
-  except: {
-    'style/const-only': 'we like let',
-    'typescript/no-any': { 'server/old': 'gone by spring' },
+  rules: {
+    'style/const-only': { severity: 'off', reason: 'we like let' },
+    'typescript/no-any': { ignores: { 'server/old': 'gone by spring' } },
   },
   // One of your own
   tenets: [
@@ -19,7 +19,7 @@ export default defineTenets({
       id: 'shop/prices-in-cents',
       says: 'A price is a whole number of cents',
       why: 'Parts of a cent get lost in sums',
-      check: lines({ find: /parseFloat\\(.*price/i }),
+      check: lines({ pattern: /parseFloat\\(.*price/i }),
     },
   ],
 });`;
@@ -42,7 +42,7 @@ export const start = (): string => `<section class="band start" id="start"><h2>S
 <div class="steps">${STEPS.map(({ title, text, run }) => `<div><h3>${title}</h3><p>${text}</p>${command(run)}</div>`).join('')}</div></section>`;
 
 export const yours = (): string => `<section class="band yours" id="yours"><div><h2>They are your tenets</h2>
-<p>Every pack is a place to start. Say where you keep things, leave out what you don't believe, and give the reason. When an exception is no longer needed, the check tells you.</p>
-<p>A tenet of your own is an object with a sentence and a reason. The checks the packs use are yours too: what may import what, one door to an outside system, lines that must not appear, names, and any lint rule.</p>
+<p>Every pack is a place to start. Say where you keep things, leave out what you don't believe, and give the reason. When a file no longer needs ignoring, the check tells you.</p>
+<p>A tenet of your own is an object with a sentence and a reason. The checks the packs use are yours too: what may import what, lines that must not appear, names, and any lint rule.</p>
 <p>The tools can be swapped as well. Linting, formatting, types, tests and unused code are each a job, and another tool can take one over.</p></div>
 ${code(CONFIG)}</section>`;

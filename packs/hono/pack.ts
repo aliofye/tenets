@@ -1,5 +1,5 @@
-import { door, type Import, imports, importsIn, lint } from '../../checks';
-import { fileIn } from '../../engine/places';
+import { type Import, imports, importsIn, lint } from '../../checks';
+import { fileIn } from '../../engine/paths';
 import type { Check, Pack, Tenet } from '../../engine/types';
 import { bun } from '../bun/pack';
 
@@ -27,8 +27,8 @@ const tenets: Tenet[] = [
     why: 'Then a job, a test or a command can ask for the same work without pretending to be a browser',
     how: "Check the request, call one method of one area's service, and answer, in at most 8 statements. Move the rest to that service",
     check: [
-      imports({ from: ['{routes}'], only: ['{http}', '{contracts}', '{shared}', '{util}/refusal', '{server}/**/*Service', 'hono', '@hono/*', 'zod'] }),
-      lint({ 'max-statements': ['error', 8] }, { within: ['{routes}'], notInTests: true }),
+      imports({ files: ['{routes}'], allow: ['{http}', '{contracts}', '{shared}', '{util}/refusal', '{server}/**/*Service', 'hono', '@hono/*', 'zod'] }),
+      lint({ 'max-statements': ['error', 8] }, { files: ['{routes}'], ignoreTests: true }),
     ],
     example: {
       '{routes}/orders.ts': [
@@ -61,8 +61,8 @@ const tenets: Tenet[] = [
     why: 'The way requests come in may change without what they ask for, and HTTP is only one way in',
     how: 'To turn a request down, throw a `Refusal` (`bunx tenets copy refusal`) with its reason and status, and let {http}/ make an answer of it. Anything else thrown is a fault: logged, and answered 500 without its details. Hono itself stays in {http}/, and its typed client in the apps that call it',
     check: [
-      imports({ from: ['{server}'], outside: ['{http}', '{serverStart}'], never: ['{http}'] }),
-      ...door({ to: 'hono', from: ['{http}', '{serverStart}', '{web}/api', '{mobile}/api'] }),
+      imports({ files: ['{server}'], ignores: ['{http}', '{serverStart}'], disallow: ['{http}'] }),
+      imports({ disallow: ['hono'], ignores: ['{http}', '{serverStart}', '{web}/api', '{mobile}/api'] }),
     ],
     example: {
       '{server}/orders/ordersService.ts': "import { answer } from '../http/answers'; // ✗\nimport { HTTPException } from 'hono/http-exception'; // ✗\n",
@@ -86,9 +86,9 @@ const tenets: Tenet[] = [
 export const hono = (): Pack => ({
   name: 'hono',
   about: "The server's HTTP API, built with Hono",
-  folder: import.meta.dirname,
+  directory: import.meta.dirname,
   needs: [bun()],
-  places: { routes: '{http}/routes', serverStart: '{server}/main' },
+  folders: { routes: '{http}/routes', serverStart: '{server}/main' },
   detects: { packages: ['hono'] },
   tenets,
 });

@@ -1,14 +1,14 @@
-import { fileIn } from '../engine/places';
+import { fileIn } from '../engine/paths';
 import { withoutComments } from '../engine/source';
-import type { Check, Place } from '../engine/types';
+import type { Check, FilePattern } from '../engine/types';
 
 export type LineRule = {
   /** What to look for in each line, or what answers with the lines (from 1) that break it. */
-  find: RegExp | ((source: string, file: string) => number[]);
+  pattern: RegExp | ((source: string, file: string) => number[]);
   /** Where to look: everywhere when not said. */
-  within?: Place[];
+  files?: FilePattern[];
   /** Where not to. */
-  outside?: Place[];
+  ignores?: FilePattern[];
   /** Look in every file with text, such as documents and settings, comments too, instead of only in code. */
   inTexts?: boolean;
 };
@@ -21,16 +21,16 @@ const linesWith = (find: RegExp, text: string): number[] => {
 };
 
 /** No line says something. */
-export const lines = ({ find, within = ['.'], outside = [], inTexts = false }: LineRule): Check => ({
+export const lines = ({ pattern, files = ['.'], ignores = [], inTexts = false }: LineRule): Check => ({
   finds: (repo) => {
-    const [isWithin, isOutside] = [fileIn(repo.where(within)), fileIn(repo.where(outside))];
+    const [isMatch, isIgnored] = [fileIn(repo.where(files)), fileIn(repo.where(ignores))];
     // A project's own config names what it looks for.
-    const texts = () => repo.files.filter((file) => isText(file) && !repo.isGenerated(file) && !/^tenets\.(?:config|baseline)\./.test(file));
+    const texts = () => repo.files.filter((file) => isText(file) && !repo.isIgnored(file) && !/^tenets\.(?:config|baseline)\./.test(file));
     return (inTexts ? texts() : repo.modules)
-      .filter((file) => isWithin(file) && !isOutside(file))
+      .filter((file) => isMatch(file) && !isIgnored(file))
       .flatMap((file) => {
         const source = repo.read(file) ?? '';
-        const found = find instanceof RegExp ? linesWith(find, inTexts ? source : withoutComments(source)) : find(source, file);
+        const found = pattern instanceof RegExp ? linesWith(pattern, inTexts ? source : withoutComments(source)) : pattern(source, file);
         const all = source.split('\n');
         return found.map((line) => ({ file, line, says: all[line - 1]?.trim() ?? '' }));
       });

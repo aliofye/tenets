@@ -46,7 +46,7 @@ const tenets: Tenet[] = [
     says: 'An optional callback is an optional prop',
     why: 'A callback that does nothing makes the component offer what does nothing',
     how: 'Leave the prop out, instead of passing `() => {}`',
-    check: lines({ find: /=\{\(\) => \{\}\}/, within: ['**/*.tsx', '**/*.jsx'] }),
+    check: lines({ pattern: /=\{\(\) => \{\}\}/, files: ['**/*.tsx', '**/*.jsx'] }),
     example: {
       'web/Card.tsx': 'export const Card = () => <Button onClick={() => {}} />; // ✗\nexport const Fine = () => <Button onClick={() => save()} />;\n',
     },
@@ -76,7 +76,7 @@ const tenets: Tenet[] = [
 export const react = (): Pack => ({
   name: 'react',
   about: 'Rules for components and hooks, wherever they are drawn',
-  folder: import.meta.dirname,
+  directory: import.meta.dirname,
   needs: [typescript()],
   detects: { packages: ['react'] },
   tenets,

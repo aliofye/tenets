@@ -7,7 +7,7 @@ import type { Pack } from './types';
 const pack: Pack = {
   name: 'http',
   about: 'The API',
-  places: { routes: 'server/routes' },
+  folders: { routes: 'server/routes' },
   tenets: [
     {
       id: 'http/thin',
@@ -23,8 +23,8 @@ const pack: Pack = {
 };
 const project = projectOf(madeUp({}), {
   packs: [pack],
-  places: { routes: 'src/api' },
-  except: { 'http/kind': 'nobody reads them' },
+  folders: { routes: 'src/api' },
+  rules: { 'http/kind': { severity: 'off', reason: 'nobody reads them' } },
   tenets: [{ id: 'own/one', says: 'One', why: 'Two' }],
 });
 

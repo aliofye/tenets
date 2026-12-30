@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { filledIn, filledText } from './places';
+import { filledIn, filledText } from './paths';
 import { diskOf, repoOf } from './repo';
-import type { Config, Job, Pack, Place, Places, Project, Repo, Tenet, Tool } from './types';
+import type { Config, Job, Pack, FilePattern, Folders, Project, Repo, Tenet, Tool } from './types';
 
 /** The packs asked for and those they need, each once and after what it builds on. One the project lists itself, with its options, goes before the same one another pack brings. */
 export const withNeeds = (asked: Pack[]): Pack[] => {
@@ -14,7 +14,7 @@ export const withNeeds = (asked: Pack[]): Pack[] => {
   return [...new Map(asked.flatMap(each).map((pack) => [pack.name, pack])).values()];
 };
 
-const placesOf = (packs: Pack[], config: Config): Places => Object.fromEntries([...packs, config].flatMap(({ places = {} }) => Object.entries(places)));
+const foldersOf = (packs: Pack[], config: Config): Folders => Object.fromEntries([...packs, config].flatMap(({ folders = {} }) => Object.entries(folders)));
 
 /** The tool for each job: the project's own, or the one its packs bring. */
 const toolsOf = (packs: Pack[], { tools = {} }: Config): Tool[] => {
@@ -23,11 +23,11 @@ const toolsOf = (packs: Pack[], { tools = {} }: Config): Tool[] => {
 };
 
 /** The config is wrong when it speaks of a tenet nobody has, or two have one id. */
-const checkIds = (tenets: Tenet[], { except = {}, advice = [] }: Config) => {
+const checkIds = (tenets: Tenet[], { rules = {} }: Config) => {
   const ids = tenets.map(({ id }) => id);
   const twice = ids.find((id, index) => ids.indexOf(id) !== index);
   if (twice !== undefined) throw new Error(`Two tenets are called ${twice}`);
-  const unknown = [...Object.keys(except), ...advice].find((id) => !ids.includes(id));
+  const unknown = Object.keys(rules).find((id) => !ids.includes(id));
   if (unknown !== undefined) throw new Error(`tenets.config.ts speaks of ${unknown}, and there is no such tenet. \`tenets list\` shows them all`);
 };
 
@@ -38,36 +38,36 @@ export const projectOf = (disk: Disk, config: Config, always: Pack[] = []): Proj
   const packs = withNeeds([...always.filter(({ name }) => !config.packs.some((pack) => pack.name === name)), ...config.packs]);
   const all = [...packs.flatMap(({ tenets = [] }) => tenets), ...(config.tenets ?? [])];
   checkIds(all, config);
-  const places = placesOf(packs, config);
-  const reasonOf = ({ id }: Tenet) => config.except?.[id];
+  const folders = foldersOf(packs, config);
+  const isOff = ({ id }: Tenet) => config.rules?.[id]?.severity === 'off';
   const tools = toolsOf(packs, config);
-  const generated: Place[] = [...packs.flatMap((pack) => pack.generated?.(disk.read) ?? []), ...(config.generated ?? [])];
+  const ignores: FilePattern[] = [...packs.flatMap((pack) => pack.ignores?.(disk.read) ?? []), ...(config.ignores ?? [])];
   const about: Omit<Project, 'repo'> = {
     config,
     packs,
-    tenets: all.filter((tenet) => typeof reasonOf(tenet) !== 'string'),
+    tenets: all.filter((tenet) => !isOff(tenet)),
     off: all.flatMap((tenet) => {
-      const reason = reasonOf(tenet);
-      return typeof reason === 'string' ? [{ tenet, reason }] : [];
+      const rule = config.rules?.[tenet.id];
+      return rule?.severity === 'off' ? [{ tenet, reason: rule.reason }] : [];
     }),
     tools,
-    fill: (text) => filledText(places, text),
+    fill: (text) => filledText(folders, text),
   };
   const ask = (job: Job, repo: Repo) => tools.find((tool) => tool.job === job)?.finds({ ...about, repo }) ?? Promise.resolve([]);
-  return { ...about, repo: repoOf(disk, { places, generated, source: config.source, ask }) };
+  return { ...about, repo: repoOf(disk, { folders, ignores, include: config.include, ask }) };
 };
 
-/** The folders in a project that a tool or framework writes, with every role filled in. */
-export const generatedIn = ({ packs, config, repo }: Project): Place[] => [
-  ...packs.flatMap(({ generated }) => generated?.(repo.read) ?? []),
-  ...filledIn(placesOf(packs, config), config.generated ?? []),
+/** The folders in a project that a tool or framework writes, with every `{folder}` filled in. */
+export const ignoredIn = ({ packs, config, repo }: Project): FilePattern[] => [
+  ...packs.flatMap(({ ignores }) => ignores?.(repo.read) ?? []),
+  ...filledIn(foldersOf(packs, config), config.ignores ?? []),
 ];
 
 /** Whether the project has one of the files a pack is known by, or its package.json one of the packages. */
-export const isUsed = (read: Repo['read'], { detects = {}, generated }: Pack): boolean => {
+export const isUsed = (read: Repo['read'], { detects = {}, ignores }: Pack): boolean => {
   const { packages = [], files = [] } = detects;
   const text = read('package.json') ?? '';
-  return files.some((file) => read(file) !== null) || packages.some((name) => text.includes(`"${name}":`)) || (generated?.(read).length ?? 0) > 0;
+  return files.some((file) => read(file) !== null) || packages.some((name) => text.includes(`"${name}":`)) || (ignores?.(read).length ?? 0) > 0;
 };
 
 /** The project in a folder, as its tenets.config.ts describes it. */

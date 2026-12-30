@@ -30,15 +30,13 @@ A pack uses only what anyone's pack can. If one needs a shortcut, the engine is 
 3. **Say how to keep it.** This is what a person or an agent reads when they have broken it.
 4. **Check it if a check can tell.** One that is often wrong teaches people to look away: leave it taught, and use `sign` to say how to notice.
 5. **Give an example,** with `✗` on each wrong line and a good line beside it. It is the test of the check.
-6. **Say `{role}` for a place,** never a path, so it holds wherever a project keeps things.
-
-A new tenet that finds things in working projects starts with `advice: true`, and becomes a check in the next version that may break things.
+6. **Say `{folder}` for a folder,** never its path, so it holds wherever a project keeps things.
 
 ## Add a pack
 
 Make a folder in `packs/` and list it in `packs/index.ts`:
 
-- `pack.ts`: its name, what it is about, what it needs, its places and its tenets
+- `pack.ts`: its name, what it is about, what it needs, its folders and its tenets
 - `guide.md`: where things go, and anything that is no tenet
 - `setup.md`: which tool makes it, and what to change after. Keep nothing here that a tool can make
 - `skills/`: skills for agents, a folder each

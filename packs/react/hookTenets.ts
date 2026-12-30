@@ -34,7 +34,7 @@ export const hookTenets: Tenet[] = [
     why: 'React tells them apart by their order, and runs an effect again only for what it names',
     check: [
       lint({ 'react/rules-of-hooks': 'error', 'react/exhaustive-deps': 'error' }),
-      lint({ 'react/globals': 'off' }, { within: ['**/__tests__/**', '**/*.test.*', '**/*.spec.*'] }), // A probe component hands what a hook returned to the test.
+      lint({ 'react/globals': 'off' }, { files: ['**/__tests__/**', '**/*.test.*', '**/*.spec.*'] }), // A probe component hands what a hook returned to the test.
     ],
     example: {
       'react.d.ts': REACT,

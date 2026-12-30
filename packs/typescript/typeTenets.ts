@@ -17,7 +17,7 @@ export const typeTenets: Tenet[] = [
     why: 'It turns the checks off for all it touches, without a word',
     how: 'Take `unknown`, and find out what it is where it comes in',
     check: [
-      lint({ 'typescript/no-explicit-any': 'error', ...Object.fromEntries(UNSAFE) }, { notInTests: true }), // Fakes may use it.
+      lint({ 'typescript/no-explicit-any': 'error', ...Object.fromEntries(UNSAFE) }, { ignoreTests: true }), // Fakes may use it.
       lint({ 'typescript/no-unsafe-function-type': 'error', 'typescript/no-empty-object-type': 'error' }),
     ],
     example: {
@@ -157,7 +157,7 @@ export const greeting = \`Hello \${text}\`; // ✗ says "undefined"
     id: 'typescript/nothing-deprecated',
     says: 'Nothing calls what is on its way out',
     why: 'It is gone in some update, on a day you did not choose',
-    check: lint({ 'typescript/no-deprecated': 'error' }, { notInTests: true }), // A fake has the whole interface, its old members too.
+    check: lint({ 'typescript/no-deprecated': 'error' }, { ignoreTests: true }), // A fake has the whole interface, its old members too.
     example: { 'old.ts': '/** @deprecated Use kept. */\nexport const old = (): number => 1;\nexport const usesOld = old(); // ✗\n' },
   },
 ];

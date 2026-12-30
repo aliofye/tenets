@@ -94,7 +94,7 @@ const tryExamples = async () => {
   // The packs' own examples are tried where the packs are made.
   const own = (config.tenets ?? []).filter(({ example }) => example);
   if (own.length === 0) return console.log('None of the tenets in tenets.config.ts has an example to try');
-  const results = await Promise.all(own.map((tenet) => exampleProblems(tenet, packs, config.places)));
+  const results = await Promise.all(own.map((tenet) => exampleProblems(tenet, packs, config.folders)));
   const problems = results.flat();
   if (problems.length === 0) return console.log(`Examples that are right: ${own.length}`);
   process.exitCode = 1;

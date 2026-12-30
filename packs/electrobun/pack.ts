@@ -1,4 +1,4 @@
-import { door, imports } from '../../checks';
+import { imports } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 import { typescript } from '../typescript/pack';
 
@@ -8,7 +8,10 @@ const tenets: Tenet[] = [
     says: 'The page is a web page, and works in a browser too',
     why: 'You can then test it there, and people can use it without the app',
     how: 'Never let it need the window to do its job. Only {desktop}/ knows Electrobun: ask the desktop app for what the window does, or do without',
-    check: [...door({ to: 'electrobun', from: ['{desktop}'] }), imports({ from: ['{server}', '{web}', '{shared}', '{mobile}'], never: ['{desktop}'] })],
+    check: [
+      imports({ disallow: ['electrobun'], ignores: ['{desktop}'] }),
+      imports({ files: ['{server}', '{web}', '{shared}', '{mobile}'], disallow: ['{desktop}'] }),
+    ],
     example: {
       '{desktop}/src/main.ts': "import { BrowserWindow } from 'electrobun/main';\n",
       '{web}/print.ts': "import { Utils } from 'electrobun/main'; // ✗\n",
@@ -19,7 +22,7 @@ const tenets: Tenet[] = [
     id: 'electrobun/the-window-opens-an-address',
     says: 'The window knows the app by its address only',
     why: 'It runs the built app and opens its page, as a person could by hand, so either can change or break without the other',
-    check: imports({ from: ['{desktop}'], never: ['{server}', '{web}'] }),
+    check: imports({ files: ['{desktop}'], disallow: ['{server}', '{web}'] }),
     example: { '{desktop}/src/main.ts': "import { app } from '../../server/http/app'; // ✗\nimport { limits } from '../../shared/limits';\n" },
   },
   {
@@ -61,7 +64,7 @@ const tenets: Tenet[] = [
 export const electrobun = (): Pack => ({
   name: 'electrobun',
   about: 'A desktop app with its own window, built with Electrobun',
-  folder: import.meta.dirname,
+  directory: import.meta.dirname,
   needs: [typescript()],
   detects: { packages: ['electrobun'], files: ['desktop/electrobun.config.ts', 'electrobun.config.ts'] },
   tenets,

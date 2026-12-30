@@ -21,8 +21,8 @@ const link = (path: string, target: string) => {
 };
 
 /** The skills a pack brings, by where the project finds its package: in node_modules, or in the project itself. */
-const skillsOf = (root: string, { folder }: Pack): string[] => {
-  const skills = folder === undefined ? '' : join(folder, 'skills');
+const skillsOf = (root: string, { directory }: Pack): string[] => {
+  const skills = directory === undefined ? '' : join(directory, 'skills');
   if (!existsSync(skills)) return [];
   const home = packageOf(realpathSync(skills));
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the one part of package.json that is read.

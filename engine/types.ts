@@ -1,11 +1,11 @@
 import type { Perf } from '../perf/types';
 
 /**
- * Somewhere in a project, as a path from its top. A folder stands for all that is in it, and a module may leave out its
- * ending. `*` stands for one name or part of one, `**` for any folders between, and `{routes}` for wherever this project
- * keeps its routes. A package is a place too, by its name.
+ * Files in a project, as a glob from its top. A folder stands for all that is in it, and a module may leave out its
+ * extension. `*` stands for one name or part of one, `**` for any folders between, and `{routes}` for the folder this project
+ * keeps its routes in. A package matches by its name.
  */
-export type Place = string;
+export type FilePattern = string;
 
 /** The text of files, by their path. */
 export type Files = Record<string, string>;
@@ -29,10 +29,10 @@ export type Repo = {
   modules: string[];
   /** A file's text, or null when there is none. */
   read: (file: string) => string | null;
-  /** The places a role stands for here, with every `{role}` in them filled in. */
-  where: (places: Place[]) => Place[];
-  /** Whether a tool or a framework wrote the file, so it keeps the name and look it was given. */
-  isGenerated: (file: string) => boolean;
+  /** Patterns with each `{folder}` in them filled in, as this project names its folders. */
+  where: (patterns: FilePattern[]) => FilePattern[];
+  /** Whether a tool or a framework wrote the file, so no tenet looks at it. */
+  isIgnored: (file: string) => boolean;
   /** What the tool for a job finds. It runs once, however many tenets ask. */
   ask: (job: Job) => Promise<Finding[]>;
 };
@@ -40,10 +40,10 @@ export type Repo = {
 /** Lint rules a tenet is checked by, by the names Oxlint gives them, which are mostly ESLint's. */
 export type LintRules = {
   rules: Record<string, unknown>;
-  /** Where they hold: everywhere when not said. */
-  within?: Place[];
+  /** The files they hold for: all of them when not said. */
+  files?: FilePattern[];
   /** Whether tests may break them. */
-  notInTests?: boolean;
+  ignoreTests?: boolean;
 };
 
 /** One way to see whether a tenet holds. */
@@ -76,8 +76,8 @@ export type Tenet = {
   check?: Check | Check[];
   /** Files with something wrong in each line that ends in `✗`, and nothing wrong in the rest. */
   example?: Files;
-  /** Still new: it is shown, and fails nothing until the next major version. */
-  advice?: boolean;
+  /** `warn` shows what breaks it and fails nothing. A project can say otherwise under `rules`. */
+  severity?: 'warn' | 'error';
 };
 
 /** Work a tool does for the project, which another tool could take over. */
@@ -106,43 +106,44 @@ export type Pack = {
   name: string;
   about: string;
   /**
-   * Its folder, which may hold `guide.md`, for what is no tenet, such as where things go; `setup.md`, which tool makes it and
+   * Its directory, which may hold `guide.md`, for what is no tenet, such as where things go; `setup.md`, which tool makes it and
    * what to change after; `skills/`, for agents; and `files/`, for every project that lacks them.
    */
-  folder?: string;
+  directory?: string;
   /** The packs it builds on. */
   needs?: Pack[];
   tenets?: Tenet[];
-  /** Where it expects things, by role. A project says where it keeps them itself. */
-  places?: Places;
+  /** The folders it expects, by name. A project says where it keeps its own. */
+  folders?: Folders;
   /** The packages and files that show a project uses it. */
   detects?: { packages?: string[]; files?: string[] };
-  /** The folders its tool writes into, which keep the names and look it gave them. */
-  generated?: (read: Repo['read']) => Place[];
+  /** The folders its tool writes into, which no tenet looks at. */
+  ignores?: (read: Repo['read']) => FilePattern[];
   tools?: Tool[];
 };
 
-/** Where things are, by role. `false` says the project has none. */
-export type Places = Record<string, Place | Place[] | false>;
+/** Folders by the name tenets call them. `false` says the project has none. */
+export type Folders = Record<string, FilePattern | FilePattern[] | false>;
+
+/** The files a tenet ignores, each with the reason. You hear when one no longer needs it. */
+type Ignores = Record<FilePattern, string>;
+
+/** What a project says of one tenet. Turning it down takes a reason. */
+export type Rule = { severity: 'off' | 'warn'; reason: string; ignores?: Ignores } | { severity?: 'error'; ignores?: Ignores };
 
 /** What a project decides for itself, in its tenets.config.ts. */
 export type Config = {
   packs: Pack[];
   /** Tenets of its own. */
   tenets?: Tenet[];
-  /** Where it keeps things, when that isn't where a pack expects them. */
-  places?: Places;
-  /**
-   * What it doesn't hold to, by tenet, with the reason: a sentence turns the tenet off, and a list of places lets only those
-   * past. You hear when a place no longer needs it.
-   */
-  except?: Record<string, string | Record<Place, string>>;
-  /** Tenets that are shown and fail nothing, while the project gets there. */
-  advice?: string[];
-  /** The folders of its own code, or none for all of it. */
-  source?: Place[];
-  /** Files a tool or framework wrote or named, besides what its packs know of. */
-  generated?: Place[];
+  /** Where its folders are, when that isn't where a pack expects them. */
+  folders?: Folders;
+  /** How hard it holds to a tenet, by the tenet's id: `off`, `warn` or `error`, and the files it ignores. */
+  rules?: Record<string, Rule>;
+  /** The files that are its own code: all of them when not said. */
+  include?: FilePattern[];
+  /** Files no tenet looks at, such as what a tool wrote, besides those its packs know of. */
+  ignores?: FilePattern[];
   /** Its own tool for a job, or `false` for none. */
   tools?: Partial<Record<Job, Tool | false>>;
   /** What the app may cost, for `tenets perf`. */
@@ -159,6 +160,6 @@ export type Project = {
   /** What it turned off, with its reason. */
   off: { tenet: Tenet; reason: string }[];
   tools: Tool[];
-  /** A text with each `{role}` as this project has it. */
+  /** A text with each `{folder}` as this project has it. */
   fill: (text: string) => string;
 };

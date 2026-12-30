@@ -4,7 +4,7 @@ import { type CommitOptions, messageCheck, TYPES } from './commitMessage';
 export const git = ({ types = TYPES, letters = 72 }: CommitOptions = {}): Pack => ({
   name: 'git',
   about: 'Commit messages in one format, and hooks that run the checks (always included)',
-  folder: import.meta.dirname,
+  directory: import.meta.dirname,
   tenets: [
     {
       id: 'git/commit-format',

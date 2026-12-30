@@ -1,8 +1,8 @@
-import { droppedErrors, pure } from '../../checks';
+import { swallowedErrors, pure } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 
-/** Where the parts of an app are, by role. A project that keeps one elsewhere says so under `places`, and every pack follows. */
-const places = {
+/** Where the parts of an app are, by name. A project that keeps one elsewhere says so under `folders`, and every pack follows. */
+const folders = {
   server: 'server',
   web: 'web',
   mobile: 'mobile',
@@ -31,16 +31,16 @@ const tenets: Tenet[] = [
     id: 'architecture/one-door-to-each-outside-system',
     says: 'Every outside system has one door',
     why: "A vendor, a database, another program: one folder knows it, and the rest asks that folder in the app's own words. It will change, fail or be replaced on its own schedule, and with one door that is one folder's problem. The same goes for work that must happen in one way only",
-    how: "Name the operation for what the app wants (`openChange`, not `ghPrCreate`), return the app's types, and make a tenet of it with the `door` check, which says who may go through",
+    how: "Name the operation for what the app wants (`openChange`, not `ghPrCreate`), return the app's types, and make a tenet of it with the `imports` check, which says who may import it",
     sign: "the vendor's name or types turn up in a service or on a screen",
   },
   {
     id: 'architecture/work-out-here-act-there',
     says: 'Work it out in one place, act in another',
     why: 'What only computes gives the same answer every time, so it is tested with plain values, and can be moved, cached or run twice without a thought',
-    how: 'A service reads, hands the data to code that only computes, and writes what comes back. The time, chance and settings are inputs too, so pass them in. Name these modules under `pure` in `places`',
+    how: 'A service reads, hands the data to code that only computes, and writes what comes back. The time, chance and settings are inputs too, so pass them in. Name these modules under `pure` in `folders`',
     sign: 'a test has to fake the clock or a file to check a sum',
-    check: pure({ within: ['{pure}'], never: ['{store}', '{integrations}'] }),
+    check: pure({ files: ['{pure}'], disallow: ['{store}', '{integrations}'] }),
     example: {
       'server/orders/build/total.ts': [
         "import { join } from 'node:path';",
@@ -73,7 +73,7 @@ const tenets: Tenet[] = [
     why: 'A failure nobody hears of is found by a customer, weeks later, with no trace of the cause',
     how: 'Show it to the person where they would look, in words that say what to do; throw or return it to a caller that handles it, cause kept; log what failed and why when nobody is waiting; or drop it on purpose, under a `// Dropped: <reason>` line',
     sign: 'a `catch` returns an empty list, and "none" and "couldn\'t look" read the same',
-    check: droppedErrors(),
+    check: swallowedErrors(),
     example: {
       'server/orders.ts': [
         'export const list = () => load().catch(() => []); // ✗',
@@ -108,7 +108,7 @@ const tenets: Tenet[] = [
 export const architecture = (): Pack => ({
   name: 'architecture',
   about: 'How to split a codebase, for people and agents (always included)',
-  folder: import.meta.dirname,
-  places,
+  directory: import.meta.dirname,
+  folders,
   tenets,
 });

@@ -1,5 +1,5 @@
 import { type Baseline, beyond, nextBaseline, readBaseline, writeBaseline } from './baseline';
-import { fileIn } from './places';
+import { fileIn } from './paths';
 import type { Check, Finding, Project, Tenet } from './types';
 
 /** What came of checking one tenet. A `fault` is a check that couldn't run, which says nothing of the code. */
@@ -7,24 +7,22 @@ type Result = { tenet: Tenet; findings: Finding[]; fault?: string };
 
 export const checksOf = ({ check = [] }: Tenet): Check[] => [check].flat();
 
-/** Without the places the project let past, and with those that no longer need it. */
-const withoutExcepted = ({ config, repo }: Project, { id }: Tenet, findings: Finding[]): Finding[] => {
-  const except = config.except?.[id];
-  if (except === undefined || typeof except === 'string') return findings;
-  const excused = Object.keys(except).map((place) => ({ place, isIn: fileIn(repo.where([place])) }));
-  const unused = excused.filter(({ isIn }) => !findings.some(({ file }) => file !== undefined && isIn(file)));
+/** Without the files the project ignores, and with those it no longer needs to. */
+const withoutIgnored = ({ config, repo }: Project, { id }: Tenet, findings: Finding[]): Finding[] => {
+  const ignored = Object.keys(config.rules?.[id]?.ignores ?? {}).map((pattern) => ({ pattern, isIn: fileIn(repo.where([pattern])) }));
+  const unused = ignored.filter(({ isIn }) => !findings.some(({ file }) => file !== undefined && isIn(file)));
   return [
-    ...findings.filter(({ file }) => file === undefined || !excused.some(({ isIn }) => isIn(file))),
-    ...unused.map(({ place }) => ({ file: place, says: 'needs no exception any more: take it out of `except` in tenets.config.ts' })),
+    ...findings.filter(({ file }) => file === undefined || !ignored.some(({ isIn }) => isIn(file))),
+    ...unused.map(({ pattern }) => ({ file: pattern, says: 'breaks it no more: take it out of `ignores` in tenets.config.ts' })),
   ];
 };
 
 const resultOf = async (project: Project, tenet: Tenet): Promise<Result> => {
   try {
     const found = await Promise.all(checksOf(tenet).map(async ({ finds, onCommit }) => (onCommit ? [] : finds(project.repo))));
-    const places = new Map(found.flat().map((finding) => [JSON.stringify(finding), finding]));
-    const inOrder = [...places.values()].toSorted((one, two) => (one.file ?? '').localeCompare(two.file ?? '') || (one.line ?? 0) - (two.line ?? 0));
-    return { tenet, findings: withoutExcepted(project, tenet, inOrder) };
+    const unique = new Map(found.flat().map((finding) => [JSON.stringify(finding), finding]));
+    const inOrder = [...unique.values()].toSorted((one, two) => (one.file ?? '').localeCompare(two.file ?? '') || (one.line ?? 0) - (two.line ?? 0));
+    return { tenet, findings: withoutIgnored(project, tenet, inOrder) };
   } catch (error) {
     return { tenet, findings: [], fault: error instanceof Error ? error.message : String(error) };
   }
@@ -42,17 +40,17 @@ const placeOf = ({ file, line }: Finding): string => (file === undefined ? '' : 
 const indented = (text: string, by: number): string => text.replace(/^/gm, ' '.repeat(by));
 
 /** A broken tenet as text: what it holds, why, how to keep it, and where it is broken. */
-const told = ({ tenet: { id, says, why, how }, findings }: Result, { fill }: Project, isAdvice: boolean): string => {
-  const about = [`${isAdvice ? 'Advice' : '✗'} ${id}: ${fill(says)}`, indented(`Why: ${fill(why)}`, 2), ...(how ? [indented(`How: ${fill(how)}`, 2)] : [])];
+const told = ({ tenet: { id, says, why, how }, findings }: Result, { fill }: Project, isWarning: boolean): string => {
+  const about = [`${isWarning ? 'Warning' : '✗'} ${id}: ${fill(says)}`, indented(`Why: ${fill(why)}`, 2), ...(how ? [indented(`How: ${fill(how)}`, 2)] : [])];
   return [...about, '', ...findings.map((finding) => indented(`${placeOf(finding)}${finding.says}`, 4))].join('\n');
 };
 
 /** Prints a line for each pack, then each tenet that is broken; answers with how many of them fail the check. */
 const report = (project: Project, results: Result[], baseline: Baseline | null): number => {
-  const isAdvice = ({ id, advice }: Tenet) => advice === true || (project.config.advice ?? []).includes(id);
+  const isWarning = ({ id, severity }: Tenet) => (project.config.rules?.[id]?.severity ?? severity) === 'warn';
   const left = results.map((result) => ({ ...result, findings: beyond(result.findings, baseline?.[result.tenet.id]) }));
   const broken = left.filter(({ findings }) => findings.length > 0);
-  const failed = broken.filter(({ tenet }) => !isAdvice(tenet));
+  const failed = broken.filter(({ tenet }) => !isWarning(tenet));
   const faults = [...new Set(left.flatMap(({ fault }) => fault ?? []))];
   const packOf = ({ tenet }: Result) => tenet.id.split('/')[0] ?? '';
   for (const pack of new Set(left.map(packOf))) {
@@ -60,7 +58,7 @@ const report = (project: Project, results: Result[], baseline: Baseline | null):
     const wrong = own(failed) + left.filter((result) => packOf(result) === pack && result.fault !== undefined).length;
     console.log(`${wrong > 0 ? '✗' : '✓'} ${pack.padEnd(16)} ${wrong > 0 ? `${wrong} of ${own(left)} broken` : `${own(left)} checked`}`);
   }
-  for (const result of broken) console.log(`\n${told(result, project, isAdvice(result.tenet))}`);
+  for (const result of broken) console.log(`\n${told(result, project, isWarning(result.tenet))}`);
   for (const fault of faults) console.log(`\n✗ A check could not run\n${indented(fault, 4)}`);
   if (broken.length > 0 || faults.length > 0) console.log('');
   return failed.length + faults.length;

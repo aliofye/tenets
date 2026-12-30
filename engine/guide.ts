@@ -22,8 +22,8 @@ const taught = (tenet: Tenet): string => {
     .join(' ');
 };
 
-export const textIn = ({ folder }: Pack, name: string): string => {
-  const file = folder === undefined ? '' : join(folder, name);
+export const textIn = ({ directory }: Pack, name: string): string => {
+  const file = directory === undefined ? '' : join(directory, name);
   return existsSync(file) ? readFileSync(file, 'utf8').trim() : '';
 };
 
@@ -57,19 +57,18 @@ export const explained = ({ tenets, off, fill, config }: Project, id: string): s
   const tenet = [...tenets, ...off.map((one) => one.tenet)].find((one) => one.id === id);
   if (!tenet) throw new Error(`There is no tenet ${id}. \`tenets list\` shows them all`);
   const { says, why, how, sign, example = {} } = tenet;
-  const reason = config.except?.[id];
+  const rule: { severity?: string; reason?: string; ignores?: Record<string, string> } | undefined = config.rules?.[id];
   const files = Object.entries(example).map(([file, text]) => `${fill(file)}\n\n${text.trimEnd().replace(/^/gm, '    ')}`);
   const parts = [
     `${id}: ${says}`,
     `Why: ${why}`,
     how && `How: ${how}`,
     sign && `You broke it when ${sign}`,
-    reason !== undefined &&
-      (typeof reason === 'string'
-        ? `Off here: ${reason}`
-        : `Not in: ${Object.entries(reason)
-            .map(([place, because]) => `${place} (${because})`)
-            .join(', ')}`),
+    rule?.reason !== undefined && `${rule.severity === 'off' ? 'Off' : 'Only a warning'} here: ${rule.reason}`,
+    rule?.ignores &&
+      `Ignores: ${Object.entries(rule.ignores)
+        .map(([pattern, because]) => `${pattern} (${because})`)
+        .join(', ')}`,
   ].filter((part) => typeof part === 'string');
   return [fill(parts.join('\n')), ...files].join('\n\n');
 };

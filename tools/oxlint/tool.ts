@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { MADE, writeMade } from '../../engine/guide';
-import { generatedIn } from '../../engine/project';
+import { ignoredIn } from '../../engine/project';
 import { runTool } from '../../engine/runTool';
 import type { Finding, Project, Tool } from '../../engine/types';
 import { leaveOut } from '../../setup/leaveOut';
@@ -56,7 +56,7 @@ export const oxlint: Tool = {
     const { root } = project.repo;
     writeMade(root, RULES, ruleSettings(project));
     const changed = changeSettings({ root, file: CONFIG }, START, (text) => linkSettings(text, [`./${MADE}/${RULES}`]));
-    leaveOut(root, { files: [CONFIG], key: 'ignorePatterns' }, generatedIn(project));
+    leaveOut(root, { files: [CONFIG], key: 'ignorePatterns' }, ignoredIn(project));
     return changed;
   },
 };

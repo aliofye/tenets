@@ -15,7 +15,7 @@ const FILES = { 'src/one.ts': 'bad', 'src/two.ts': 'bad', 'src/fine.ts': 'good' 
 
 const said = async (config: Partial<Config>, files: Record<string, string> = FILES) => {
   const log = vi.spyOn(console, 'log').mockReturnValue();
-  const project = projectOf(madeUp(files), { packs: [{ name: 'app', about: '', places: { server: 'src' } }], tenets: [tenet], ...config });
+  const project = projectOf(madeUp(files), { packs: [{ name: 'app', about: '', folders: { server: 'src' } }], tenets: [tenet], ...config });
   const ok = await check(project, true);
   return { ok, text: log.mock.calls.flat().join('\n') };
 };
@@ -30,18 +30,18 @@ describe('check', () => {
       expect(text).toContain(part);
   });
 
-  it('lets past what the project excepts, and says when that is not needed', async () => {
-    expect(await said({ except: { 'own/no-bad': { 'src/one.ts': 'old', 'src/two.ts': 'old' } } })).toMatchObject({ ok: true });
-    expect(await said({ except: { 'own/no-bad': 'we like it' } })).toMatchObject({ ok: true });
-    const { ok, text } = await said({ except: { 'own/no-bad': { src: 'old', 'lib/one.ts': 'gone' } } });
+  it('lets past what the project ignores, and says when that is not needed', async () => {
+    expect(await said({ rules: { 'own/no-bad': { ignores: { 'src/one.ts': 'old', 'src/two.ts': 'old' } } } })).toMatchObject({ ok: true });
+    expect(await said({ rules: { 'own/no-bad': { severity: 'off', reason: 'we like it' } } })).toMatchObject({ ok: true });
+    const { ok, text } = await said({ rules: { 'own/no-bad': { ignores: { src: 'old', 'lib/one.ts': 'gone' } } } });
     expect(ok).toBe(false);
-    expect(text).toContain('lib/one.ts  needs no exception any more');
+    expect(text).toContain('lib/one.ts  breaks it no more');
   });
 
-  it('shows advice, and does not fail for it', async () => {
-    const { ok, text } = await said({ advice: ['own/no-bad'] });
+  it('shows a warning, and does not fail for it', async () => {
+    const { ok, text } = await said({ rules: { 'own/no-bad': { severity: 'warn', reason: 'not there yet' } } });
     expect(ok).toBe(true);
-    expect(text).toContain('Advice own/no-bad');
+    expect(text).toContain('Warning own/no-bad');
   });
 
   it('fails when a check cannot run, whatever the code is like', async () => {

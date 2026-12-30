@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { checksOf } from './check';
 import { projectOf, withNeeds } from './project';
 import { madeUp } from './repo';
-import type { Files, Pack, Places, Project, Tenet } from './types';
+import type { Files, Pack, Folders, Project, Tenet } from './types';
 
 /** Settings under which the types of an example can be read. */
 const TSCONFIG = `{ "compilerOptions": { "strict": true, "noUncheckedIndexedAccess": true, "target": "ES2023", "lib": ["ES2023", "DOM"], "module": "Preserve", "moduleResolution": "Bundler", "allowSyntheticDefaultImports": true, "jsx": "react-jsx", "types": [], "noEmit": true } }`;
@@ -42,17 +42,17 @@ const difference = async (tenet: Tenet, project: Project, files: Files): Promise
 };
 
 /**
- * Tries a tenet's example: its checks must find each line marked `✗`, and no other. Give it the packs the tenet's places
+ * Tries a tenet's example: its checks must find each line marked `✗`, and no other. Give it the packs the tenet's folders
  * come from. A tenet that is only taught, or whose check needs more than files, has no example to try.
  */
-export const exampleProblems = async (tenet: Tenet, packs: Pack[], places: Places = {}): Promise<string[]> => {
+export const exampleProblems = async (tenet: Tenet, packs: Pack[], folders: Folders = {}): Promise<string[]> => {
   const checks = checksOf(tenet);
   if (checks.length === 0 || !tenet.example) return [];
-  const { fill } = projectOf(madeUp({}), { packs, places });
+  const { fill } = projectOf(madeUp({}), { packs, folders });
   const files = Object.fromEntries(Object.entries(tenet.example).map(([file, text]) => [fill(file), fill(text)]));
   // Nothing but this tenet, so what another finds in the example is no matter.
   const alone = withNeeds(packs).map((pack) => ({ ...pack, tenets: [], needs: [] }));
-  const config = { packs: alone, places, tenets: [tenet] };
+  const config = { packs: alone, folders, tenets: [tenet] };
   if (!checks.some(({ lint }) => lint)) return difference(tenet, projectOf(madeUp(files), config), files);
   const all = { 'tsconfig.json': TSCONFIG, ...files };
   return onDisk(all, (root) => difference(tenet, projectOf({ ...madeUp(all), root }, config), files));

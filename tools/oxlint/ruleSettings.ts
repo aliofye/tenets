@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { globsOf } from '../../engine/places';
+import { globsOf } from '../../engine/paths';
 import type { Check, LintRules, Project, Tenet } from '../../engine/types';
 
 /** What Oxlint always looks at, besides the plugins the tenets name rules of. */
@@ -15,7 +15,7 @@ const pluginOf = (rule: string): string[] => (rule.includes('/') && !rule.starts
 
 const allOff = (rules: Rules): Rules => Object.fromEntries(Object.keys(rules).map((rule) => [rule, 'off']));
 const joined = (all: LintRules[]): Rules => Object.fromEntries(all.flatMap(({ rules }) => Object.entries(rules)));
-const isWide = ({ within }: LintRules): boolean => within === undefined;
+const isWide = ({ files }: LintRules): boolean => files === undefined;
 
 /** Settings that turn on the rules of every tenet the project holds to. */
 export const ruleSettings = ({ tenets, off, repo }: Project): string => {
@@ -24,10 +24,11 @@ export const ruleSettings = ({ tenets, off, repo }: Project): string => {
   // Oxlint brings some rules by itself, so those of a tenet that is off are turned off by name.
   const dropped = allOff(joined(lintOf(off.map(({ tenet }) => tenet)).filter(({ rules }) => !Object.keys(rules).some((rule) => rule in wide))));
   const some = all.filter((one) => !isWide(one));
-  const files = (within: string[]) => repo.where(within).flatMap((place) => globsOf(place).map((glob) => (glob.startsWith('**') ? glob : `**/${glob}`)));
+  const globs = (patterns: string[]) =>
+    repo.where(patterns).flatMap((pattern) => globsOf(pattern).map((glob) => (glob.startsWith('**') ? glob : `**/${glob}`)));
   const overrides = [
-    ...some.map(({ rules, within = [] }) => ({ files: files(within), rules })).filter((one) => one.files.length > 0),
-    { files: TESTS, rules: allOff(joined(all.filter(({ notInTests }) => notInTests))) },
+    ...some.map(({ rules, files = [] }) => ({ files: globs(files), rules })).filter((one) => one.files.length > 0),
+    { files: TESTS, rules: allOff(joined(all.filter(({ ignoreTests }) => ignoreTests))) },
   ];
   const plugins = [...new Set([...PLUGINS, ...Object.keys(joined(all)).flatMap(pluginOf)])];
   const settings = {

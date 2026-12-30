@@ -37,4 +37,4 @@ const droppedAt = (source: string): number[] =>
   });
 
 /** No error is caught and forgotten without a reason. */
-export const droppedErrors = (): Check => lines({ find: droppedAt });
+export const swallowedErrors = (): Check => lines({ pattern: droppedAt });

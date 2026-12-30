@@ -36,7 +36,7 @@ const tenets: Tenet[] = [
 export const performance = (): Pack => ({
   name: 'performance',
   about: 'What a web app costs: how fast it starts, what its pages leak, and what it does at rest',
-  folder: import.meta.dirname,
+  directory: import.meta.dirname,
   needs: [typescript()],
   tenets,
 });
