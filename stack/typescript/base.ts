@@ -1,6 +1,6 @@
 import { countProblems } from '../../core/ratchet';
 import { readIfThere, readRepoFile, repoFiles } from '../../core/repoFiles';
-import type { Guard, Project, Part } from '../../core/types';
+import type { Guard, Project, Base } from '../../core/types';
 import { isModule, layerBreaks, oneSided } from './checks/imports';
 import { isNamed, testsWithoutSubject, wrongCase } from './checks/names';
 import { DROPPED, silentCatches } from './checks/swallowedErrors';
@@ -39,19 +39,17 @@ const guards = (project: Project): Guard[] => [
   { name: 'Tests', keeps: 'The project still does what it did', command: ['bun', '--bun', 'vitest', 'run', '--passWithNoTests'], slow: true },
 ];
 
-export const typescript: Part = {
+export const typescript: Base = {
   name: 'typescript',
   about: 'Strict types, lint, formatting, file names, layers, unused code and tests',
   folder: import.meta.dirname,
   guards,
   layers: [{ from: /^shared\//, never: /^(server|web|mobile)\//, why: 'shared/ is code every side runs, and stands on its own' }],
   format: ['oxfmt'],
-  app: { scripts: { test: 'bun --bun vitest run' } },
   alsoCalled: {
     'oxfmt.config.ts': ['.oxfmtrc.json', '.oxfmtrc.jsonc'],
     'knip.jsonc': ['knip.json', 'knip.ts', 'knip.js', 'knip.config.ts', 'knip.config.js', '.knip.json', '.knip.jsonc'],
   },
   devPackages: ['@types/node', 'vitest'],
   configure,
-  tsconfig: { types: ['node'] },
 };

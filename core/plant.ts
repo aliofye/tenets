@@ -1,9 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { addScripts, install, run } from './install';
-import { withNeeds } from './project';
-import type { Part } from './types';
+import { tellAgents } from './agents';
+import { addScripts, install, run, startPackage } from './install';
+import { unlisted, withNeeds } from './project';
+import type { Base } from './types';
 
 /** Makes the folder a git repo of its own, as the hooks and the guards need. */
 const inGit = (root: string) => {
@@ -57,17 +58,7 @@ const hooksOn = (root: string) => {
   else run(['git', 'config', 'core.hooksPath', '.githooks'], root);
 };
 
-const configure = (root: string, stack: Part[]): string[] => stack.flatMap((part) => part.configure?.(root, stack) ?? []);
-
-/** The parts that bring their small app: all of a new project's, and those a project that has seed takes on later. What a project has as seed comes in is only described. */
-const newApps = (root: string, asked: string[], fresh: boolean): Part[] => {
-  const file = join(root, 'seed.config.ts');
-  if (fresh) return withNeeds(asked);
-  if (!existsSync(file)) return [];
-  const listed = listedIn(readFileSync(file, 'utf8'));
-  const has = withNeeds(listed);
-  return withNeeds(asked).filter((part) => !has.includes(part));
-};
+const configure = (root: string, stack: Base[]): string[] => stack.flatMap((base) => base.configure?.(root, stack) ?? []);
 
 /**
  * Gives the project in `root` what these parts bring. Files that are there stay, but for settings, which are
@@ -79,14 +70,15 @@ export const plant = (root: string, asked: string[], fresh: boolean): string[] =
   if (fresh && readdirSync(root).some((file) => file !== '.git'))
     throw new Error(`${root} has files in it already: go there and run \`seed add ${asked.join(' ')}\``);
   inGit(root);
-  const starting = newApps(root, asked, fresh);
-  const apps = starting.flatMap(({ app = [] }) => app);
-  const stack = withNeeds(addToConfig(root, asked));
-  for (const { folder } of starting) copyMissing(join(folder, 'starter'), root);
+  const found = fresh ? [] : unlisted(root, withNeeds(asked));
+  if (found.length > 0) console.log(`This project uses ${found.join(' and ')} too, so the files it writes are left alone`);
+  const stack = withNeeds(addToConfig(root, [...asked, ...found]));
   const kept = stack.flatMap(({ folder, alsoCalled }) => copyMissing(join(folder, 'files'), root, alsoCalled));
-  addScripts(root, apps);
+  tellAgents(root, stack);
+  startPackage(root);
+  addScripts(root);
   const linked = configure(root, stack);
-  install(root, stack, apps);
+  install(root, stack);
   hooksOn(root);
   if (linked.length > 0) console.log(`Now use seed's settings under their own: ${linked.join(', ')}`);
   return kept;

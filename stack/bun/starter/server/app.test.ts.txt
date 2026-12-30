@@ -1,7 +1,0 @@
-import { expect, it } from 'vitest';
-import { app } from './app';
-
-it('says it is up', async () => {
-  const answer = await app.request('/api/health');
-  expect(await answer.json()).toEqual({ ok: true });
-});

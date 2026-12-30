@@ -1,6 +1,6 @@
 {
   "name": "@aliofye/seed",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "My usual setup for a new project, and the checks that keep it good.",
   "license": "MIT",
   "repository": "github:aliofye/seed",

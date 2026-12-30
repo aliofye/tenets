@@ -2,5 +2,5 @@ import { FORMAT } from '@aliofye/seed/stack/typescript/format.js';
 
 export default {
   ...FORMAT,
-  ignorePatterns: ['**/*.md', 'dist', 'build'],
+  ignorePatterns: ['**/*.md', '**/*.css', 'dist', 'build'],
 };

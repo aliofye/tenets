@@ -1,5 +1,4 @@
-import { existsSync } from 'node:fs';
-import type { LayerRule, Part } from '../../core/types';
+import type { LayerRule, Base } from '../../core/types';
 
 const layers: LayerRule[] = [
   { from: /^web\/(components|lib)\//, never: /^web\/(features|app)\//, why: 'many features use it, so it knows none of them' },
@@ -10,20 +9,19 @@ const layers: LayerRule[] = [
     why: 'the browser takes only types from the server, with import type, so no server code reaches it',
   },
   { from: /^web\//, never: /^mobile\//, why: 'the web and mobile apps meet only in shared/' },
+  {
+    from: /^web\/(features|app|components)\/(?!.*components\/ui\/).*\.tsx$/,
+    never: /^(web\/api(\/|$)|@\/api(\/|$)|@tanstack\/react-query$)/,
+    unless: ({ typeOnly, target, values }) =>
+      typeOnly || values.length === 0 || (target === '@tanstack/react-query' && !values.some((name) => name.startsWith('use'))),
+    why: 'a component draws: its data and calls live in a use*.ts hook beside it',
+  },
 ];
 
-export const reactWeb: Part = {
+export const reactWeb: Base = {
   name: 'react-web',
   about: 'A React app for the browser, built with Vite, in web/',
   folder: import.meta.dirname,
   needs: ['react'],
   layers,
-  app: {
-    scripts: { 'dev:web': 'vite', 'build:web': 'vite build' },
-    packages: ['react-dom'],
-    devPackages: ['vite', '@vitejs/plugin-react', '@types/react-dom', '@testing-library/react', 'happy-dom'],
-  },
-  // shadcn's settings file says the project uses it.
-  toolFiles: () => (existsSync('components.json') ? /(^|\/)components\/ui\// : null),
-  tsconfig: { types: ['vite/client'] },
 };

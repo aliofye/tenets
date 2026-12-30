@@ -2,9 +2,14 @@
 
 The app is in `web/`, and `bun run dev:web` starts it:
 
-- `web/app/` puts the app together: its frame, its pages and what they all need.
-- `web/features/<feature>/` holds everything for one feature: its components, hooks and tests.
-- `web/components/` holds components many features use, and `web/lib/` helpers without any drawing. Neither imports a feature.
-- From `server/` it takes only types, with `import type`.
+| You are adding… | Put it in |
+|---|---|
+| A screen, or anything one feature uses | `web/features/<feature>/`: its components, hooks and tests |
+| A component several features use | `web/components/`, which imports no feature ✓ |
+| A helper without any drawing | `web/lib/`, which imports no feature ✓ |
+| A call to the server | `web/api/`, one typed client. Only hooks use it ✓ |
+| The frame, the pages and what they all need | `web/app/` |
 
-Everything can be used from the keyboard, and everything a person can press says what it does.
+- **From `server/` it takes only types** ✓, with `import type`.
+- **Two features that need the same thing** don't import each other: it moves to `web/components/` or `web/lib/`.
+- **Everything works from the keyboard,** and everything a person can press says what it does. Use the real element (`button`, `a`, `h2`) before a role.

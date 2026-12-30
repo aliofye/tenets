@@ -23,7 +23,7 @@ export type NameRules = {
 /** What a project decides for itself, in its seed.config.ts. */
 export type Config = {
   /** What it is built with: names of folders in stack/, or a part of its own making. Those they need come along. */
-  stack: (string | Part)[];
+  stack: (string | Base)[];
   /** The folders that hold its own code, or none to check all of it. */
   source?: string[];
   /** Files a tool wrote, which keep the look it gave them. */
@@ -40,25 +40,14 @@ export type Config = {
 };
 
 /** A project as the guards see it. */
-export type Project = { config: Config; stack: Part[] };
-
-/** The packages and scripts of a starter app. */
-export type App = {
-  scripts?: Record<string, string>;
-  /** The file package.json names as the app's start, for a tool that looks there. */
-  main?: string;
-  packages?: string[];
-  devPackages?: string[];
-  /** Commands to run once the packages are in, for a tool that picks versions itself. */
-  afterInstall?: string[][];
-};
+export type Project = { config: Config; stack: Base[] };
 
 /**
- * What a project gets from one part of its stack, such as React. Its folder holds this, and any of: `guide.md`, how to write code with it;
- * `files/`, files every project gets when it lacks them; and `starter/`, a small app for a new project. Those end in
- * `.txt`, so no tool takes them for this repo's own.
+ * What a project gets from one part of its stack, such as React. Its folder holds this, and any of: `guide.md`, how to
+ * write code with it; `setup.md`, which tool makes it and what to change after; and `files/`, seed's own files that every
+ * project gets when it lacks them, which end in `.txt`, so no tool takes them for this repo's own.
  */
-export type Part = {
+export type Base = {
   name: string;
   about: string;
   folder: string;
@@ -68,16 +57,15 @@ export type Part = {
   layers?: LayerRule[];
   /** The command that lays out every file. */
   format?: string[];
-  /** What its small app needs, for a project that starts with it. One that exists has its own. */
-  app?: App;
   /** Packages every project needs for the checks. */
   devPackages?: string[];
   /** Other names for its files, by the name in `files/`: a project that has one keeps it, and gets no second. */
   alsoCalled?: Record<string, string[]>;
-  /** The files another tool writes into the project, in its own kebab-case names and look, if the project uses it. */
-  toolFiles?: () => RegExp | null;
+  /**
+   * For a tool that writes files into the project: the folders it writes, none when the project doesn't use it. Those
+   * files keep the names and look it gave them, and `seed add` finds the tool by them.
+   */
+  toolFolders?: (root: string) => string[];
   /** Writes or links its settings files, and answers with the ones it changed. */
-  configure?: (root: string, stack: Part[]) => string[];
-  /** For TypeScript: a config to build on, and the global types its code sees. */
-  tsconfig?: { extends?: string; types?: string[] };
+  configure?: (root: string, stack: Base[]) => string[];
 };

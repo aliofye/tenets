@@ -1,2 +1,0 @@
-/** How often the button was pressed, in words. */
-export const pressed = (count: number): string => `Pressed ${count} ${count === 1 ? 'time' : 'times'}`;

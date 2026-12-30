@@ -109,6 +109,7 @@
     "no-duplicate-imports": "error",
     "unicorn/prefer-node-protocol": "error",
     "import/no-default-export": "error",
+    "import/no-cycle": "error", // Two modules that need each other are one, or a third below them is missing.
     "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }], // A stylesheet is imported for what it does.
     "vitest/prefer-called-with": "error",
     "vitest/prefer-called-times": "error",

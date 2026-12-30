@@ -4,6 +4,7 @@ Guidance for anyone working in this repo, people and agents alike. `README.md` s
 
 - Run `bun run guide` before writing code: seed keeps its own rules. `bun run check` checks them, and `bun run format` fixes the formatting.
 - `core/` knows no part of the stack. What is true of one belongs in its folder in `stack/`.
-- Files in `files/` and `starter/` end in `.txt`, so no tool takes them for this repo's own. `core/plant.test.ts` plants and checks them for real.
+- Keep nothing here that a tool can make: a part's `setup.md` names the tool, and says what to change after. Follow it by hand, or have an agent do it, when you change it.
+- Files in `files/` end in `.txt`, so no tool takes them for this repo's own. `core/plant.test.ts` plants and checks them for real.
 - A new or stricter rule reaches every project that updates, so say in the commit what it finds and why.
 - This repo is public: nothing private to a project goes in it.

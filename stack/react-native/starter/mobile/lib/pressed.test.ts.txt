@@ -1,6 +1,0 @@
-import { expect, it } from 'vitest';
-import { pressed } from './pressed';
-
-it('says once in the singular', () => {
-  expect([0, 1, 2].map(pressed)).toEqual(['Pressed 0 times', 'Pressed 1 time', 'Pressed 2 times']);
-});

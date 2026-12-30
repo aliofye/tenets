@@ -2,32 +2,31 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { STACK } from '../stack';
-import { guardsOf, withNeeds, withToolFiles } from './project';
-import type { Part } from './types';
+import { guardsOf, withNeeds, withToolFolders } from './project';
+import type { Base } from './types';
 
-const names = (stack: Part[]) => stack.map(({ name }) => name);
+const names = (stack: Base[]) => stack.map(({ name }) => name);
 
 describe('stack', () => {
   it('bring what they build on, each once and in order', () => {
-    expect(names(withNeeds(['react-web', 'bun']))).toEqual(['git', 'typescript', 'react', 'react-web', 'bun']);
+    expect(names(withNeeds(['react-web', 'bun']))).toEqual(['architecture', 'git', 'typescript', 'react', 'react-web', 'bun']);
   });
 
   it('can be a project of its own making', () => {
-    const own: Part = { name: 'go', about: 'Go', folder: '/nowhere', guards: () => [{ name: 'Vet', keeps: 'Go code is sound', command: ['go', 'vet'] }] };
+    const own: Base = { name: 'go', about: 'Go', folder: '/nowhere', guards: () => [{ name: 'Vet', keeps: 'Go code is sound', command: ['go', 'vet'] }] };
     const stack = withNeeds([own]);
-    expect(names(stack)).toEqual(['git', 'go']);
+    expect(names(stack)).toEqual(['architecture', 'git', 'go']);
     expect(guardsOf({ config: { stack: [own] }, stack }).map(({ name }) => name)).toEqual(['Vet']);
   });
 
-  it('add the files another tool writes to the ones that keep their names', () => {
-    const shadcn: Part = { name: 'ui', about: 'Its files', folder: '/nowhere', toolFiles: () => /components\/ui\// };
-    const { generated, names: rules } = withToolFiles({ stack: [], generated: /^gen\// }, [shadcn]);
+  it('add the folders other tools write to the files that keep their names', () => {
+    const { generated, names: rules } = withToolFolders({ stack: [], generated: /^gen\// }, ['components/ui']);
     expect(['gen/a.ts', 'web/components/ui/tabs.tsx', 'web/a.ts'].map((file) => generated?.test(file))).toEqual([true, true, false]);
     expect(rules?.kebabCase?.test('web/components/ui/tabs.tsx')).toBe(true);
   });
 
   it('are named when one is unknown', () => {
-    expect(() => withNeeds(['cobol'])).toThrow('seed knows no "cobol". It knows git, typescript');
+    expect(() => withNeeds(['cobol'])).toThrow('seed knows no "cobol". It knows architecture, git, typescript');
   });
 
   it('each have a folder of their name, listed, with a guide', () => {

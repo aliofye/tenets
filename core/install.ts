@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import type { App, Part } from './types';
+import type { Base } from './types';
 
 type Package = {
   name?: string;
@@ -20,34 +20,46 @@ const MANAGERS: [string, string[]][] = [
   ['yarn.lock', ['yarn', 'add']],
   ['package-lock.json', ['npm', 'install']],
 ];
-const SCRIPTS = { check: 'seed check', format: 'seed format', guide: 'seed guide', prepare: 'git config core.hooksPath .githooks 2>/dev/null || true' };
+const SCRIPTS = {
+  check: 'seed check',
+  test: 'bun --bun vitest run',
+  format: 'seed format',
+  guide: 'seed guide',
+  prepare: 'git config core.hooksPath .githooks 2>/dev/null || true',
+};
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- package.json's own shape, of which every part is optional.
 const readPackage = (folder: string) => JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as Package;
 
+const writePackage = (folder: string, found: Package) => writeFileSync(join(folder, 'package.json'), `${JSON.stringify(found, null, 2)}\n`);
+
 export const run = ([command = '', ...args]: string[], cwd: string): string => execFileSync(command, args, { cwd, encoding: 'utf8' }).trim();
 
-/** Adds the scripts the project lacks to its package.json, making one if there is none. */
-export const addScripts = (root: string, apps: App[]) => {
-  const found: Package = existsSync(join(root, 'package.json')) ? readPackage(root) : { name: basename(root), private: true, type: 'module' };
-  const theirs = Object.fromEntries(apps.flatMap((app) => Object.entries(app.scripts ?? {})));
-  const main = apps.find((app) => app.main)?.main;
-  writeFileSync(
-    join(root, 'package.json'),
-    `${JSON.stringify({ ...(main && { main }), ...found, scripts: { ...SCRIPTS, ...theirs, ...found.scripts } }, null, 2)}\n`,
-  );
+/** Has Bun make the package.json and tsconfig.json a project lacks: its own defaults, so none are kept here. */
+export const startPackage = (root: string) => {
+  if (['package.json', 'tsconfig.json'].every((file) => existsSync(join(root, file)))) return;
+  const isNew = !existsSync(join(root, 'package.json'));
+  run(['bun', 'init', '--yes', '--minimal'], root);
+  // Its smallest package.json has no name, and leaves modules to be guessed at, which Vite warns of.
+  if (isNew) writePackage(root, { name: basename(root), private: true, type: 'module', ...readPackage(root) });
+};
+
+/** Adds the scripts the project lacks to its package.json. */
+export const addScripts = (root: string) => {
+  const found = readPackage(root);
+  writePackage(root, { ...found, scripts: { ...SCRIPTS, ...found.scripts } });
 };
 
 /** A package's name without its version: `react@19` and `@types/node@26` are `react` and `@types/node`. */
 const nameOf = (spec: string) => spec.replace(/(?<=.)@.*$/, '');
 
-const addPackages = (root: string, packages: string[], dev: boolean) => {
+const addPackages = (root: string, packages: string[]) => {
   const { dependencies, devDependencies } = readPackage(root);
   const missing = packages.filter((spec) => !(nameOf(spec) in { ...dependencies, ...devDependencies }));
   if (missing.length === 0) return;
   const [, add] = MANAGERS.find(([lock]) => existsSync(join(root, lock))) ?? ['', ['bun', 'add']];
   console.log(`Installing ${missing.join(', ')}`);
-  run([...add, ...(dev ? ['-D'] : []), ...missing], root);
+  run([...add, '-D', ...missing], root);
 };
 
 const version = (): string => `v${readPackage(join(import.meta.dirname, '..')).version ?? ''}`;
@@ -55,18 +67,11 @@ const version = (): string => `v${readPackage(join(import.meta.dirname, '..')).v
 /** Where a project gets seed from. SEED_FROM names another place, to try a change to seed before it is out. */
 const seedSpec = (tag: string): string => process.env.SEED_FROM ?? `github:${REPO}#${tag}`;
 
-/** Installs seed, what the checks need and what the new apps need, leaving alone what the project has. */
-export const install = (root: string, stack: Part[], apps: App[]) => {
+/** Installs seed and what the checks need, leaving alone what the project has. */
+export const install = (root: string, stack: Base[]) => {
   const { devDependencies } = readPackage(root);
   const seed = devDependencies?.['@aliofye/seed'] ? [] : [seedSpec(version())];
-  const dev = [...stack, ...apps].flatMap(({ devPackages = [] }) => devPackages);
-  addPackages(
-    root,
-    apps.flatMap(({ packages = [] }) => packages),
-    false,
-  );
-  addPackages(root, [...seed, ...dev], true);
-  for (const command of apps.flatMap(({ afterInstall = [] }) => afterInstall)) run(command, root);
+  addPackages(root, [...seed, ...stack.flatMap(({ devPackages = [] }) => devPackages)]);
 };
 
 /** Moves the project to the newest version of seed. */
@@ -77,6 +82,6 @@ export const update = (root: string) => {
   // Read before installing, which replaces this very package.
   const before = version();
   if (newest === before) return console.log(`seed is up to date, at ${newest}`);
-  addPackages(root, [seedSpec(newest)], true);
+  addPackages(root, [seedSpec(newest)]);
   return console.log(`seed went from ${before} to ${newest}. See what its rules find now: bun run check`);
 };
