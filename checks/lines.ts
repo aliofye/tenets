@@ -1,0 +1,38 @@
+import { fileIn } from '../engine/places';
+import { withoutComments } from '../engine/source';
+import type { Check, Place } from '../engine/types';
+
+export type LineRule = {
+  /** What to look for in each line, or what answers with the lines (from 1) that break it. */
+  find: RegExp | ((source: string, file: string) => number[]);
+  /** Where to look: everywhere when not said. */
+  within?: Place[];
+  /** Where not to. */
+  outside?: Place[];
+  /** Look in every file with text, such as documents and settings, comments too, instead of only in code. */
+  inTexts?: boolean;
+};
+
+const isText = (file: string): boolean => /\.(?:[cm]?[jt]sx?|css|html|mdx?|jsonc?|ya?ml|txt)$/.test(file);
+
+const linesWith = (find: RegExp, text: string): number[] => {
+  const all = new RegExp(find, `g${find.flags.replace('g', '')}`);
+  return text.split('\n').flatMap((line, index) => [...line.matchAll(all)].map(() => index + 1));
+};
+
+/** No line says something. */
+export const lines = ({ find, within = ['.'], outside = [], inTexts = false }: LineRule): Check => ({
+  finds: (repo) => {
+    const [isWithin, isOutside] = [fileIn(repo.where(within)), fileIn(repo.where(outside))];
+    // A project's own config names what it looks for.
+    const texts = () => repo.files.filter((file) => isText(file) && !repo.isGenerated(file) && !/^tenets\.(?:config|baseline)\./.test(file));
+    return (inTexts ? texts() : repo.modules)
+      .filter((file) => isWithin(file) && !isOutside(file))
+      .flatMap((file) => {
+        const source = repo.read(file) ?? '';
+        const found = find instanceof RegExp ? linesWith(find, inTexts ? source : withoutComments(source)) : find(source, file);
+        const all = source.split('\n');
+        return found.map((line) => ({ file, line, says: all[line - 1]?.trim() ?? '' }));
+      });
+  },
+});

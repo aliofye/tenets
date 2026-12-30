@@ -1,0 +1,89 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import type { Tool } from '../engine/types';
+
+type Package = {
+  name?: string;
+  private?: boolean;
+  type?: string;
+  version?: string;
+  scripts?: Record<string, string>;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+};
+
+const REPO = 'aliofye/tenets';
+/** How each package manager adds a package, by the lock file it leaves; Bun when there is none. */
+const MANAGERS: [string, string[]][] = [
+  ['pnpm-lock.yaml', ['pnpm', 'add']],
+  ['yarn.lock', ['yarn', 'add']],
+  ['package-lock.json', ['npm', 'install']],
+];
+const SCRIPTS = {
+  check: 'tenets check',
+  format: 'tenets format',
+  guide: 'tenets guide',
+  prepare: 'tenets link; git config core.hooksPath .githooks 2>/dev/null || true',
+};
+
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- package.json's own shape, of which every part is optional.
+const readPackage = (folder: string) => JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as Package;
+
+const writePackage = (folder: string, found: Package) => writeFileSync(join(folder, 'package.json'), `${JSON.stringify(found, null, 2)}\n`);
+
+export const run = ([command = '', ...args]: string[], cwd: string): string => execFileSync(command, args, { cwd, encoding: 'utf8' }).trim();
+
+/** Has Bun make the package.json and tsconfig.json a project lacks: its own defaults, so none are kept here. */
+export const startPackage = (root: string) => {
+  if (['package.json', 'tsconfig.json'].every((file) => existsSync(join(root, file)))) return;
+  const isNew = !existsSync(join(root, 'package.json'));
+  run(['bun', 'init', '--yes', '--minimal'], root);
+  // Its smallest package.json has no name, and leaves modules to be guessed at, which Vite warns of.
+  if (isNew) writePackage(root, { name: basename(root), private: true, type: 'module', ...readPackage(root) });
+};
+
+/** Adds the scripts the project lacks to its package.json: Tenets', and its tools'. */
+export const addScripts = (root: string, tools: Tool[]) => {
+  const found = readPackage(root);
+  const theirs = Object.fromEntries(tools.flatMap(({ scripts = {} }) => Object.entries(scripts)));
+  writePackage(root, { ...found, scripts: { ...SCRIPTS, ...theirs, ...found.scripts } });
+};
+
+/** A package's name without its version: `react@19` and `@types/node@26` are `react` and `@types/node`. */
+const nameOf = (spec: string) => spec.replace(/(?<=.)@.*$/, '');
+
+const addPackages = (root: string, packages: string[]) => {
+  const { dependencies, devDependencies } = readPackage(root);
+  const missing = packages.filter((spec) => !(nameOf(spec) in { ...dependencies, ...devDependencies }));
+  if (missing.length === 0) return;
+  const [, add] = MANAGERS.find(([lock]) => existsSync(join(root, lock))) ?? ['', ['bun', 'add']];
+  console.log(`Installing ${missing.join(', ')}`);
+  run([...add, '-D', ...missing], root);
+};
+
+const version = (): string => `v${readPackage(join(import.meta.dirname, '..')).version ?? ''}`;
+
+/** Where a project gets Tenets from. TENETS_FROM names another place, to try a change to Tenets before it is out. */
+const ownSpec = (tag: string): string => process.env.TENETS_FROM ?? `github:${REPO}#${tag}`;
+
+/** Installs Tenets and what the checks need, leaving alone what the project has. */
+export const install = (root: string, tools: Tool[]) => {
+  const { dependencies, devDependencies } = readPackage(root);
+  const own = { ...dependencies, ...devDependencies }['@aliofye/tenets'] ? [] : [ownSpec(version())];
+  addPackages(root, [...own, ...tools.flatMap(({ packages = [] }) => packages)]);
+};
+
+/** Moves the project to the newest version of Tenets. */
+export const update = (root: string) => {
+  const tags = run(['git', 'ls-remote', '--tags', '--refs', '--sort=-v:refname', `https://github.com/${REPO}.git`, 'v*'], root);
+  const newest = /refs\/tags\/(v\S+)/.exec(tags)?.[1];
+  if (!newest) throw new Error('Tenets has no released version');
+  // Read before installing, which replaces this very package.
+  const before = version();
+  if (newest === before) return console.log(`Tenets is up to date, at ${newest}`);
+  addPackages(root, [ownSpec(newest)]);
+  // By the version just installed, which may bring guides, skills and settings this one doesn't know.
+  run(['node_modules/.bin/tenets', 'link'], root);
+  return console.log(`Tenets went from ${before} to ${newest}. See what its rules find now: bun run check`);
+};

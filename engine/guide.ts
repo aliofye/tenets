@@ -1,0 +1,87 @@
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { checksOf } from './check';
+import type { Pack, Project, Tenet } from './types';
+
+/** What Tenets makes for a project, from its config. It is made anew by each command, so it is never committed. */
+export const MADE = 'node_modules/.tenets';
+
+/** Writes a file Tenets makes for the project, when it isn't there as it should be. */
+export const writeMade = (root: string, name: string, text: string) => {
+  const file = join(root, MADE, name);
+  if (existsSync(file) && readFileSync(file, 'utf8') === text) return;
+  mkdirSync(join(file, '..'), { recursive: true });
+  writeFileSync(file, text);
+};
+
+/** A tenet in the words a person or an agent reads before writing code. */
+const taught = (tenet: Tenet): string => {
+  const { says, why, how, sign } = tenet;
+  return [`- **${says}.**${checksOf(tenet).length > 0 ? ' ✓' : ''} ${why}.`, how && `${how}.`, sign && `*You broke it when ${sign}.*`]
+    .filter(Boolean)
+    .join(' ');
+};
+
+export const textIn = ({ folder }: Pack, name: string): string => {
+  const file = folder === undefined ? '' : join(folder, name);
+  return existsSync(file) ? readFileSync(file, 'utf8').trim() : '';
+};
+
+/** A pack's guide: what it says of where things go, then its tenets, all with the project's own paths. */
+const packGuide = ({ tenets, fill }: Project, pack: Pack): string => {
+  const own = tenets.filter((tenet) => pack.tenets?.includes(tenet)).map(taught);
+  const intro = textIn(pack, 'guide.md') || (own.length > 0 ? `# ${pack.about}` : '');
+  return fill([intro, own.join('\n')].filter(Boolean).join('\n\n'));
+};
+
+const ownGuide = ({ config, fill }: Project): string =>
+  config.tenets?.length ? fill(`# What this project holds to itself\n\n${config.tenets.map(taught).join('\n')}`) : '';
+
+/** Every guide of a project, by the name of its pack, and `project` for the project's own. */
+export const guidesOf = (project: Project): { name: string; text: string }[] =>
+  [...project.packs.map((pack) => ({ name: pack.name, text: packGuide(project, pack) })), { name: 'project', text: ownGuide(project) }].filter(
+    ({ text }) => text,
+  );
+
+/** Writes the guides where the project's agents find them. */
+export const writeGuides = (project: Project) => {
+  const folder = join(project.repo.root, MADE, 'guide');
+  const guides = guidesOf(project);
+  const isOld = (file: string) => !guides.some(({ name }) => file === `${name}.md`);
+  if (existsSync(folder)) for (const file of readdirSync(folder).filter(isOld)) rmSync(join(folder, file));
+  for (const { name, text } of guides) writeMade(project.repo.root, `guide/${name}.md`, `${text}\n`);
+};
+
+/** One tenet with all there is to know of it. */
+export const explained = ({ tenets, off, fill, config }: Project, id: string): string => {
+  const tenet = [...tenets, ...off.map((one) => one.tenet)].find((one) => one.id === id);
+  if (!tenet) throw new Error(`There is no tenet ${id}. \`tenets list\` shows them all`);
+  const { says, why, how, sign, example = {} } = tenet;
+  const reason = config.except?.[id];
+  const files = Object.entries(example).map(([file, text]) => `${fill(file)}\n\n${text.trimEnd().replace(/^/gm, '    ')}`);
+  const parts = [
+    `${id}: ${says}`,
+    `Why: ${why}`,
+    how && `How: ${how}`,
+    sign && `You broke it when ${sign}`,
+    reason !== undefined &&
+      (typeof reason === 'string'
+        ? `Off here: ${reason}`
+        : `Not in: ${Object.entries(reason)
+            .map(([place, because]) => `${place} (${because})`)
+            .join(', ')}`),
+  ].filter((part) => typeof part === 'string');
+  return [fill(parts.join('\n')), ...files].join('\n\n');
+};
+
+/** Every tenet in a line, with whether it is checked, only taught, or off. */
+export const listed = ({ tenets, off, fill }: Project): string => {
+  const width = Math.max(...[...tenets, ...off.map(({ tenet }) => tenet)].map(({ id }) => id.length));
+  const lineOf = (tenet: Tenet, mark: string) => `${mark} ${tenet.id.padEnd(width)}  ${fill(tenet.says)}`;
+  return [
+    ...tenets.map((tenet) => lineOf(tenet, checksOf(tenet).length > 0 ? '✓' : '·')),
+    ...off.map(({ tenet, reason }) => `${lineOf(tenet, '-')} (off: ${reason})`),
+    '',
+    '✓ checked   · only taught   - off',
+  ].join('\n');
+};

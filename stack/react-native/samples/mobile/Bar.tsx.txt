@@ -1,8 +1,0 @@
-declare const StatusBar: (props: { style: string }) => object;
-declare const Text: (props: { style: string }) => object;
-
-export const Bar = () => <StatusBar style="auto" />;
-export const Styled = () => <Text style={styles.text} />;
-export const Wrong = () => <Text style="red" />; // ✗
-
-const styles = { text: 'red' };

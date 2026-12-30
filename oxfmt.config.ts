@@ -1,3 +1,3 @@
-import { FORMAT } from './stack/oxfmt/format.js';
+import { FORMAT } from './packs/style/format.js';
 
 export default { ...FORMAT, ignorePatterns: ['**/*.md'] };

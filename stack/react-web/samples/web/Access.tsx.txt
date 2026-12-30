@@ -1,6 +1,0 @@
-declare const open: () => void;
-
-export const Picture = () => <img src="/logo.png" />; // ✗ says nothing to who can't see it
-export const Press = () => <div onClick={open}>Open</div>; // ✗ no key opens it
-export const Nameless = () => <a href="/orders" />; // ✗
-export const Role = () => <p role="buton">Open</p>; // ✗ no such role

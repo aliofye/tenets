@@ -1,6 +1,17 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["tenets.config.ts", "index.ts", "cli.ts", "helpers/*.ts", "scripts/fresh.ts", "stack/oxlint/plugin/plugin.js"],
+  "entry": [
+    "tenets.config.ts",
+    "index.ts",
+    "cli.ts",
+    "helpers/*.ts",
+    "scripts/fresh.ts",
+    "site/build.ts",
+    "site/client/main.ts",
+    "tools/oxlint/plugin/plugin.js",
+    "packs/index.ts",
+    "checks/index.ts",
+  ],
   // What macOS has, for measuring in a Mac window.
   "ignoreBinaries": ["swiftc"],
   "ignoreDependencies": ["knip", "oxfmt", "oxlint", "oxlint-tsgolint", "typescript"],

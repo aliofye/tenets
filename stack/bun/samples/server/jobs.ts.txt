@@ -1,5 +1,0 @@
-declare const save: () => Promise<void>;
-
-export const startsAndForgets = () => {
-  void save(); // ✗ its failure would stop the server
-};

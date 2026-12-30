@@ -1,6 +1,0 @@
-import { FORMAT } from '@aliofye/tenets/stack/oxfmt/format.js';
-
-export default {
-  ...FORMAT,
-  ignorePatterns: ['**/*.md', '**/*.css', 'dist', 'build'],
-};

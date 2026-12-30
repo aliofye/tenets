@@ -1,0 +1,41 @@
+import { join } from 'node:path';
+import { globsOf } from '../../engine/places';
+import type { Check, LintRules, Project, Tenet } from '../../engine/types';
+
+/** What Oxlint always looks at, besides the plugins the tenets name rules of. */
+const PLUGINS = ['typescript', 'unicorn', 'oxc', 'import', 'vitest', 'promise', 'node'];
+const TESTS = ['**/__tests__/**', '**/*.test.*', '**/*.spec.*'];
+
+type Rules = Record<string, unknown>;
+
+export const lintOf = (tenets: Tenet[]): LintRules[] => tenets.flatMap(({ check = [] }) => [check].flat().flatMap(({ lint }: Check) => (lint ? [lint] : [])));
+
+/** `typescript/no-explicit-any` is a rule of `typescript`, and `eqeqeq` of none. */
+const pluginOf = (rule: string): string[] => (rule.includes('/') && !rule.startsWith('tenets/') ? [rule.replace(/\/[^/]*$/, '')] : []);
+
+const allOff = (rules: Rules): Rules => Object.fromEntries(Object.keys(rules).map((rule) => [rule, 'off']));
+const joined = (all: LintRules[]): Rules => Object.fromEntries(all.flatMap(({ rules }) => Object.entries(rules)));
+const isWide = ({ within }: LintRules): boolean => within === undefined;
+
+/** Settings that turn on the rules of every tenet the project holds to. */
+export const ruleSettings = ({ tenets, off, repo }: Project): string => {
+  const all = lintOf(tenets);
+  const wide = joined(all.filter(isWide));
+  // Oxlint brings some rules by itself, so those of a tenet that is off are turned off by name.
+  const dropped = allOff(joined(lintOf(off.map(({ tenet }) => tenet)).filter(({ rules }) => !Object.keys(rules).some((rule) => rule in wide))));
+  const some = all.filter((one) => !isWide(one));
+  const files = (within: string[]) => repo.where(within).flatMap((place) => globsOf(place).map((glob) => (glob.startsWith('**') ? glob : `**/${glob}`)));
+  const overrides = [
+    ...some.map(({ rules, within = [] }) => ({ files: files(within), rules })).filter((one) => one.files.length > 0),
+    { files: TESTS, rules: allOff(joined(all.filter(({ notInTests }) => notInTests))) },
+  ];
+  const plugins = [...new Set([...PLUGINS, ...Object.keys(joined(all)).flatMap(pluginOf)])];
+  const settings = {
+    jsPlugins: [join(import.meta.dirname, 'plugin/plugin.js')],
+    plugins,
+    categories: { correctness: 'error', suspicious: 'error', perf: 'error' },
+    rules: { ...dropped, ...wide },
+    overrides,
+  };
+  return `${JSON.stringify(settings, null, 2)}\n`;
+};

@@ -1,109 +1,151 @@
 #!/usr/bin/env bun
-import { existsSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { check, runTool } from './core/check';
-import { copyHelper, helperList } from './core/copy';
-import { update } from './core/install';
-import { link, plant } from './core/plant';
-import { loadProject, unlisted, withNeeds } from './core/project';
-import type { Base } from './core/types';
-import { STACK } from './stack';
-import { checkCommitMsg } from './stack/git/commitMsg';
-import { perf } from './stack/performance/perf';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { check, messageProblems, takeBaseline } from './engine/check';
+import { exampleProblems } from './engine/examples';
+import { explained, guidesOf, listed, textIn, writeGuides } from './engine/guide';
+import { loadProject } from './engine/project';
+import { runTool } from './engine/runTool';
+import type { Project } from './engine/types';
+import { ALWAYS, PACKS } from './packs/all';
+import { perf } from './perf/perf';
+import { copyHelper, helperList } from './setup/copy';
+import { update } from './setup/install';
+import { link, packsNamed, plant, unlisted } from './setup/plant';
 
 const root = process.cwd();
+const project = () => loadProject(root, ALWAYS);
 
-const listed = (stack: Base[]): string => stack.map(({ name, about }) => `  ${name.padEnd(14)} ${about}`).join('\n');
+const help = () => {
+  const packs = Object.values(PACKS).map((make) => make());
+  console.log(`tenets: what you hold to be true of good code, taught to whoever writes it and checked as it grows
 
-const help = () =>
-  console.log(`tenets: your usual setup for a new project, and the checks that keep it good.
+  tenets new <folder> <pack…>    Start a project
+  tenets add <pack…>             Bring packs into the project here, whose own files stay as they are
 
-  tenets new <folder> <name…>    Start a project
-  tenets add <name…>             Add to the project in this folder
-  tenets check [--quick]         Run every check, or only the quick ones, as a commit does
+  tenets check [--quick]         Check what the project holds to, or only what is quick
+  tenets baseline [tenet…]       Let past what the project breaks today: from then on it may only get better
+  tenets list                    Every tenet here, checked, only taught, or off
+  tenets explain <tenet>         One tenet: why, how, and an example
+  tenets guide                   How code is written here
+  tenets test                    Try the examples of the project's own tenets
+
   tenets format                  Lay out every file
-  tenets perf                    Run the built app and hold it to its budgets
-  tenets guide                   How to write code here, for people and agents
-  tenets setup [name…]           Which tools make the app, and what to change after
+  tenets perf                    Run the built app, and hold it to its budgets
+  tenets setup [pack…]           Which tools make the app, and what to change after
   tenets copy [name] [folder]    Give the project a helper, as code of its own
   tenets link                    Point its settings, agents and skills here again
   tenets update                  Move to the newest version
 
-Stack:
-${listed(STACK.filter(({ job }) => !job))}
-
-Tools it brings, each with one job another could take over:
-${listed(STACK.filter(({ job }) => job))}`);
+Packs:
+${packs.map(({ name, about }) => `  ${name.padEnd(14)} ${about}`).join('\n')}`);
+};
 
 const format = async () => {
-  const { stack } = await loadProject(process.cwd());
-  const results = await Promise.all(stack.flatMap((base) => (base.format ? [runTool(base.format)] : [])));
+  const { tools } = await project();
+  const results = await Promise.all(tools.flatMap(({ fix }) => (fix ? [runTool(fix, root)] : [])));
   for (const { said } of results.filter(({ ok }) => !ok)) console.error(said);
   if (results.some(({ ok }) => !ok)) process.exitCode = 1;
 };
 
-const start = async ([folder, ...stack]: string[]) => {
-  if (!folder || stack.length === 0) return help();
+const start = async ([folder, ...packs]: string[]) => {
+  if (!folder || packs.length === 0) return help();
   const target = resolve(folder);
-  plant(target, stack, true);
-  process.chdir(target);
-  await format();
-  return console.log(`\n${target} has its rules and checks. To make the app, open your agent there and say: Run \`bunx tenets setup\` and follow it`);
+  await plant(target, packs, true);
+  const { ok, said } = await runTool(['tenets', 'format'], target);
+  if (!ok) throw new Error(said);
+  return console.log(`\n${target} has its tenets and checks. To make the app, open your agent there and say: Run \`bunx tenets setup\` and follow it`);
 };
 
-const add = async (stack: string[]) => {
-  if (stack.length === 0) return help();
-  const kept = plant(root, stack, false);
+const add = async (packs: string[]) => {
+  if (packs.length === 0) return help();
+  const kept = await plant(root, packs, false);
   if (kept.length > 0) {
     console.log(`Already there, so left as they were: ${kept.join(', ')}`);
     console.log('AGENTS.md has one new section, which points at the guides. Hooks of your own can run `tenets check --quick` and `tenets commit-msg`.');
   }
   return console.log(
-    `\nLay the files out with \`bun run format\`, and see what the rules find with \`bun run check\`. For one the project doesn't have yet: bunx tenets setup ${stack.join(' ')}`,
+    `\nLay the files out with \`bun run format\`, and see what is broken with \`bun run check\`. Too much at once? \`bunx tenets baseline\` lets it past, and from then on it may only get better. For a part the project doesn't have yet: bunx tenets setup ${packs.join(' ')}`,
   );
 };
 
-/** Prints this file of each part of the stack, or of the parts named. */
-const print = async (name: string, asked: string[] = []) => {
-  const stack = asked.length > 0 ? withNeeds(asked).filter((base) => asked.includes(base.name)) : (await loadProject(root)).stack;
-  const files = stack.map(({ folder }) => join(folder, name)).filter((file) => existsSync(file));
-  console.log(files.map((file) => readFileSync(file, 'utf8').trim()).join('\n\n'));
+const checkAll = async (args: string[]) => {
+  const here = await project();
+  writeGuides(here);
+  if (!(await check(here, args.includes('--quick')))) process.exitCode = 1;
+  const found = unlisted(here.repo.read, here.packs).map(({ name }) => name);
+  if (found.length > 0) console.log(`This project uses ${found.join(' and ')}, which its packs don't cover yet: bunx tenets add ${found.join(' ')}`);
 };
 
-/** Prints the guides of the stack, then the rules the project made for itself. */
-const guide = async () => {
-  await print('guide.md');
-  const { rules = [] } = (await loadProject(root)).config;
-  if (rules.length > 0) console.log(`\n# This project's own rules\n\n${rules.map(({ name, why }) => `- **${name}.** ${why}`).join('\n')}`);
+const setup = async (names: string[]) => {
+  const here = await project();
+  const packs = names.length > 0 ? packsNamed(names) : here.packs;
+  const { fill } = names.length > 0 ? { fill: (text: string) => text } : here;
+  console.log(
+    packs
+      .map((pack) => fill(textIn(pack, 'setup.md')))
+      .filter(Boolean)
+      .join('\n\n'),
+  );
 };
+
+const tryExamples = async () => {
+  const { packs, config } = await project();
+  // The packs' own examples are tried where the packs are made.
+  const own = (config.tenets ?? []).filter(({ example }) => example);
+  if (own.length === 0) return console.log('None of the tenets in tenets.config.ts has an example to try');
+  const results = await Promise.all(own.map((tenet) => exampleProblems(tenet, packs, config.places)));
+  const problems = results.flat();
+  if (problems.length === 0) return console.log(`Examples that are right: ${own.length}`);
+  process.exitCode = 1;
+  return console.log(problems.join('\n'));
+};
+
+const commitMessage = async ([file]: string[]) => {
+  if (!file) throw new Error('commit-msg: give the file with the message');
+  const problems = await messageProblems(await project(), readFileSync(file, 'utf8'));
+  if (problems.length === 0) return;
+  console.error(problems.join('\n\n'));
+  process.exitCode = 1;
+};
+
+const copy = ([helper, folder]: string[]) => {
+  if (!helper) return console.log(`Helpers to copy, with the folder each goes to unless you name another:\n${helperList()}`);
+  const { wrote, kept } = copyHelper(root, helper, folder);
+  if (kept.length > 0) console.log(`Already there, so left as they were: ${kept.join(', ')}`);
+  return console.log(wrote.length > 0 ? `Yours from now on: ${wrote.join(', ')}` : 'Nothing to copy');
+};
+
+const showing = (text: (here: Project, args: string[]) => string) => async (args: string[]) => console.log(text(await project(), args));
 
 const COMMANDS: Record<string, (args: string[]) => unknown> = {
   new: start,
   add,
-  check: async (args) => {
-    const project = await loadProject(root);
-    if (!(await check(project, args.includes('--quick')))) process.exitCode = 1;
-    const found = unlisted(root, project.stack);
-    if (found.length > 0) console.log(`This project uses ${found.join(' and ')}, which its stack doesn't name yet: bunx tenets add ${found.join(' ')}`);
+  check: checkAll,
+  baseline: async (asked) => {
+    const count = await takeBaseline(await project(), asked);
+    console.log(`tenets.baseline.json lets ${count} old breaks past. Commit it: each count may only go down`);
   },
+  list: showing(listed),
+  explain: showing((here, [id = '']) => explained(here, id)),
+  guide: showing((here) =>
+    guidesOf(here)
+      .map(({ text }) => text)
+      .join('\n\n'),
+  ),
+  test: tryExamples,
   format,
   perf: async () => {
-    if (!(await perf((await loadProject(root)).config.perf, root))) process.exitCode = 1;
+    if (!(await perf((await project()).config.perf, root))) process.exitCode = 1;
   },
-  guide,
+  setup,
+  copy,
   link: async () => {
-    const changed = link(root, (await loadProject(root)).stack);
+    const changed = link(await project());
     if (changed.length > 0) console.log(`Changed: ${changed.join(', ')}`);
   },
-  setup: (args) => print('setup.md', args),
-  copy: ([helper, folder]) => {
-    if (!helper) return console.log(`Helpers to copy, with the folder each goes to unless you name another:\n${helperList()}`);
-    const { wrote, kept } = copyHelper(root, helper, folder);
-    if (kept.length > 0) console.log(`Already there, so left as they were: ${kept.join(', ')}`);
-    return console.log(wrote.length > 0 ? `Yours from now on: ${wrote.join(', ')}` : 'Nothing to copy');
-  },
   update: () => update(root),
-  'commit-msg': ([file]) => checkCommitMsg(file),
+  'commit-msg': commitMessage,
 };
 
 const [name = '', ...args] = process.argv.slice(2);

@@ -1,15 +1,16 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { runTool } from '../core/check';
-import { STACK } from '../stack';
+import { withNeeds } from '../engine/project';
+import { runTool } from '../engine/runTool';
+import { PACKS } from '../packs/all';
 import { bump } from './bump';
 
-// Moves Tenets to the newest version of each tool it runs, one tool at a time. One that breaks a check or misses a sample
+// Moves Tenets to the newest version of each tool it runs, one tool at a time. One that breaks a check or misses an example
 // goes back to the version it had, and what it broke is shown.
 
 const FILES = ['package.json', 'bun.lock'];
 const QUICK = ['bun', 'cli.ts', 'check', '--quick'];
-/** The tests that plant no projects, which only the full check at the end does. */
-const SAMPLES = [...STACK.flatMap(({ scripts }) => scripts?.test?.split(' ') ?? []), 'core/__tests__', 'stack'];
+/** The examples of the tenets, and what each tool has to do. */
+const SAMPLES = ['bun', 'run', 'test', 'packs', 'tools'];
 
 const newest = async (name: string): Promise<[string, string]> => {
   const response = await fetch(`https://registry.npmjs.org/${name}/latest`);
@@ -21,7 +22,7 @@ const newest = async (name: string): Promise<[string, string]> => {
 
 /** What is wrong with Tenets as it is now, or nothing. */
 const problems = async (commands: string[][]): Promise<string> => {
-  const results = await Promise.all(commands.map((command) => runTool(command)));
+  const results = await Promise.all(commands.map((command) => runTool(command, process.cwd())));
   return results.flatMap(({ ok, said }) => (ok ? [] : [said])).join('\n\n');
 };
 
@@ -31,17 +32,19 @@ const freshen = async (packages: string[]): Promise<boolean> => {
   const { text, changes } = bump(before[0]?.text ?? '', Object.fromEntries(await Promise.all(packages.map(newest))));
   if (changes.length === 0) return true;
   writeFileSync('package.json', text);
-  const installed = await runTool(['bun', 'install']);
+  const installed = await runTool(['bun', 'install'], process.cwd());
   const wrong = installed.ok ? await problems([QUICK, SAMPLES]) : installed.said;
   console.log(`${wrong ? '✗' : '✓'} ${changes.join(', ')}`);
   if (!wrong) return true;
   console.log(`\n${wrong.replace(/^/gm, '    ')}\n`);
   for (const { file, text: was } of before) writeFileSync(file, was);
-  await runTool(['bun', 'install']);
+  await runTool(['bun', 'install'], process.cwd());
   return false;
 };
 
-const tools = STACK.flatMap((base) => (base.tools ? [base.tools] : []));
+const tools = withNeeds(Object.values(PACKS).map((make) => make()))
+  .flatMap((pack) => pack.tools ?? [])
+  .flatMap(({ runs }) => (runs ? [runs] : []));
 const TYPES = ['@types/node', '@types/bun'];
 
 /** One after another: they share package.json. */

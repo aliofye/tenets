@@ -1,0 +1,65 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { check, messageProblems } from './check';
+import { projectOf } from './project';
+import { madeUp } from './repo';
+import type { Config, Tenet } from './types';
+
+const tenet: Tenet = {
+  id: 'own/no-bad',
+  says: 'Nothing is bad in {server}/',
+  why: 'It spreads',
+  how: 'Make it good',
+  check: { finds: ({ modules, read }) => modules.filter((file) => read(file)?.includes('bad')).map((file) => ({ file, line: 1, says: 'bad' })) },
+};
+const FILES = { 'src/one.ts': 'bad', 'src/two.ts': 'bad', 'src/fine.ts': 'good' };
+
+const said = async (config: Partial<Config>, files: Record<string, string> = FILES) => {
+  const log = vi.spyOn(console, 'log').mockReturnValue();
+  const project = projectOf(madeUp(files), { packs: [{ name: 'app', about: '', places: { server: 'src' } }], tenets: [tenet], ...config });
+  const ok = await check(project, true);
+  return { ok, text: log.mock.calls.flat().join('\n') };
+};
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('check', () => {
+  it('says what is broken, why, how to keep it, and where, with the paths of the project', async () => {
+    const { ok, text } = await said({});
+    expect(ok).toBe(false);
+    for (const part of ['✗ own/no-bad: Nothing is bad in src/', 'Why: It spreads', 'How: Make it good', 'src/one.ts:1  bad', 'src/two.ts:1  bad'])
+      expect(text).toContain(part);
+  });
+
+  it('lets past what the project excepts, and says when that is not needed', async () => {
+    expect(await said({ except: { 'own/no-bad': { 'src/one.ts': 'old', 'src/two.ts': 'old' } } })).toMatchObject({ ok: true });
+    expect(await said({ except: { 'own/no-bad': 'we like it' } })).toMatchObject({ ok: true });
+    const { ok, text } = await said({ except: { 'own/no-bad': { src: 'old', 'lib/one.ts': 'gone' } } });
+    expect(ok).toBe(false);
+    expect(text).toContain('lib/one.ts  needs no exception any more');
+  });
+
+  it('shows advice, and does not fail for it', async () => {
+    const { ok, text } = await said({ advice: ['own/no-bad'] });
+    expect(ok).toBe(true);
+    expect(text).toContain('Advice own/no-bad');
+  });
+
+  it('fails when a check cannot run, whatever the code is like', async () => {
+    const broken: Tenet = { ...tenet, check: { finds: () => Promise.reject(new Error('no linter')) } };
+    const { ok, text } = await said({ tenets: [broken] });
+    expect(ok).toBe(false);
+    expect(text).toContain('no linter');
+  });
+});
+
+it('tries a commit message with the tenets about one, and no other', async () => {
+  const short: Tenet = {
+    id: 'own/short',
+    says: 'Short',
+    why: 'x',
+    check: { onCommit: true, finds: ({ read }) => ((read('COMMIT_MSG') ?? '').length > 5 ? [{ says: 'long' }] : []) },
+  };
+  const project = projectOf(madeUp(FILES), { packs: [], tenets: [tenet, short] });
+  expect(await messageProblems(project, 'fine')).toEqual([]);
+  expect((await messageProblems(project, 'far too long')).join('')).toContain('✗ own/short');
+});

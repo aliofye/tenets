@@ -1,23 +1,45 @@
+import { door, imports } from './checks';
 import { defineTenets } from './index';
+import { style, typescript } from './packs';
 
-const TOOLS = ['oxlint', 'oxfmt', 'knip', 'vitest'];
+const TOOLS = ['oxlint', 'oxfmt', 'knip', 'vitest', 'tsc'];
 
-/** Tenets keeps its own rules. */
+/** Tenets holds to its own tenets. */
 export default defineTenets({
-  stack: ['typescript'],
-  layers: [
-    { from: /^core\//, never: /^stack\/.+\//, why: 'the core knows no part of the stack: only their list, in stack/index.ts' },
-    {
-      from: /^stack\/typescript\//,
-      never: /^stack\/(?!typescript\/)/,
-      why: 'the other parts build on TypeScript, not the other way around: it names its tools, and no more',
+  packs: [typescript(), style()],
+  places: { shared: false },
+  except: {
+    'architecture/every-failure-goes-somewhere': {
+      'packs/architecture/pack.ts': 'it is the example of that very tenet',
+      'site/client/scenes.ts': 'the page shows what swallowing one looks like',
     },
+  },
+  tenets: [
+    {
+      id: 'tenets/the-engine-holds-no-opinion',
+      says: 'The engine and the checks know no tenet, no pack and no tool',
+      why: 'What runs tenets has to work for tenets nobody has thought of yet',
+      how: 'Give what it needs a place on `Pack`, `Tenet`, `Check` or `Tool`, in `engine/types.ts`, and read it there',
+      check: imports({ from: ['engine', 'checks'], never: ['packs', 'tools', 'setup', 'cli'] }),
+    },
+    {
+      id: 'tenets/the-engine-knows-no-check',
+      says: 'The engine knows none of the ways to check',
+      why: 'Each is one way among others, and a project can write its own',
+      check: imports({ from: ['engine'], never: ['checks'] }),
+    },
+    {
+      id: 'tenets/packs-use-what-everyone-can',
+      says: 'A pack uses only the checks, the types and the tools that anyone can',
+      why: 'A pack Tenets brings that needs a shortcut shows that nobody else could write it',
+      check: imports({ from: ['packs'], never: ['engine', 'setup', 'cli'], but: ['engine/types', 'engine/places'] }),
+    },
+    ...TOOLS.map((tool) => ({
+      id: `tenets/${tool}-can-be-replaced`,
+      says: `Only tools/${tool}/ and the list of tools know ${tool}`,
+      why: 'A better tool may take its place',
+      how: `Keep what is about it in tools/${tool}/, and ask for its job elsewhere`,
+      check: door({ to: `tools/${tool}`, from: ['tools/index.ts'] }),
+    })),
   ],
-  // Each tool can be replaced by changing its folder alone, so nothing else may say its name.
-  doors: TOOLS.map((tool) => ({
-    words: new RegExp(`\\b${tool}\\b`),
-    from: [`stack/${tool}`, 'stack/index.ts', 'stack/typescript/base.ts', 'oxfmt.config.ts'],
-    spokenIn: ['tenets.config.ts'],
-    why: `a better tool may take its place: keep what is about ${tool} in stack/${tool}`,
-  })),
 });

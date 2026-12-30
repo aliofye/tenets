@@ -1,7 +1,7 @@
 {
   "name": "@aliofye/tenets",
-  "version": "0.3.0",
-  "description": "My usual setup for a new project, and the checks that keep it good.",
+  "version": "0.4.0",
+  "description": "What you hold to be true of good code, taught to whoever writes it and checked as it grows.",
   "license": "MIT",
   "repository": "github:aliofye/tenets",
   "bin": {
@@ -10,22 +10,32 @@
   "files": [
     "cli.ts",
     "index.ts",
-    "core",
+    "engine",
+    "checks",
+    "tools",
+    "packs",
+    "setup",
+    "perf",
     "helpers",
-    "stack",
-    "!core/**/*.test.ts",
-    "!stack/**/*.test.ts",
-    "!**/__tests__",
-    "!**/samples"
+    "!**/*.test.ts"
   ],
   "type": "module",
-  "main": "index.ts",
-  "types": "index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./checks": "./checks/index.ts",
+    "./packs": "./packs/index.ts",
+    "./format": {
+      "types": "./packs/style/format.d.ts",
+      "default": "./packs/style/format.js"
+    },
+    "./package.json": "./package.json"
+  },
   "scripts": {
     "check": "bun cli.ts check",
     "format": "bun cli.ts format",
     "guide": "bun cli.ts guide",
     "fresh": "bun scripts/fresh.ts",
+    "site": "bun site/build.ts",
     "test": "bun --bun vitest run"
   },
   "dependencies": {

@@ -1,82 +1,136 @@
+<img src="site/logo.svg" alt="" width="120">
+
 # Tenets
 
-My usual setup for a new project, planted with one command, and the checks that keep it good as it grows, whether a
-person or an AI agent writes the code.
+What you hold to be true of good code, taught to whoever writes it and checked as it grows.
+
+A **tenet** is one sentence about good code, with its reason: "A route only translates HTTP", because then a job or a test can
+ask for the same work without pretending to be a browser. You write it once. People and coding agents read it before they
+write, a check stops the commit that breaks it and says why, and its example proves the check.
+
+Tenets come in **packs**, for TypeScript, React, Hono and more. Take the ones you believe in, leave out what you don't, and add
+your own.
+
+## Start
+
+You need [Bun](https://bun.sh) and git. The project itself can use npm, pnpm or yarn.
 
 ```sh
 bunx github:aliofye/tenets new my-app react-web hono
 ```
 
-That makes `my-app` with everything but the app: strict types, lint, formatting, tests, commit rules, git hooks and an
-`AGENTS.md`. Then open your agent there and say:
+That makes `my-app` with everything but the app: types, lint, formatting, tests, git hooks and guides for agents. For the app
+itself, open your agent there and say:
 
 > Run `bunx tenets setup` and follow it
 
-It prints which tool makes each part, such as Vite or Expo, and what to change after, so the app starts from that tool's
-newest version. Tenets keeps no copy that could go stale. You can follow the steps yourself, too.
-
-In a project that exists, name what it is built with, at the top of the repo. Your files stay as they are, and your lint
-and TypeScript configs get these rules under your own:
+**In a project you have,** your own files stay as they are:
 
 ```sh
-bunx github:aliofye/tenets add react-web
+bunx github:aliofye/tenets add react-web hono
 ```
 
-It finds Hono, shadcn, Drizzle, Zod, Electrobun and the Claude Agent SDK by itself, and `bun run check` says when a project starts using one.
+Is too much broken at once? `bunx tenets baseline` lets past what is there today, in `tenets.baseline.json`. Each count may only
+go down, so new code holds to every tenet from the first day, and old code gets there bit by bit.
 
-Later, `bunx tenets add hono` brings the rules for a server beside it, and `bunx tenets setup bun hono` how to make one.
+## Packs
 
-You need [Bun](https://bun.sh) and git. The project itself can use npm, pnpm or yarn.
+| Pack | What it is about |
+|---|---|
+| `architecture` | How to split a codebase, for people and agents (always included) |
+| `bun` | A server on Bun |
+| `claude-agent` | Agents that run on the Claude Agent SDK |
+| `drizzle` | Leaves Drizzle's migrations as it wrote them, and never lets one that is out change |
+| `electrobun` | A desktop app with its own window, built with Electrobun |
+| `git` | Commit messages in one format, and hooks that run the checks (always included) |
+| `hono` | The server's HTTP API, built with Hono |
+| `performance` | What a web app costs: how fast it starts, what its pages leak, and what it does at rest |
+| `react` | Rules for components and hooks, wherever they are drawn |
+| `react-native` | A React Native app for iOS and Android, built with Expo |
+| `react-web` | A React app for the browser, built with Vite |
+| `shadcn` | Leaves shadcn's components as it wrote them |
+| `style` | A taste in code: small, plain and written one way |
+| `typescript` | Strict types, sound code, tests, and nothing left behind |
+| `zod` | Schemas that check what comes in, and never drift from their types |
+
+Each brings the ones it builds on, and they fit together in one repo. `bunx tenets list` shows every tenet you hold to.
+
+## Make them yours
+
+What a project decides for itself is in its `tenets.config.ts`:
+
+```ts
+import { defineTenets } from '@aliofye/tenets';
+import { hono, reactWeb, style } from '@aliofye/tenets/packs';
+
+export default defineTenets({
+  packs: [reactWeb(), hono(), style({ functionLines: 50 })],
+  places: { routes: 'server/api' },
+  except: {
+    'style/const-only': 'we like let',
+    'typescript/no-any': { 'server/old': 'gone by spring' },
+  },
+});
+```
+
+- **`places`** says where you keep things. Tenets speak of roles, such as `{routes}`, and the guides, checks and examples then all use your paths. `false` says you have none.
+- **`except`** says what you don't hold to, and why: a sentence turns a tenet off, and a list of places lets only those past. You hear when a place no longer needs it.
+- **`advice`** lists tenets that are shown and fail nothing, while you get there.
+- **`tools`** swaps the tool for a job, or takes it out with `false`.
+- **`source`** and **`generated`** say which folders are your code, and which files a tool wrote.
+
+## Write a tenet
+
+```ts
+import { defineTenets } from '@aliofye/tenets';
+import { lines } from '@aliofye/tenets/checks';
+
+export default defineTenets({
+  packs: [],
+  tenets: [
+    {
+      id: 'shop/prices-in-cents',
+      says: 'A price is a whole number of cents',
+      why: 'Parts of a cent get lost in sums',
+      how: 'Read it with `cents`, in shared/cents.ts',
+      check: lines({ find: /parseFloat\(.*price/i }),
+      example: { 'web/price.ts': 'const total = parseFloat(price); // ✗\n' },
+    },
+  ],
+});
+```
+
+Only `id`, `says` and `why` are needed: a tenet without a check is still taught. In an example, each line that ends in `✗` is
+wrong and no other is, and `bunx tenets test` tries the check on it.
+
+| Check | What it looks for |
+|---|---|
+| `imports` | What some places may import, or never |
+| `door` | The one way in to an outside system, by import and by name |
+| `sharedBy` | What is shared, and used by one side only |
+| `pure` | Code that should only compute, and reads the clock, a file or chance |
+| `lines` | Lines that match a pattern |
+| `longTexts` | Long texts inside the code |
+| `names`, `testsBeside` | How files are named, and where tests are |
+| `lint` | Any rule Oxlint has |
+| `command` | Any command that fails when something is wrong |
+
+A check of your own is an object with `finds`, a function that takes the project and returns what is wrong.
+
+**A pack** is tenets that belong together, with what a project needs to follow them: where things go, a guide, how to set it up,
+skills for agents. Anyone can make one with `definePack`, in a package of their own.
 
 ## What is whose
 
-Tenets is a library: the rules, guides, checks, skills and tools stay in this package, so one update improves every project.
-
-- **Your app never imports it** ✓. Take it away, and the app still builds and runs. Only `tenets.config.ts` and the tools' settings do.
-- **It writes only what has to be in your repo:** small settings files, git hooks, a section of `AGENTS.md`, and links to its
-  skills. They point back here, and an update changes nothing else.
+- **Your app never imports Tenets.** Take it away, and the app still builds and runs. Only `tenets.config.ts` and the tools' settings do, and a check holds that line.
+- **It writes only what has to be in your repo:** small settings files, git hooks, a section of `AGENTS.md`, and links to its skills. They point back here, so an update never touches your files.
 - **It makes no app code.** Vite, Expo and the others do that, and a helper you copy is yours.
 
-## Stack
+## What agents get
 
-| Name | What you get |
-|---|---|
-| `architecture` | How to split a codebase, for people and agents (always included) |
-| `typescript` | Strict types, lint, formatting, file names, layers, unused code and tests, with the tools below |
-| `react` | Rules for components and hooks, wherever they are drawn |
-| `react-web` | A React app for the browser, built with Vite, in `web/` |
-| `react-native` | A React Native app for iOS and Android, built with Expo, in `mobile/` |
-| `bun` | A server on Bun, in `server/` |
-| `hono` | The server's HTTP API, built with Hono, in `server/http/` |
-| `shadcn` | shadcn's components stay as it wrote them: no lint, formatting or renaming |
-| `drizzle` | Drizzle's migrations stay as it wrote them, and one that is out never changes |
-| `zod` | Schemas that never drift from their types |
-| `claude-agent` | Agents on the Claude Agent SDK: where sessions, tools and prompts live |
-| `electrobun` | A desktop app built with Electrobun, in `desktop/`: a thin window on the app, which works without it |
-| `performance` | `tenets perf`: budgets for loading, memory, CPU and what pages leave behind |
-| `git` | Commit messages in one format, and hooks that run the checks (always included) |
-
-Name as many as you like: each brings the ones it builds on, and `web/`, `mobile/`, `server/` and `shared/` fit together
-in one repo.
-
-## The tools
-
-Each does one job, in a folder of its own, and nothing else in Tenets may say its name. A check sees to that.
-
-| Job | Tool |
-|---|---|
-| Lint | `oxlint` |
-| Formatting | `oxfmt` |
-| Unused code | `knip` |
-| Tests | `vitest` |
-
-## What agents read
-
-`AGENTS.md` gets a section that points at the guides of your stack: where code goes, how it is split, who decides what, and what to do when something fails. Claude Code loads them by itself, and other agents are told to open them. A rule marked ✓ in a guide is also a check, so an agent that misses it can't commit. An `AGENTS.md` you have keeps its words, and the guides stay in this package, so an update improves them everywhere.
-
-What only your project knows goes in its own `docs/architecture.md`.
-
-It also gets three skills, in `.agents/skills`, where most agent tools look, and linked from `.claude/skills` for Claude Code:
+`AGENTS.md` gets a section that points at the guides of your packs. Claude Code loads them by itself, and other agents are told
+to open them. A tenet marked ✓ is also a check, so an agent that misses it can't commit. What only your project knows goes in
+its own `docs/architecture.md`. Agents also get three skills, in `.agents/skills`:
 
 | Skill | What it does |
 |---|---|
@@ -84,7 +138,19 @@ It also gets three skills, in `.agents/skills`, where most agent tools look, and
 | `prototype` | Shows an idea in the real app fast, and builds it properly once you say yes |
 | `review` | Has the work read by an agent that didn't write it, and fixes what holds up |
 
-They are links to this package, so an update improves them too. One of your own by the same name stays yours.
+## Commands
+
+| Command | What it does |
+|---|---|
+| `bun run check` | Checks what the project holds to. A commit runs the quick checks, and a push all of them |
+| `bun run format` | Lays out every file |
+| `bun run guide` | Prints how code is written here |
+| `bunx tenets explain <tenet>` | One tenet: why, how, and an example |
+| `bunx tenets baseline` | Lets past what the project breaks today |
+| `bunx tenets test` | Tries the examples of your own tenets |
+| `bunx tenets setup` | Prints which tools make the app, and what to change after |
+| `bunx tenets perf` | Runs the built app and holds it to its budgets, with the `performance` pack |
+| `bunx tenets update` | Moves to the newest version |
 
 ## Helpers
 
@@ -102,126 +168,6 @@ your code from then on: change it as you like, and no update touches it.
 | `terminalEnv` | `terminalEnv`: the variables a person's terminal has, which an app opened from Finder lacks |
 | `webkitFix` | Keeps a Mac window from holding on to every panel that was scrolled |
 
-## In a project
-
-| Command | What it does |
-|---|---|
-| `bun run check` | Runs every check. A commit runs the quick ones, and a push all of them |
-| `bun run format` | Lays out every file |
-| `bun run guide` | Prints how code is written here, for each part of the project's stack |
-| `bunx tenets perf` | Runs the built app in a hidden browser, or the web view of a Mac app, and holds it to its budgets, with the `performance` part |
-| `bunx tenets setup` | Prints which tools make the app, and what to change after |
-| `bunx tenets copy` | Lists the helpers, and copies the one you name |
-| `bunx tenets update` | Moves to the newest version of Tenets, and so to its newest rules and tools |
-
-The project's small config files point at the ones in this package, so an update changes the rules without touching your
-files. What the project decides for itself goes in `tenets.config.ts`:
-
-```ts
-import { defineTenets } from '@aliofye/tenets';
-
-export default defineTenets({
-  stack: ['react-web', 'hono'],
-  // What has one way in. Nothing else imports it, or says its name.
-  doors: [
-    {
-      to: 'server/integrations/stripe',
-      from: ['server/payments/paymentsService.ts'],
-      words: /stripe/i,
-      why: 'we may change who takes payments: ask the payments service',
-    },
-  ],
-  // What must be able to change without each other.
-  apart: [{ folder: 'server/orders', from: ['server/marketing'], why: 'an order goes through whatever campaign is on' }],
-  // Modules that only work things out, so they never read a file or the clock.
-  pure: ['server/*/build', 'server/**/*Text.ts'],
-  // Where long texts live, instead of inside the code.
-  prompts: { folders: ['server/prompts'] },
-  // Words for what is gone, and what to say now.
-  retired: [{ words: /\bbasket\b/i, now: 'cart' }],
-  // A file that may break an import rule. You hear when it no longer needs to.
-  exceptions: [{ file: 'server/util/pdf.ts', imports: 'node:child_process', why: 'until the printer has its own folder' }],
-});
-```
-
-Each of these is a law from the architecture guide, given this project's names. The reason you write is what a person or
-an agent reads when they break it.
-
-## Your own rules
-
-A rule only this project needs goes under `rules`. It runs with every other check, and `bun run guide` tells agents of it:
-
-```ts
-rules: [
-  {
-    name: 'Money is counted in cents',
-    why: 'a price kept as a fraction loses a cent somewhere: use the Cents type',
-    covers: ['server', 'web'],
-    except: { 'web/lib/money.ts': 'it turns cents into text' },
-    finds: /\bparseFloat\(/,
-  },
-],
-```
-
-`finds` is a pattern to look for in each line, comments aside, or a function that takes the source and answers with the
-lines that break the rule. Besides `rules`, `layers` takes import rules as patterns, for what `doors` and `apart` can't say,
-and `guards` takes any command or function as a check of its own. A rule that a second project needs belongs in Tenets.
-
-**Taking on a rule old code breaks:** list the files that still break it, and how often, under the rule's `still`. The count may
-only go down, so new code follows the rule from the first day and the old code gets there bit by bit.
-
-## Add to the stack
-
-Each part of the stack is a folder in `stack/`, and nothing outside it knows how it works:
-
-```
-stack/go/
-  base.ts         its name, what it builds on and its checks
-  guide.md        how to write code with it, for people and agents
-  setup.md        which tool makes it, and what to change after
-  skills/         skills it brings for agents, a folder each
-  files/          Tenets' own files, for every project that lacks them
-  samples/        code with something wrong in each marked line, that lint has to find
-```
-
-```ts
-export const go: Base = {
-  name: 'go',
-  about: 'A Go service',
-  folder: import.meta.dirname,
-  guards: () => [{ name: 'Go', keeps: 'The code is sound', command: ['go', 'vet', './...'] }],
-};
-```
-
-Its lint rules go with the linter, in `stack/oxlint/rules/go.json`. List it in `stack/index.ts` and in the test that plants real projects (`core/plant.test.ts`). A project can also
-have one of its own, straight in its `tenets.config.ts`.
-
-## Change a tool
-
-**To stay current,** run `bun run fresh`. It moves each tool to its newest version, one at a time, and runs the checks and
-samples after each. One that breaks something goes back to the version it had, and you see what it broke.
-
-**To replace one,** say the linter:
-
-1. Make its folder beside the old one, with a `base.ts` that has the same `job`, and its command, settings and rules.
-2. Name it in `TOOLS` in `stack/typescript/base.ts`, instead of the old one.
-3. Run `bun run check`. The samples in `stack/*/samples` hold code with something wrong in each line marked `✗`, and the tests
-   fail for each one the new tool misses, and for each good line it complains about.
-4. Delete the old folder. Projects get the new tool with `bunx tenets update`. A comment in their code that turns one of the
-   old linter's rules off is theirs to change.
-
 ## Work on Tenets
 
-```sh
-bun install
-git config core.hooksPath .githooks
-bun run check
-```
-
-Tenets keeps its own rules, and its tests plant a real project of every kind. To try a change in another project before
-releasing it, run `bun pm pack` and set `TENETS_FROM` to the file it makes. To release, raise the version in
-`package.json`, commit, and push a tag of the same name, such as `v0.3.1`.
-
-## License
-
-[MIT](LICENSE)
+[CONTRIBUTING.md](CONTRIBUTING.md) says how it is built, and how to add a tenet, a pack or a tool. MIT licensed.

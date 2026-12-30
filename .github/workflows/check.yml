@@ -1,0 +1,14 @@
+name: Check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      # The tests plant projects that commit, and a commit needs someone to have made it.
+      - run: git config --global user.name check && git config --global user.email check@example.com
+      - run: bun run check

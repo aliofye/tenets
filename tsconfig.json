@@ -1,6 +1,10 @@
 {
-  "extends": "./stack/typescript/strict.json",
   "compilerOptions": {
+    "strict": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noUncheckedIndexedAccess": true,
     "target": "ES2023",
     "module": "Preserve",
     "moduleResolution": "Bundler",
@@ -8,6 +12,8 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
-    "types": ["node", "bun"]
+    "types": ["node", "bun"],
+    // Its own config names Tenets as every project does.
+    "paths": { "@aliofye/tenets": ["./index.ts"], "@aliofye/tenets/*": ["./*"] }
   }
 }

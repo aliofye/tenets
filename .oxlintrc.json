@@ -1,1 +1,19 @@
-{ "$schema": "./node_modules/oxlint/configuration_schema.json", "extends": ["./stack/oxlint/rules/typescript.json"] }
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["./node_modules/.tenets/oxlint.json"],
+  "overrides": [
+    {
+      // Oxlint's plugin API comes untyped, so a lint rule's `context` and nodes are `any`, and it loads each by its default export.
+      "files": ["**/oxlint/plugin/*.js"],
+      "rules": {
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off",
+        "typescript/restrict-template-expressions": "off",
+        "import/no-default-export": "off"
+      }
+    }
+  ]
+}
