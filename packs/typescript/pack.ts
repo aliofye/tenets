@@ -24,7 +24,7 @@ const projectTenets: Tenet[] = [
     id: 'typescript/recommended-rules',
     says: "Code passes the linter's own recommended rules",
     why: 'What they find is wrong, or likely to be',
-    how: 'A line that must break a rule says why, in `// oxlint-disable-next-line <rule> -- <reason>`',
+    how: 'A line that must break a rule says why, in `// eslint-disable-next-line <rule> -- <reason>`',
     source: { name: 'Oxlint, Rules: correctness, suspicious and perf', url: 'https://oxc.rs/docs/guide/usage/linter/rules' },
     check: [lintRest(), lint(QUIET), lint(QUIET_IN_TESTS, { files: ['**/__tests__/**', '**/*.test.*', '**/*.spec.*'] })],
   },
@@ -71,7 +71,7 @@ const projectTenets: Tenet[] = [
     check: imports({ files: ['{server}', '{web}', '{mobile}', '{shared}', '{desktop}'], disallow: ['@aliofye/tenets', 'tenets.config'] }),
     example: {
       '{server}/one.ts': "import { fill } from '@aliofye/tenets/helpers/fill'; // ✗\n",
-      'oxfmt.config.ts': "import { FORMAT } from '@aliofye/tenets/format';\n",
+      'tenets.config.ts': "import { defineTenets } from '@aliofye/tenets';\n",
     },
   },
 ];

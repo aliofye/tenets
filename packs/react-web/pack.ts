@@ -35,7 +35,7 @@ export const Role = () => <p role="buton">Open</p>; // ✗ no such role
 
 export const reactWeb = (): Pack => ({
   name: 'react-web',
-  about: 'A React app for the browser, built with Vite',
+  about: 'A React app for the browser, served and built by Bun',
   directory: import.meta.dirname,
   needs: [react()],
   folders: appFolders('web'),

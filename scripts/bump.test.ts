@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { bump } from './bump';
 
 it('moves only what is behind, and keeps how each is pinned', () => {

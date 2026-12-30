@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { madeStrict, notStrict } from './strictSettings';
 
 const optionsOf = (text: string) => (JSON.parse(text) as { compilerOptions: Record<string, unknown> }).compilerOptions;

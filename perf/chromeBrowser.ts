@@ -6,7 +6,7 @@ import { type Line, openPage } from './chrome';
 const COUNTS = 12;
 
 const metric = async (line: Line, wanted: string): Promise<number> => {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the answer's shape in Chrome's protocol.
+  // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the answer's shape in Chrome's protocol.
   const { metrics } = (await line.send('Performance.getMetrics')) as { metrics: { name: string; value: number }[] };
   return metrics.find(({ name }) => name === wanted)?.value ?? 0;
 };
@@ -22,7 +22,7 @@ const held = async (line: Line, wanted: string, times: number): Promise<number> 
 const ask = async (line: Line, expression: string): Promise<unknown> => {
   const { result, exceptionDetails } = await line.send('Runtime.evaluate', { expression, returnByValue: true });
   if (exceptionDetails !== undefined) throw new Error(`The page failed on ${expression}`);
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- what the protocol calls a remote object.
+  // eslint-disable-next-line typescript/no-unsafe-type-assertion -- what the protocol calls a remote object.
   return (result as { value?: unknown }).value;
 };
 

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { raceAt } from './race';
 
 it('loses a change when the second reads before the first has written', () => {

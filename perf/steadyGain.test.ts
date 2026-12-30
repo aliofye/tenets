@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { steadyGain } from './steadyGain';
 
 it('counts what is gained in every stretch', () => {

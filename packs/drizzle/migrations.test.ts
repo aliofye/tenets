@@ -1,8 +1,8 @@
+import { expect, it } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, it } from 'vitest';
 import { editedMigrations } from './migrations';
 
 const root = mkdtempSync(join(tmpdir(), 'migrations-'));

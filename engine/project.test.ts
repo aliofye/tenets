@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { projectOf, withNeeds } from './project';
 import { madeUp } from './repo';
 import type { Config, Pack, Tenet } from './types';

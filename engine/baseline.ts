@@ -12,7 +12,7 @@ const FILE = 'tenets.baseline.json';
 
 export const readBaseline = (root: string): Baseline | null => {
   const file = join(root, FILE);
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `tenets baseline` writes this file.
+  // eslint-disable-next-line typescript/no-unsafe-type-assertion -- `tenets baseline` writes this file.
   return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Baseline) : null;
 };
 

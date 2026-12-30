@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { code, sentence } from './html';
 
 it('keeps code in a sentence as code, and markup as text', () => {

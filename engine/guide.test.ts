@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { explained, guidesOf, listed } from './guide';
 import { projectOf } from './project';
 import { madeUp } from './repo';

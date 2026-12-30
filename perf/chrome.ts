@@ -36,7 +36,7 @@ const connect = async (url: string): Promise<Line> => {
     for (const { reject } of waiting.values()) reject(new Error('Chrome closed before it answered'));
   });
   socket.addEventListener('message', ({ data }) => {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the shape of every message in Chrome's protocol.
+    // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the shape of every message in Chrome's protocol.
     const { id, method, params = {}, result = {}, error } = JSON.parse(String(data)) as Said;
     if (method !== undefined) listeners.get(method)?.(params);
     const asked = id === undefined ? undefined : waiting.get(id);
@@ -69,7 +69,7 @@ export const openPage = async (dir: string): Promise<Line & { stop: () => void }
     const file = join(dir, 'DevToolsActivePort');
     const port = await until('Chrome did not start', () => (existsSync(file) ? readFileSync(file, 'utf8').split('\n')[0] : undefined));
     const address = await until('Chrome opened no page', async () => {
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Chrome's own list of what it has open.
+      // eslint-disable-next-line typescript/no-unsafe-type-assertion -- Chrome's own list of what it has open.
       const open = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()) as { type: string; webSocketDebuggerUrl: string }[];
       return open.find(({ type }) => type === 'page')?.webSocketDebuggerUrl;
     });

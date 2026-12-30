@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { projectOf } from '../engine/project';
 import { madeUp } from '../engine/repo';
 import { reactWeb, server } from '../packs';

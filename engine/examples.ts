@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { checksOf } from './check';
 import { projectOf, withNeeds } from './project';
 import { madeUp } from './repo';
-import type { Files, Pack, Folders, Project, Tenet } from './types';
+import type { Files, Folders, Pack, Project, Tenet } from './types';
 
 /** Settings under which the types of an example can be read. */
 const TSCONFIG = `{ "compilerOptions": { "strict": true, "noUncheckedIndexedAccess": true, "target": "ES2023", "lib": ["ES2023", "DOM"], "module": "Preserve", "moduleResolution": "Bundler", "allowSyntheticDefaultImports": true, "jsx": "react-jsx", "types": [], "noEmit": true } }`;

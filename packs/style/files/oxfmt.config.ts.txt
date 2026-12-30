@@ -1,6 +1,0 @@
-import { FORMAT } from '@aliofye/tenets/format';
-
-export default {
-  ...FORMAT,
-  ignorePatterns: ['**/*.md', '**/*.css', 'dist', 'build'],
-};

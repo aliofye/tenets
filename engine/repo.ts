@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileIn, filledIn } from './paths';
-import type { Files, Job, Finding, FilePattern, Folders, Repo } from './types';
+import type { FilePattern, Files, Finding, Folders, Job, Repo } from './types';
 
 /** Code, whichever way it is written. */
 export const isCode = (file: string): boolean => /\.[cm]?[jt]sx?$/.test(file);

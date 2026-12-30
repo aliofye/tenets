@@ -1,8 +1,8 @@
+import { beforeAll, describe, expect, it, setDefaultTimeout } from 'bun:test';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
 
 // Plants real projects, packages and all, so it needs the network the first time.
 const PACKAGE = join(import.meta.dirname, '..');
@@ -19,29 +19,28 @@ const run = (cwd: string, ...[command = '', ...args]: string[]): Promise<{ ok: b
   });
 const tenets = (cwd: string, ...args: string[]) => run(cwd, 'bun', join(PACKAGE, 'cli.ts'), ...args);
 
+setDefaultTimeout(120_000);
 beforeAll(async () => {
   const { ok, said } = await run(PACKAGE, 'bun', 'pm', 'pack', '--filename', packed);
   if (!ok) throw new Error(said);
 });
 
 describe.concurrent('tenets new', () => {
-  it.each([['typescript'], ['react-web', 'style'], ['react-native'], ['react-web', 'hono', 'style']])(
-    'starts a project with %s %s %s that every tenet holds for',
-    async (...stack) => {
-      const name = stack.join('-and-');
-      const project = join(home, name);
-      expect((await tenets(home, 'new', name, ...stack)).said).toContain('has its tenets and checks');
-      expect(readFileSync(join(project, '.claude/skills/architect/SKILL.md'), 'utf8')).toContain('name: architect');
-      expect((await run(project, 'node_modules/.bin/tenets', 'check')).said).toMatch(/All \d+ tenets hold/);
-      // The hooks run too: one lets this commit through, and one stops the next.
-      await run(project, 'git', 'add', '-A');
-      const commit = (subject: string) =>
-        run(project, 'git', '-c', 'user.name=Tenets', '-c', 'user.email=tenets@example.com', 'commit', '--allow-empty', '-m', subject);
-      expect(await commit('chore: Start the project')).toMatchObject({ ok: true });
-      expect(await commit('Started')).toMatchObject({ ok: false });
-    },
-  );
-}, 120_000);
+  it.each(['typescript', 'react-web style', 'react-native', 'react-web hono style'])('starts a project with %s that every tenet holds for', async (packs) => {
+    const stack = packs.split(' ');
+    const name = stack.join('-and-');
+    const project = join(home, name);
+    expect((await tenets(home, 'new', name, ...stack)).said).toContain('has its tenets and checks');
+    expect(readFileSync(join(project, '.claude/skills/architect/SKILL.md'), 'utf8')).toContain('name: architect');
+    expect((await run(project, 'node_modules/.bin/tenets', 'check')).said).toMatch(/All \d+ tenets hold/);
+    // The hooks run too: one lets this commit through, and one stops the next.
+    await run(project, 'git', 'add', '-A');
+    const commit = (subject: string) =>
+      run(project, 'git', '-c', 'user.name=Tenets', '-c', 'user.email=tenets@example.com', 'commit', '--allow-empty', '-m', subject);
+    expect(await commit('chore: Start the project')).toMatchObject({ ok: true });
+    expect(await commit('Started')).toMatchObject({ ok: false });
+  });
+});
 
 const UGLY = 'export function AspectRatio() { return null }\n';
 
@@ -70,11 +69,11 @@ describe('tenets add', () => {
     expect(readFileSync(join(project, 'package.json'), 'utf8')).toContain('"check": "their own"');
     expect(readFileSync(join(project, 'AGENTS.md'), 'utf8')).toMatch(/^# Theirs\n[^]*\.tenets\/guide\/architecture\.md/);
     // A second formatter config would stop the formatter.
-    expect(existsSync(join(project, 'oxfmt.config.ts'))).toBe(false);
+    expect(existsSync(join(project, 'bunfig.toml'))).toBe(false);
     expect((await run(project, 'node_modules/.bin/tenets', 'format')).said).toBe('');
     expect(readFileSync(join(project, 'src/components/ui/aspect-ratio.tsx'), 'utf8')).toBe(UGLY);
     expect(readFileSync(join(project, 'db/snapshot.json'), 'utf8')).toBe('{"a":\n1}');
-  }, 60_000);
+  });
 
   it('finds what breaks the rules', async () => {
     const { ok, said } = await run(project, 'node_modules/.bin/tenets', 'check', '--quick');
@@ -89,7 +88,7 @@ describe('tenets add', () => {
     ])
       expect(said).toContain(`✗ ${id}`);
     expect(said).not.toContain('aspect-ratio');
-  }, 30_000);
+  });
 
   it('lets past what a baseline holds, and nothing new', async () => {
     const own = (...args: string[]) => run(project, 'node_modules/.bin/tenets', ...args);
@@ -97,7 +96,7 @@ describe('tenets add', () => {
     expect((await own('check', '--quick')).ok).toBe(true);
     writeFileSync(join(project, 'src/three.ts'), 'export let three = 3;\n');
     expect((await own('check', '--quick')).said).toContain('src/three.ts:1');
-  }, 60_000);
+  });
 
   it('says how to make a part the project takes on later', async () => {
     expect((await tenets(project, 'add', 'server')).said).toContain('bunx tenets setup server');
@@ -105,5 +104,5 @@ describe('tenets add', () => {
     expect(said).toContain('# Setting up: server');
     expect(said).not.toContain('# Setting up: architecture');
     expect(readFileSync(join(project, 'tenets.config.ts'), 'utf8')).toContain('packs: [server(), style(), drizzle(), shadcn()]');
-  }, 60_000);
+  });
 });

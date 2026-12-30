@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { isOver, lineOf, pageMeasures } from './budgets';
 
 const chrome = { leftovers: { what: 'elements left by a visit', most: 5 }, memoryLeftMost: 0.5 };

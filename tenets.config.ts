@@ -4,7 +4,7 @@ import { defineTenets } from './index';
 import { style, typescript } from './packs';
 import { PACKS } from './packs/all';
 
-const TOOLS = ['oxlint', 'oxfmt', 'knip', 'vitest', 'tsc'];
+const TOOLS = ['bun', 'knip'];
 
 /** Each tenet names who says so, or says that it is an opinion. One in an opinionated pack may do both. */
 const sourced: Check = {
@@ -59,7 +59,7 @@ export default defineTenets({
     },
     ...TOOLS.map((tool) => ({
       id: `tenets/${tool}-can-be-replaced`,
-      says: `Only tools/${tool}/ and the list of tools know ${tool}`,
+      says: `Only tools/${tool}/ and the list of tools know the tools of ${tool}`,
       why: 'A better tool may take its place',
       how: `Keep what is about it in tools/${tool}/, and ask for its job elsewhere`,
       check: imports({ disallow: [`tools/${tool}`], ignores: [`tools/${tool}`, 'tools/index.ts'] }),

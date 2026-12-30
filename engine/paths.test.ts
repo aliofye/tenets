@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { fileIn, filledIn, filledText, globsOf, targetIn } from './paths';
 
 const FOLDERS = { server: 'src', http: '{server}/http', routes: '{http}/routes', web: ['apps/one', 'apps/two'], mobile: false, top: '.' } as const;

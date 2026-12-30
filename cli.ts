@@ -42,8 +42,8 @@ ${packs.map(({ name, about }) => `  ${name.padEnd(14)} ${about}`).join('\n')}`);
 };
 
 const format = async () => {
-  const { tools } = await project();
-  const results = await Promise.all(tools.flatMap(({ fix }) => (fix ? [runTool(fix, root)] : [])));
+  const own = await project();
+  const results = await Promise.all(own.tools.flatMap(({ fix }) => (fix ? [runTool(fix(own), root)] : [])));
   for (const { said } of results.filter(({ ok }) => !ok)) console.error(said);
   if (results.some(({ ok }) => !ok)) process.exitCode = 1;
 };

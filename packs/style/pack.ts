@@ -1,8 +1,8 @@
 import { type Case, colocatedTests, filenameCase, lint } from '../../checks';
-import type { Pack, FilePattern, Tenet } from '../../engine/types';
+import type { FilePattern, Pack, Tenet } from '../../engine/types';
 import { COLOCATION } from '../sources';
 import { typescript } from '../typescript/pack';
-import { sizeTenets, type Sizes } from './sizeTenets';
+import { type Sizes, sizeTenets } from './sizeTenets';
 import { writingTenets } from './writingTenets';
 
 export type StyleOptions = Sizes & {

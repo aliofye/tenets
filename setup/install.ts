@@ -27,7 +27,7 @@ const SCRIPTS = {
   prepare: 'tenets link; git config core.hooksPath .githooks 2>/dev/null || true',
 };
 
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- package.json's own shape, of which every part is optional.
+// eslint-disable-next-line typescript/no-unsafe-type-assertion -- package.json's own shape, of which every part is optional.
 const readPackage = (folder: string) => JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as Package;
 
 const writePackage = (folder: string, found: Package) => writeFileSync(join(folder, 'package.json'), `${JSON.stringify(found, null, 2)}\n`);
@@ -39,7 +39,7 @@ export const startPackage = (root: string) => {
   if (['package.json', 'tsconfig.json'].every((file) => existsSync(join(root, file)))) return;
   const isNew = !existsSync(join(root, 'package.json'));
   run(['bun', 'init', '--yes', '--minimal'], root);
-  // Its smallest package.json has no name, and leaves modules to be guessed at, which Vite warns of.
+  // Its smallest package.json has no name, and leaves modules to be guessed at.
   if (isNew) writePackage(root, { name: basename(root), private: true, type: 'module', ...readPackage(root) });
 };
 

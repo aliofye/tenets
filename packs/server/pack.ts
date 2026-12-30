@@ -8,10 +8,13 @@ const tenets: Tenet[] = [
     id: 'server/no-client-imports',
     says: 'The server imports none of the apps that call it',
     why: 'It outlives any one of them',
-    how: 'Put what both sides need in {shared}/, or in {contracts}/',
+    how: 'Put what both sides need in {shared}/, or in {contracts}/. Only its entry may import {web}/index.html, to serve the page',
     source: FEATURES,
-    check: imports({ files: ['{server}'], disallow: ['{web}', '{mobile}'] }),
-    example: { '{server}/orders/list.ts': "import { price } from '../../web/lib/price'; // ✗\nimport { limits } from '../../shared/limits';\n" },
+    check: imports({ files: ['{server}'], disallow: ['{web}', '{mobile}'], allow: ['{web}/index.html'] }),
+    example: {
+      '{server}/orders/list.ts': "import { price } from '../../web/lib/price'; // ✗\nimport { limits } from '../../shared/limits';\n",
+      '{server}/main.ts': "import page from '../web/index.html';\n",
+    },
   },
   {
     id: 'server/layered-architecture',

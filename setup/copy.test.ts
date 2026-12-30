@@ -1,7 +1,7 @@
+import { expect, it } from 'bun:test';
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, it } from 'vitest';
 import { copyHelper, helperList } from './copy';
 
 const project = () => mkdtempSync(join(tmpdir(), 'tenets-copy-'));

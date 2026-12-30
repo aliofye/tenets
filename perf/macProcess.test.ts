@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { footprintMb, layersIn } from './macProcess';
 
 it('reads what macOS says a process holds, in any unit', () => {

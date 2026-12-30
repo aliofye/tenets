@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { sessionBreaks } from './sessionLoops';
 
 it("finds a break in a for await loop's block or its one statement", () => {

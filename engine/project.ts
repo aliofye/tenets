@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { filledIn, filledText } from './paths';
 import { diskOf, repoOf } from './repo';
-import type { Config, Job, Pack, FilePattern, Folders, Project, Repo, Tenet, Tool } from './types';
+import type { Config, FilePattern, Folders, Job, Pack, Project, Repo, Tenet, Tool } from './types';
 
 /** The packs asked for and those they need, each once and after what it builds on. One the project lists itself, with its options, goes before the same one another pack brings. */
 export const withNeeds = (asked: Pack[]): Pack[] => {
@@ -74,7 +74,7 @@ export const isUsed = (read: Repo['read'], { detects = {}, ignores }: Pack): boo
 export const loadProject = async (root: string, always: Pack[]): Promise<Project> => {
   const file = join(root, 'tenets.config.ts');
   if (!existsSync(file)) throw new Error('There is no tenets.config.ts here: run this at the top of a project, or `tenets add` to make one.');
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the file's own type check holds it to Config.
+  // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the file's own type check holds it to Config.
   const { default: config } = (await import(file)) as { default: Config };
   return projectOf(diskOf(root), config, always);
 };

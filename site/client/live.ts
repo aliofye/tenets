@@ -4,7 +4,7 @@ import { madeUp } from '../../engine/repo';
 import type { Finding, Tenet } from '../../engine/types';
 import { architecture, git, hono, reactWeb } from '../../packs';
 import { find, findAll } from './dom';
-import { type Try, TRIES } from './tries';
+import { TRIES, type Try } from './tries';
 
 const packs = [architecture(), git(), reactWeb(), hono()];
 const { tenets, fill } = projectOf(madeUp({}), { packs });

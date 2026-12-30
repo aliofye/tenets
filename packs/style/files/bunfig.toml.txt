@@ -1,0 +1,8 @@
+[fmt]
+printWidth = 160
+singleQuote = true
+ignorePatterns = ["**/*.md", "**/*.css"]
+
+[fmt.sortImports]
+newlinesBetween = false
+ignoreCase = false

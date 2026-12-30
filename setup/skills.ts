@@ -25,7 +25,7 @@ const skillsOf = (root: string, { directory }: Pack): string[] => {
   const skills = directory === undefined ? '' : join(directory, 'skills');
   if (!existsSync(skills)) return [];
   const home = packageOf(realpathSync(skills));
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the one part of package.json that is read.
+  // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the one part of package.json that is read.
   const { name } = JSON.parse(readFileSync(join(home, 'package.json'), 'utf8')) as { name: string };
   const from = home === realpathSync(root) ? '' : join('node_modules', name);
   return readdirSync(skills).map((skill) => join(from, relative(home, realpathSync(skills)), skill));

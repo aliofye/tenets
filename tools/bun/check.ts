@@ -1,10 +1,15 @@
-import { readFileSync, existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { runTool } from '../../engine/runTool';
 import type { Finding, Repo, Tool } from '../../engine/types';
-import { referencesIn } from '../../setup/linkSettings';
 import { changeSettings } from '../../setup/settingsFile';
+import { runBun } from './runBun';
 import { madeStrict, notStrict } from './strictSettings';
+
+/** The files a TypeScript config only points to, or none when it holds the settings itself. */
+const referencesIn = (tsconfig: string): string[] =>
+  [...(/"references"\s*:\s*\[([^\]]*)\]/.exec(tsconfig)?.[1] ?? '').matchAll(/"path"\s*:\s*"([^"]+)"/g)].map(([, path = '']) =>
+    path.endsWith('.json') ? path : `${path}/tsconfig.json`,
+  );
 
 type Read = Repo['read'];
 
@@ -26,16 +31,21 @@ const errorIn = (text: string): Finding => {
   return file === undefined ? { says: text } : { file, line: Number(line), says };
 };
 
-export const tsc: Tool = {
-  name: 'tsc',
+/** Bun says how many there are first, and then each. */
+const errorsIn = (said: string): Finding[] => {
+  const found = said.split(/\n(?=\S)/).map(errorIn);
+  const placed = found.filter(({ file }) => file !== undefined);
+  return placed.length > 0 ? placed : found;
+};
+
+export const check: Tool = {
+  name: 'bun check',
   job: 'types',
-  runs: ['typescript'],
-  packages: ['@types/node'],
   settings: ['tsconfig.json'],
   finds: async ({ repo }) => {
     const parts = referencesIn(repo.read('tsconfig.json') ?? '');
-    const { ok, said } = await runTool(['tsc', ...(parts.length > 0 ? ['-b'] : []), '--noEmit', '--pretty', 'false'], repo.root);
-    return ok ? [] : said.split(/\n(?=\S)/).map(errorIn);
+    const { ok, said } = await runBun(['check', '--no-script', '--no-pretty', '--all', ...(parts.length > 0 ? ['-b'] : [])], repo.root);
+    return ok ? [] : errorsIn(said);
   },
   configure: ({ repo: { root } }) => {
     const read = (file: string) => (existsSync(join(root, file)) ? readFileSync(join(root, file), 'utf8') : null);

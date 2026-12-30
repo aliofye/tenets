@@ -1,7 +1,7 @@
+import { expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, it } from 'vitest';
 import { architecture } from '../packs';
 import { linkSkills } from './skills';
 

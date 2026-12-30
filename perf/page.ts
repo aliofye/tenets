@@ -31,7 +31,7 @@ type Panel = { left: number; top: number; scrolled: number };
 /** The middle of what a selector finds, and how far it is scrolled. */
 const panelAt = async (browser: Browser, selector: string): Promise<Panel> => {
   const script = `(() => { const panel = document.querySelector(${JSON.stringify(selector)}); const { left, top, width, height } = panel.getBoundingClientRect(); return { left: left + width / 2, top: top + height / 2, scrolled: panel.scrollTop }; })()`;
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- what the script above gives.
+  // eslint-disable-next-line typescript/no-unsafe-type-assertion -- what the script above gives.
   return (await browser.ask(script)) as Panel;
 };
 
@@ -128,7 +128,7 @@ const LOADED = `[...new Set(performance.getEntriesByType('resource').map(({ name
 
 /** Their size unpacked, in KB: weighed here, as a browser says nothing of the ones it had already. */
 const loadedKb = async (browser: Browser): Promise<number> => {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- what the script above gives.
+  // eslint-disable-next-line typescript/no-unsafe-type-assertion -- what the script above gives.
   const files = (await browser.ask(LOADED)) as string[];
   const sizes = await Promise.all(files.map(async (file) => (await (await fetch(file)).arrayBuffer()).byteLength));
   return sizes.reduce((total, size) => total + size, 0) / 1024;

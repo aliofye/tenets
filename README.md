@@ -14,7 +14,7 @@ your own.
 
 ## Start
 
-You need [Bun](https://bun.sh) and git. The project itself can use npm, pnpm or yarn.
+You need [Bun](https://bun.sh) 1.5 or newer, and git. The project itself can use npm, pnpm or yarn.
 
 ```sh
 bunx github:aliofye/tenets new my-app react-web hono
@@ -47,7 +47,7 @@ go down, so new code holds to every tenet from the first day, and old code gets 
 | `performance` | What a web app costs: how fast it starts, what its pages leak, and what it does at rest |
 | `react` | React's own rules for components and hooks, wherever they are drawn |
 | `react-native` | A React Native app for iOS and Android, built with Expo |
-| `react-web` | A React app for the browser, built with Vite |
+| `react-web` | A React app for the browser, served and built by Bun |
 | `server` | A server in layers: services, with a store and integrations beneath them |
 | `shadcn` | Components from shadcn/ui, which are yours to change |
 | `style` | An opinion on how code reads: small, plain and written one way |
@@ -112,7 +112,7 @@ wrong and no other is, and `bunx tenets test` tries the check on it.
 | `lines` | Lines that match a pattern |
 | `maxTextLength` | Long texts inside the code |
 | `filenameCase`, `colocatedTests` | How files are named, and where tests are |
-| `lint` | Any rule Oxlint has |
+| `lint` | Any rule `bun lint` has |
 | `command` | Any command that fails when something is wrong |
 
 To let only one folder import something, disallow it everywhere and ignore that folder: `imports({ disallow: ['stripe'], ignores: ['{integrations}/payments'] })`.
@@ -126,7 +126,7 @@ skills for agents. Anyone can make one with `definePack`, in a package of their 
 
 - **Your app never imports Tenets.** Take it away, and the app still builds and runs. Only `tenets.config.ts` and the tools' settings do, and a check holds that line.
 - **It writes only what has to be in your repo:** small settings files, git hooks, a section of `AGENTS.md`, and links to its skills. They point back here, so an update never touches your files.
-- **It makes no app code.** Vite, Expo and the others do that, and a helper you copy is yours.
+- **It makes no app code.** Bun, Expo and the others do that, and a helper you copy is yours.
 
 ## What agents get
 

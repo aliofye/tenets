@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { shadcn } from './pack';
 
 const written = (settings: string | null) => shadcn().ignores?.(() => settings);

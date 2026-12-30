@@ -18,7 +18,7 @@ type Plain<T> = T extends (...args: never[]) => unknown
       : T;
 
 /** True only when A and B are the same type: TypeScript's own identity check. */
-// oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- the identity check is a generic function on each side
+// eslint-disable-next-line typescript/no-unnecessary-type-parameters -- the identity check is a generic function on each side
 type Same<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
 
 /** Why a schema and its type differ, at the top level: the keys each has that the other lacks. */

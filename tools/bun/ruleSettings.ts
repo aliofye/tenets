@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { globsOf } from '../../engine/paths';
 import type { Check, LintRules, Project, Tenet } from '../../engine/types';
 
-/** What Oxlint always looks at, besides the plugins the tenets name rules of. */
+/** What the linter always looks at, besides the plugins the tenets name rules of. */
 const PLUGINS = ['typescript', 'unicorn', 'oxc', 'import', 'vitest', 'promise', 'node'];
 const TESTS = ['**/__tests__/**', '**/*.test.*', '**/*.spec.*'];
 
@@ -21,7 +21,7 @@ const isWide = ({ files }: LintRules): boolean => files === undefined;
 export const ruleSettings = ({ tenets, off, repo }: Project): string => {
   const all = lintOf(tenets);
   const wide = joined(all.filter(isWide));
-  // Oxlint brings some rules by itself, so those of a tenet that is off are turned off by name.
+  // The linter brings some rules by itself, so those of a tenet that is off are turned off by name.
   const dropped = allOff(joined(lintOf(off.map(({ tenet }) => tenet)).filter(({ rules }) => !Object.keys(rules).some((rule) => rule in wide))));
   const some = all.filter((one) => !isWide(one));
   const globs = (patterns: string[]) =>

@@ -37,7 +37,7 @@ export const knip: Tool = {
   finds: async ({ repo }) => {
     const { ok, said } = await runTool(['knip', '--no-progress', '--reporter', 'json'], repo.root);
     const report = said.split('\n').find((line) => line.startsWith('{"issues"'));
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the part of Knip's report that is read.
+    // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the part of Knip's report that is read.
     const issues = report === undefined ? [] : (JSON.parse(report) as { issues: Issue[] }).issues;
     const findings = issues.flatMap(findingsOf);
     // It also fails over its own settings, and says so in words.

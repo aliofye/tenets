@@ -77,11 +77,12 @@ export const handsOver = () => {
   });
 };
 
-export const catchesInThen = () =>
+export const catchesInThen = () => {
   save().then( // ✗ the first function's own failure goes unseen
-    (count) => count + 1,
-    () => 0,
+    (count) => each(() => count),
+    () => each(() => 0),
   );
+};
 
 export const losesTheAnswer = () =>
   save()

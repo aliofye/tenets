@@ -10,6 +10,7 @@ import { tellAgents } from './agents';
 import { addToConfig } from './configFile';
 import { addScripts, install, run, startPackage } from './install';
 import { linkSkills } from './skills';
+import { withTables } from './tomlFile';
 
 /** Makes the folder a git repo of its own, as the hooks and the checks need. */
 const inGit = (root: string) => {
@@ -25,7 +26,11 @@ const copyMissing = (from: string, root: string, alike: string[][]): string[] =>
   return files.flatMap((file) => {
     const name = file.replace(/\.txt$/, '');
     const target = join(root, name);
-    const there = [name, ...(alike.find((names) => names.includes(name)) ?? [])].find((one) => existsSync(join(root, one)));
+    const there = [...(alike.find((names) => names.includes(name)) ?? []).filter((one) => one !== name), name].find((one) => existsSync(join(root, one)));
+    if (there === name && name.endsWith('.toml')) {
+      writeFileSync(target, withTables(readFileSync(target, 'utf8'), readFileSync(join(from, file), 'utf8')));
+      return [];
+    }
     if (there) return [there];
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, readFileSync(join(from, file)), { mode: name.startsWith('.githooks/') ? 0o755 : 0o644 });

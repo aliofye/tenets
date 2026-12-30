@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { stonesOf } from './arch';
 
 const arch = { stones: 5, outer: 100, inner: 60, center: { x: 100, y: 100 }, keystone: 10, gap: 2 };

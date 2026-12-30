@@ -184,7 +184,7 @@ export default list; // ✗
     id: 'style/consistent-syntax',
     says: 'Where there are two ways to write a thing, one is used',
     why: 'Two ways to write a thing make you look for the difference',
-    how: 'Most of these are put right by `bunx oxlint --fix`',
+    how: 'Most of these are put right by `bun lint --fix -c node_modules/.tenets/lint.json`',
     check: lint({
       ...allOn('prefer-template', 'object-shorthand', 'prefer-destructuring', 'no-useless-computed-key', 'unicorn/numeric-separators-style'),
       ...allOn('typescript/prefer-function-type', 'typescript/no-inferrable-types', 'typescript/prefer-readonly', 'typescript/parameter-properties'),

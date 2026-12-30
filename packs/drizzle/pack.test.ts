@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { drizzle } from './pack';
 
 const written = (config: string) => drizzle().ignores?.((file) => (file === 'drizzle.config.ts' ? config : null));

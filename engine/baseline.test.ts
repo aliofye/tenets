@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { beyond, nextBaseline } from './baseline';
 
 const breaks = (...files: string[]) => files.map((file, index) => ({ file, line: index + 1, says: 'bad' }));

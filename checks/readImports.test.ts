@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { aliasesIn, importsOf } from './readImports';
 
 const targets = (source: string, aliases = aliasesIn(null)) => importsOf('web/components/One.ts', source, aliases).map(({ target }) => target);

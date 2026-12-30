@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { fall, type Stone } from './falling';
 
 const stone = (across: number, down: number): Stone => ({ x: across, y: down, fast: { x: 0, y: 0 }, turn: 0, spin: 0 });

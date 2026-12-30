@@ -1,6 +1,6 @@
+import { describe, expect, it } from 'bun:test';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
 import { exampleProblems } from '../engine/examples';
 import { ALWAYS, PACKS } from './all';
 

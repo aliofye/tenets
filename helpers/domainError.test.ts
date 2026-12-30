@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { DomainError } from './domainError';
 
 it('carries its code and its message', () => {

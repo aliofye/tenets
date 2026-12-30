@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { withPacks } from './configFile';
 
 const config = (names: string, list: string) =>

@@ -1,0 +1,21 @@
+[fmt]
+printWidth = 160
+singleQuote = true
+ignorePatterns = ["**/*.md"]
+
+[fmt.sortImports]
+newlinesBetween = false
+ignoreCase = false
+
+# The linter's plugin API comes untyped, so a lint rule's `context` and nodes are `any`, and it loads each by its default export.
+[[lint.overrides]]
+files = ["tools/bun/plugin/*.js"]
+
+[lint.overrides.rules]
+"@typescript-eslint/no-unsafe-argument" = "off"
+"@typescript-eslint/no-unsafe-assignment" = "off"
+"@typescript-eslint/no-unsafe-call" = "off"
+"@typescript-eslint/no-unsafe-member-access" = "off"
+"@typescript-eslint/no-unsafe-return" = "off"
+"@typescript-eslint/restrict-template-expressions" = "off"
+"import/no-default-export" = "off"

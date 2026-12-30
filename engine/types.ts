@@ -96,7 +96,7 @@ export type Tool = {
   job: Job;
   finds: (project: Project) => Promise<Finding[]>;
   /** The command that puts right what it finds, for `tenets format`. */
-  fix?: string[];
+  fix?: (project: Project) => string[];
   /** The packages of Tenets' own that it runs, which `bun run fresh` keeps current together. */
   runs?: string[];
   /** Packages the project needs for it. */

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { secondsOf } from './server';
 
 it('reads the time a process has used, as macOS and Linux write it', () => {

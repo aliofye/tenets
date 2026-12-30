@@ -24,7 +24,7 @@ const talkTo = (child: ChildProcessWithoutNullStreams) => {
     child.stdin.write(`${JSON.stringify(command)}\n`);
     const { value: line, done } = await answers.next();
     if (done) throw new Error('The window closed before it answered');
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- what window.swift says.
+    // eslint-disable-next-line typescript/no-unsafe-type-assertion -- what window.swift says.
     const { value, error } = JSON.parse(line) as Answer;
     if (error !== undefined) throw new Error(`The page failed on ${JSON.stringify(command)}: ${error}`);
     return value;
