@@ -1,32 +1,38 @@
 :root {
   color-scheme: light;
-  --ink: #15123b;
-  --blue: #2f45ff;
-  --coral: #ff5a4e;
-  --orange: #ff9a2e;
-  --yellow: #ffd23c;
-  --mint: #2fd08d;
-  --pink: #ff86c2;
-  --white: #ffffff;
+  --page: #efe6d3;
+  --leaf: #fbf6ea;
+  --stone: #e1d4ba;
+  --edge: #b3a07d;
+  --quiet: #5b4c38;
+  --ink: #261b11;
+  --red: #a3211d;
+  --lapis: #1e3a70;
+  --gold: #d6a63c;
   --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  --carved: 'Grenze Gotisch', 'Old English Text MT', 'UnifrakturCook', Georgia, serif;
+  --book: Grenze, 'Iowan Old Style', Georgia, serif;
 }
-.coral {
-  --paint: var(--coral);
+.sand {
+  --paint: #dccba8;
 }
-.orange {
-  --paint: var(--orange);
+.lime {
+  --paint: #e8dcc0;
 }
-.yellow {
-  --paint: var(--yellow);
+.clay {
+  --paint: #cfbb94;
 }
-.mint {
-  --paint: var(--mint);
+.dust {
+  --paint: #d8c8a6;
 }
-.pink {
-  --paint: var(--pink);
+.gold {
+  --paint: var(--gold);
 }
-.white {
-  --paint: var(--white);
+.red {
+  --paint: var(--red);
+}
+.lapis {
+  --paint: var(--lapis);
 }
 * {
   box-sizing: border-box;
@@ -35,16 +41,13 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 76px;
-  background: var(--ink);
+  background: var(--page);
 }
 body {
   margin: 0;
-  background: var(--white);
+  background: var(--page);
   color: var(--ink);
-  font:
-    18px/1.5 Rubik,
-    system-ui,
-    sans-serif;
+  font: 20px/1.5 var(--book);
   overflow-x: clip;
 }
 h1,
@@ -55,16 +58,11 @@ p {
   margin: 0;
 }
 h2 {
-  font-weight: 900;
-  font-size: clamp(38px, 5.6vw, 76px);
-  line-height: 0.98;
-  letter-spacing: -0.03em;
+  font: 700 clamp(44px, 6.4vw, 88px) / 0.95 var(--carved);
   text-wrap: balance;
 }
 h3 {
-  font-weight: 700;
-  font-size: 22px;
-  line-height: 1.2;
+  font: 600 26px/1.2 var(--book);
 }
 p {
   max-width: 60ch;
@@ -74,7 +72,7 @@ a {
   text-underline-offset: 3px;
 }
 :focus-visible {
-  outline: 4px solid var(--ink);
+  outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
 [hidden] {
@@ -94,8 +92,9 @@ pre {
   margin: 0;
   overflow-x: auto;
   padding: 20px;
-  background: var(--ink);
-  color: var(--white);
+  border: 1px solid var(--edge);
+  background: var(--leaf);
+  color: var(--ink);
   line-height: 1.6;
 }
 pre code {
@@ -105,8 +104,8 @@ pre code {
 mark {
   display: inline-block;
   min-width: 100%;
-  background: var(--coral);
-  color: var(--ink);
+  background: var(--red);
+  color: var(--leaf);
 }
 figure {
   margin: 0;
@@ -120,44 +119,27 @@ figure {
   line-height: 1.5;
 }
 
-/* A painted block: a face, and a side that goes up and to the right, as the stones of the arch do. */
+/* A verdict, stamped. */
 .block {
   display: inline-block;
-  padding: 0.02em 0.34em;
+  padding: 0.04em 0.34em 0.1em;
   background: var(--paint);
-  color: var(--ink);
+  color: var(--leaf);
+  font-family: var(--carved);
   font-weight: 700;
-  box-shadow:
-    1px -1px 0 var(--side),
-    2px -2px 0 var(--side),
-    3px -3px 0 var(--side),
-    4px -4px 0 var(--side);
-  --side: color-mix(in srgb, var(--paint), var(--ink) 42%);
 }
 .go {
   min-height: 48px;
-  padding: 0 20px;
+  padding: 0 22px;
   border: 0;
-  background: var(--yellow);
-  color: var(--ink);
-  font:
-    700 17px Rubik,
-    system-ui,
-    sans-serif;
+  background: var(--red);
+  color: var(--leaf);
+  font: 600 20px var(--book);
   cursor: pointer;
-  box-shadow:
-    1px -1px 0 var(--ink),
-    2px -2px 0 var(--ink),
-    3px -3px 0 var(--ink),
-    4px -4px 0 var(--ink),
-    5px -5px 0 var(--ink);
-  transition:
-    transform 0.1s,
-    box-shadow 0.1s;
+  transition: background 0.15s;
 }
 .go:active {
-  transform: translate(4px, -4px);
-  box-shadow: 1px -1px 0 var(--ink);
+  background: var(--ink);
 }
 
 nav {
@@ -167,11 +149,10 @@ nav {
   display: flex;
   align-items: center;
   gap: clamp(14px, 3vw, 36px);
-  height: 60px;
+  height: 64px;
   padding: 0 max(16px, 4vw);
-  background: var(--blue);
-  color: var(--white);
-  font-weight: 500;
+  border-bottom: 1px solid var(--edge);
+  background: var(--page);
 }
 nav a {
   padding-block: 12px;
@@ -185,8 +166,8 @@ nav .home {
 }
 .home svg {
   display: block;
-  width: 133px;
-  height: 28px;
+  width: auto;
+  height: 44px;
 }
 
 .command {
@@ -194,9 +175,9 @@ nav .home {
   max-width: 100%;
   min-height: 52px;
   padding: 0;
-  border: 0;
-  background: var(--ink);
-  color: var(--white);
+  border: 1px solid var(--edge);
+  background: var(--leaf);
+  color: var(--ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -211,11 +192,11 @@ nav .home {
   display: grid;
   place-items: center;
   flex: none;
-  width: 84px;
-  background: var(--yellow);
-  color: var(--ink);
-  font-weight: 700;
-  font-size: 16px;
+  width: 76px;
+  background: var(--ink);
+  color: var(--page);
+  font-weight: 600;
+  font-size: 18px;
 }
 
 .hero {
@@ -223,10 +204,8 @@ nav .home {
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: clamp(16px, 3vw, 56px);
   align-items: end;
-  min-height: min(calc(100svh - 60px), 900px);
+  min-height: min(calc(100svh - 64px), 900px);
   padding: 24px 0 0 max(16px, calc((100vw - 1440px) / 2), 4vw);
-  background: var(--blue);
-  color: var(--white);
   overflow: clip;
 }
 .pitch {
@@ -237,37 +216,14 @@ nav .home {
   padding-block: 24px 48px;
 }
 .hero h1 {
-  display: flex;
-  gap: 0.1em;
-  font-size: clamp(44px, 6.1vw, 96px);
-  line-height: 1;
+  font: 700 clamp(110px, 15vw, 232px) / 0.8 var(--carved);
+  letter-spacing: -0.01em;
 }
-.hero h1 .block {
-  width: 1.06em;
-  padding: 0.12em 0;
-  text-align: center;
-  font-weight: 900;
-  box-shadow:
-    1px -1px 0 var(--side),
-    2px -2px 0 var(--side),
-    3px -3px 0 var(--side),
-    4px -4px 0 var(--side),
-    5px -5px 0 var(--side),
-    6px -6px 0 var(--side),
-    7px -7px 0 var(--side),
-    8px -8px 0 var(--side),
-    9px -9px 0 var(--side),
-    10px -10px 0 var(--side);
-}
-.hero h1 .block:nth-child(2),
-.hero h1 .block:nth-child(5) {
-  rotate: -4deg;
-}
-.hero h1 .block:nth-child(3) {
-  rotate: 3deg;
+.hero h1::first-letter {
+  color: var(--red);
 }
 .small {
-  font-size: 16px;
+  font-size: 18px;
 }
 .arch {
   position: relative;
@@ -280,14 +236,15 @@ nav .home {
 }
 .face {
   fill: var(--paint);
+  stroke: color-mix(in srgb, var(--paint), #6b4f2a 35%);
+  stroke-width: 1.5;
 }
 .side {
-  fill: color-mix(in srgb, var(--paint), var(--ink) 48%);
+  fill: color-mix(in srgb, var(--paint), #6b4f2a 55%);
 }
 .arch text {
   fill: var(--ink);
-  font-weight: 700;
-  font-size: 27px;
+  font: 600 31px var(--book);
   text-anchor: middle;
   dominant-baseline: central;
   pointer-events: none;
@@ -298,11 +255,11 @@ nav .home {
 }
 .stone:hover .face,
 .stone:focus-visible .face {
-  fill: color-mix(in srgb, var(--paint), white 45%);
+  fill: var(--gold);
 }
 .stone:focus-visible .face {
   stroke: var(--ink);
-  stroke-width: 6;
+  stroke-width: 5;
 }
 .said {
   position: absolute;
@@ -310,7 +267,7 @@ nav .home {
   right: 34%;
   bottom: 12%;
   text-align: center;
-  font-size: clamp(17px, 1.7vw, 24px);
+  font-size: clamp(18px, 1.9vw, 27px);
   line-height: 1.3;
 }
 .arch .go {
@@ -331,20 +288,18 @@ nav .home {
 }
 .tabs button {
   min-height: 44px;
-  padding: 0 16px;
-  border: 3px solid var(--ink);
+  padding: 0 18px;
+  border: 1px solid var(--edge);
   background: transparent;
   color: var(--ink);
-  font:
-    700 17px Rubik,
-    system-ui,
-    sans-serif;
+  font: 600 19px var(--book);
   cursor: pointer;
 }
 .tabs [aria-selected='true'],
 .tabs [aria-pressed='true'] {
+  border-color: var(--ink);
   background: var(--ink);
-  color: var(--white);
+  color: var(--page);
 }
 
 .live {
@@ -358,13 +313,13 @@ nav .home {
 .editor {
   display: grid;
   grid-template-rows: auto 1fr auto;
-  background: var(--ink);
-  color: var(--white);
+  border: 1px solid var(--edge);
+  background: var(--leaf);
 }
 .editor label {
   padding: 14px 20px;
   font: 500 15px var(--mono);
-  color: #b9b6e6;
+  color: var(--quiet);
 }
 .editor textarea {
   width: 100%;
@@ -380,34 +335,32 @@ nav .home {
   overflow-x: auto;
 }
 .editor textarea:focus-visible {
-  outline: 4px solid var(--yellow);
-  outline-offset: -4px;
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
 }
 .editor .go {
   justify-self: start;
   margin: 0 20px 20px;
-  box-shadow: none;
 }
 .verdict {
   display: grid;
   gap: 14px;
   align-content: start;
   padding: clamp(20px, 2.6vw, 36px);
-  background: var(--mint);
+  background: var(--lapis);
+  color: var(--leaf);
   transition: background 0.15s;
 }
 .verdict[data-broken='true'] {
-  background: var(--coral);
+  background: var(--red);
+  color: var(--leaf);
 }
 .verdict .stamp {
-  font-weight: 900;
-  font-size: clamp(44px, 5vw, 72px);
-  line-height: 0.95;
-  letter-spacing: -0.03em;
+  font: 700 clamp(60px, 7vw, 104px) / 0.85 var(--carved);
 }
 .verdict .says {
-  font-weight: 700;
-  font-size: 21px;
+  font-weight: 600;
+  font-size: 24px;
   line-height: 1.3;
 }
 .verdict p:empty,
@@ -418,9 +371,9 @@ nav .home {
   margin: 0;
   padding: 12px 14px;
   list-style: none;
-  background: var(--ink);
-  color: var(--white);
-  font: 500 15px/1.5 var(--mono);
+  background: var(--leaf);
+  color: var(--ink);
+  font: 500 14px/1.5 var(--mono);
   overflow-wrap: anywhere;
 }
 
@@ -435,10 +388,10 @@ nav .home {
   gap: 20px;
 }
 .scene h2 {
-  font-size: clamp(36px, 4.4vw, 60px);
+  font-size: clamp(42px, 5vw, 70px);
 }
 .scene header p {
-  font-size: 20px;
+  font-size: 22px;
 }
 .stage {
   display: grid;
@@ -451,8 +404,7 @@ nav .home {
 }
 .stage svg text {
   fill: var(--ink);
-  font-weight: 700;
-  font-size: 19px;
+  font: 600 22px var(--book);
   text-anchor: middle;
   dominant-baseline: central;
 }
@@ -464,23 +416,22 @@ nav .home {
 }
 .outcome {
   min-height: 2.6em;
-  font-weight: 500;
-  font-size: 20px;
+  font-size: 22px;
 }
 .outcome .block {
-  font-weight: 900;
-  font-size: clamp(26px, 3vw, 38px);
+  font-size: clamp(32px, 3.6vw, 48px);
   margin: 6px 8px 6px 0;
 }
 .edge {
-  fill: color-mix(in srgb, var(--front), var(--ink) 48%);
+  fill: color-mix(in srgb, var(--front), #6b4f2a 50%);
 }
 .front {
   fill: var(--front);
+  stroke: var(--edge);
 }
 
 .race {
-  background: var(--pink);
+  background: var(--stone);
 }
 .lane {
   display: grid;
@@ -489,7 +440,7 @@ nav .home {
 .track {
   position: relative;
   height: 64px;
-  background: color-mix(in srgb, var(--pink), var(--ink) 14%);
+  background: #c9b68f;
 }
 .step {
   position: absolute;
@@ -499,8 +450,8 @@ nav .home {
   place-content: center;
   grid-auto-flow: column;
   gap: 6px;
-  font-weight: 700;
-  font-size: clamp(13px, 1.3vw, 17px);
+  font-weight: 600;
+  font-size: clamp(14px, 1.4vw, 19px);
   left: calc(var(--starts, 0%) + var(--from));
   width: var(--long);
   overflow: hidden;
@@ -512,17 +463,18 @@ nav .home {
 .read {
   --from: 0%;
   --long: 12%;
-  background: var(--yellow);
+  background: var(--gold);
 }
 .wait {
   --from: 12%;
   --long: 16%;
-  background: var(--white);
+  background: var(--leaf);
 }
 .write {
   --from: 28%;
   --long: 12%;
-  background: var(--mint);
+  background: var(--lapis);
+  color: var(--leaf);
 }
 .slide {
   display: grid;
@@ -533,27 +485,24 @@ input[type='range'] {
   width: 100%;
   height: 44px;
   margin: 0;
-  accent-color: var(--ink);
+  accent-color: var(--lapis);
   cursor: ew-resize;
 }
 
-.gateway {
-  background: var(--mint);
-}
 .wire {
   fill: none;
-  stroke: var(--ink);
-  stroke-width: 4;
+  stroke: var(--edge);
+  stroke-width: 3;
   transition: d 0.35s;
 }
 .file {
-  --front: var(--white);
+  --front: var(--leaf);
 }
 .gate {
-  --front: var(--yellow);
+  --front: var(--gold);
 }
 .vendor {
-  --front: var(--pink);
+  --front: #cfbb94;
 }
 #gateway[data-gateway='false'] .gate {
   visibility: hidden;
@@ -563,10 +512,10 @@ input[type='range'] {
 }
 @keyframes hit {
   40% {
-    fill: var(--white);
+    fill: var(--leaf);
   }
   to {
-    fill: var(--coral);
+    fill: #dd8a72;
   }
 }
 .gate.hit {
@@ -574,35 +523,33 @@ input[type='range'] {
 }
 
 .failure {
-  background: var(--orange);
+  background: var(--stone);
 }
 .ramp {
-  fill: var(--ink);
+  fill: #b89f72;
 }
 .floor {
-  fill: var(--ink);
+  fill: #cfbb94;
 }
 #ball {
-  fill: var(--coral);
-  stroke: var(--ink);
-  stroke-width: 6;
+  fill: var(--red);
   transform: translate(-30px, 38px);
 }
 #log {
-  --front: var(--yellow);
+  --front: var(--leaf);
 }
 #person {
-  --front: var(--white);
+  --front: var(--leaf);
 }
 .stage svg .goal text {
-  font-size: 17px;
+  font-size: 21px;
 }
 .goal.hit .front {
   animation: cheer 0.3s both;
 }
 @keyframes cheer {
   to {
-    fill: var(--mint);
+    fill: var(--gold);
   }
 }
 #end-code {
@@ -613,8 +560,12 @@ input[type='range'] {
 }
 
 .start {
-  background: var(--blue);
-  color: var(--white);
+  background: var(--lapis);
+  color: var(--leaf);
+}
+.start :focus-visible,
+footer :focus-visible {
+  outline-color: var(--gold);
 }
 .steps {
   display: grid;
@@ -636,7 +587,7 @@ input[type='range'] {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: clamp(28px, 5vw, 80px);
-  background: var(--yellow);
+  background: var(--stone);
 }
 .yours div {
   display: grid;
@@ -657,9 +608,9 @@ input[type='range'] {
   height: 52px;
   margin-top: 6px;
   padding: 0 16px;
-  border: 3px solid var(--ink);
+  border: 1px solid var(--edge);
   border-radius: 0;
-  background: var(--white);
+  background: var(--leaf);
   color: inherit;
   font: inherit;
 }
@@ -670,14 +621,14 @@ input[type='range'] {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 28px;
-  font-size: 16px;
-  --paint: var(--ink);
+  font-size: 18px;
 }
 .pack {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
   gap: 24px clamp(24px, 4vw, 64px);
-  padding-block: 28px;
+  padding-block: 40px;
+  counter-reset: verse;
 }
 .pack header {
   position: sticky;
@@ -686,47 +637,43 @@ input[type='range'] {
   gap: 12px;
   align-self: start;
   justify-items: start;
-  padding: 22px;
-  background: var(--paint);
 }
 .pack h3 {
-  font-weight: 900;
-  font-size: 34px;
-  letter-spacing: -0.02em;
+  color: var(--ink);
+  font: 700 clamp(44px, 4.4vw, 60px) / 0.9 var(--carved);
 }
 .pack header p {
-  font-size: 16px;
+  font-size: 18px;
 }
-.pack ul {
+.pack ol {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+/* Verses: each tenet has its number in its pack. */
 .pack li {
+  counter-increment: verse;
   position: relative;
   display: grid;
   gap: 6px;
-  padding: 18px 0 18px 40px;
-  border-top: 3px solid var(--ink);
+  padding: 20px 0 20px 64px;
+  border-top: 1px solid var(--edge);
 }
 .pack li:target {
-  background: color-mix(in srgb, var(--paint), white 60%);
+  background: var(--stone);
 }
 .pack h4 {
-  font-weight: 700;
-  font-size: 20px;
-  line-height: 1.3;
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.25;
 }
 .pack li p {
-  font-size: 17px;
+  font-size: 19px;
 }
 .pack li .source {
-  font-size: 15px;
-}
-.pack .source b {
-  padding: 1px 7px;
-  background: var(--paint);
+  color: var(--quiet);
+  font-size: 17px;
 }
 .pack details p {
   margin-top: 10px;
@@ -734,8 +681,7 @@ input[type='range'] {
 .pack summary {
   width: fit-content;
   padding-block: 6px;
-  font-weight: 500;
-  font-size: 16px;
+  font-size: 18px;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -745,49 +691,45 @@ input[type='range'] {
 }
 .pack figcaption {
   padding: 10px 20px;
-  background: var(--paint);
+  background: var(--stone);
   font: 500 14px var(--mono);
 }
-/* A block that is set in place, or one that is only outlined. */
+/* A number that is filled in is checked, and one that is only outlined is taught. */
 .pack li::before,
 .key span::before {
-  content: '';
-  width: 20px;
-  height: 20px;
-  border: 3px solid var(--ink);
+  content: counter(verse);
+  color: var(--red);
+  font: 700 44px/1 var(--carved);
 }
 .pack li::before {
   position: absolute;
-  left: 4px;
-  top: 22px;
+  left: 2px;
+  top: 14px;
+}
+.key span::before {
+  content: '1';
+}
+.pack .taught::before,
+.key .taught::before {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--quiet);
 }
 .key span {
   display: inline-flex;
   align-items: center;
   gap: 10px;
 }
-.checked::before {
-  background: var(--paint);
-}
 
 footer {
   display: grid;
   gap: 32px;
-  background: var(--ink);
-  color: var(--white);
+  background: var(--lapis);
+  color: var(--leaf);
 }
 .big {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.16em;
   max-width: none;
-  font-size: clamp(48px, 10.5vw, 150px);
-  line-height: 1.05;
-}
-.big .block {
-  font-weight: 900;
-  letter-spacing: -0.03em;
-  --side: color-mix(in srgb, var(--paint), var(--blue) 60%);
+  color: var(--gold);
+  font: 700 clamp(64px, 14vw, 216px) / 0.85 var(--carved);
 }
 
 @media (max-width: 900px) {
@@ -808,10 +750,10 @@ footer {
     padding-bottom: 8px;
   }
   .hero h1 {
-    font-size: clamp(42px, 13vw, 96px);
+    font-size: clamp(104px, 31vw, 220px);
   }
   .arch text {
-    font-size: 30px;
+    font-size: 34px;
   }
   .said {
     left: 30%;
@@ -861,10 +803,6 @@ footer {
   }
 }
 
-/* What went well is mint, which that whole scene is. */
-.gateway .outcome .mint {
-  --paint: var(--yellow);
-}
 @media (max-width: 900px) {
   .fallen .said {
     top: -4%;

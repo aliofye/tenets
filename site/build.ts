@@ -6,7 +6,6 @@ import { PACKS } from '../packs/all';
 import { hero } from './hero';
 import { live } from './live';
 import { packSections } from './packs';
-import { blocks } from './paint';
 import { scenes } from './scenes';
 import { start, yours } from './start';
 
@@ -47,14 +46,14 @@ const page = (): string => {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tenets</title><meta name="description" content="${ABOUT}"><meta property="og:title" content="Tenets"><meta property="og:description" content="${ABOUT}">
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Rubik:wght@400;500;700;900&display=swap"><link rel="stylesheet" href="style.css"></head>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze:wght@400;600&family=Grenze+Gotisch:wght@500;700&family=JetBrains+Mono:wght@500&display=swap"><link rel="stylesheet" href="style.css"></head>
 <body><nav aria-label="Page"><a class="home" href="#top">${logo}</a><a href="#try-it">Try it</a><a href="#packs">Packs</a><a href="https://github.com/aliofye/tenets">GitHub</a></nav>
 <main id="top">${hero(packs, tenets.length)}${live()}${scenes()}${start()}${yours()}
 <section class="band packs" id="packs"><div class="find"><h2>All ${tenets.length} tenets</h2>
 <label for="find">Find a tenet<input id="find" type="search" autocomplete="off" placeholder="imports, promise, commit"></label>
 <p class="key"><span class="checked">Checked for you</span><span class="taught">Taught, and yours to keep</span></p></div>
 ${packSections(packs, fill)}<p id="none" hidden>No tenet says that yet.</p></section></main>
-<footer class="band"><p class="big" aria-hidden="true">${blocks(['What', 'do', 'you', 'hold?'])}</p><p>Open source, MIT. New tenets and packs are welcome on <a href="https://github.com/aliofye/tenets">GitHub</a>.</p></footer>
+<footer class="band"><p class="big" >What do you hold?</p><p>Open source, MIT. New tenets and packs are welcome on <a href="https://github.com/aliofye/tenets">GitHub</a>.</p></footer>
 <script src="main.js"></script></body></html>
 `;
 };

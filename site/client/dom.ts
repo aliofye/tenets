@@ -20,10 +20,10 @@ export const choices = (name: string, choose: (index: number) => void) => {
     });
 };
 
-/** What came of it, said loudly: a painted verdict, then a plain sentence. */
+/** What came of it, said loudly: a verdict, then a plain sentence. */
 export const say = (place: HTMLElement, { good, loud, plain }: { good: boolean; loud: string; plain: string }) => {
   const stamp = document.createElement('b');
-  stamp.className = `block ${good ? 'mint' : 'white'}`;
+  stamp.className = `block ${good ? 'lapis' : 'red'}`;
   stamp.textContent = loud;
   place.replaceChildren(stamp, ` ${plain}`);
 };

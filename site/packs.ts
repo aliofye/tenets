@@ -3,7 +3,6 @@ import { isOpinion, sourcesOf } from '../engine/guide';
 import type { Pack, Tenet } from '../engine/types';
 import { ALWAYS } from '../packs/all';
 import { code, command, escaped, sentence } from './html';
-import { paintAt } from './paint';
 
 type Fill = (text: string) => string;
 
@@ -37,18 +36,18 @@ const tenetRow = (tenet: Tenet, pack: Pack, fill: Fill): string => {
 </li>`;
 };
 
-const packSection = (pack: Pack, paint: string, fill: Fill): string => {
+const packSection = (pack: Pack, fill: Fill): string => {
   const { name, about, tenets = [], needs = [] } = pack;
   const isAlways = ALWAYS.some((one) => one.name === name);
   const checked = tenets.filter((tenet) => checksOf(tenet).length > 0).length;
   const counts = tenets.length > 0 ? `<p class="counts"><b>${tenets.length}</b> tenets, ${checked === tenets.length ? 'all' : checked} checked</p>` : '';
   const builtOn = needs.length > 0 ? `<p>Builds on ${needs.map((need) => `<a href="#${need.name}">${need.name}</a>`).join(' and ')}</p>` : '';
-  return `<section class="pack ${paint}" id="${name}" data-pack aria-labelledby="${name}-title">
+  return `<section class="pack" id="${name}" data-pack aria-labelledby="${name}-title">
 <header><h3 id="${name}-title">${name}</h3><p>${sentence(about.replace(' (always included)', ''))}.</p>${counts}${builtOn}
 ${isAlways ? '<p>In every project</p>' : command(`bunx tenets add ${name}`)}</header>
-<ul>${tenets.map((tenet) => tenetRow(tenet, pack, fill)).join('\n')}</ul>
+<ol>${tenets.map((tenet) => tenetRow(tenet, pack, fill)).join('\n')}</ol>
 </section>`;
 };
 
 /** Every pack with its tenets, in the order given. */
-export const packSections = (packs: Pack[], fill: Fill): string => packs.map((pack, index) => packSection(pack, paintAt(index), fill)).join('\n');
+export const packSections = (packs: Pack[], fill: Fill): string => packs.map((pack) => packSection(pack, fill)).join('\n');
