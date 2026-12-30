@@ -52,7 +52,8 @@ export const typeTenets: Tenet[] = [
     how: '`await` it, return it, or catch it',
     source: typescriptEslint('no-floating-promises'),
     check: lint({
-      'typescript/no-floating-promises': 'error',
+      // Bun hoists `vi.mock` above the imports and waits for it there, so its own docs call it bare.
+      'typescript/no-floating-promises': ['error', { allowForKnownSafeCalls: [{ from: 'package', package: 'bun:test', name: ['mock', 'module'] }] }],
       'typescript/no-misused-promises': 'error',
       'typescript/await-thenable': 'error',
       'promise/prefer-catch': 'error',
