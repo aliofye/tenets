@@ -15,9 +15,12 @@ const depth = Array.from({ length: DEPTH.slices }, (_empty, index) => 1 - index 
 const solid = (path: string, paint: string): string =>
   `${depth.map((part) => `<path class="side ${paint}" d="${path}" transform="translate(${(DEPTH.x * part).toFixed(1)} ${(DEPTH.y * part).toFixed(1)})"/>`).join('')}<path class="face ${paint}" d="${path}"/>`;
 
+/** As many letters as fit along a stone at full size: a longer name is set smaller. */
+const LETTERS = 10.5;
+
 /** Turned to read along the stone, and never upside down. */
 const label = (name: string, angle: number, { x, y }: { x: number; y: number }): string =>
-  `<text x="${x}" y="${y}" transform="rotate(${angle > 90 ? 180 - angle : -angle} ${x} ${y})">${escaped(name)}</text>`;
+  `<text x="${x}" y="${y}" transform="rotate(${angle > 90 ? 180 - angle : -angle} ${x} ${y})"><tspan font-size="${Math.min(1, LETTERS / name.length).toFixed(2)}em">${escaped(name)}</tspan></text>`;
 
 const pier = (left: number): string => `<g>${solid(`M${left} ${CENTER.y + 4}h${RING.outer - RING.inner}V${FLOOR}h${RING.inner - RING.outer}Z`, 'white')}</g>`;
 
@@ -42,7 +45,7 @@ const arch = ([keystone, ...packs]: Pack[]): string => {
 
 export const hero = (packs: Pack[], tenetCount: number): string => `<section class="hero">
 <div class="pitch"><h1 aria-label="Tenets">${blocks(['T', 'E', 'N', 'E', 'T', 'S'])}</h1>
-<p class="lead">What you hold to be true of good code. <b class="block yellow">Taught</b> to your agent before it writes. <b class="block mint">Checked</b> on every commit after. And <b class="block pink">yours</b> to change.</p>
+<p class="lead">What recognised experts, and the authors of your tools, say good code is. Each tenet names its source, or says it is an opinion. <b class="block yellow">Taught</b> to your agent before it writes. <b class="block mint">Checked</b> on every commit after. And <b class="block pink">yours</b> to change.</p>
 ${command('bunx github:aliofye/tenets new my-app react-web hono')}
 <p class="small">${tenetCount} tenets in ${packs.length} packs, for TypeScript. Needs <a href="https://bun.sh">Bun</a>.</p></div>
 <div class="arch">${arch(packs)}<p class="said" id="arch-said" aria-live="polite"><span>Each stone is a pack.</span> <b>Pull one out.</b></p>

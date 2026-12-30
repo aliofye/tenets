@@ -721,6 +721,13 @@ input[type='range'] {
 .pack li p {
   font-size: 17px;
 }
+.pack li .source {
+  font-size: 15px;
+}
+.pack .source b {
+  padding: 1px 7px;
+  background: var(--paint);
+}
 .pack details p {
   margin-top: 10px;
 }

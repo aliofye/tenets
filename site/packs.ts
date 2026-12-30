@@ -17,8 +17,8 @@ const exampleOf = ({ example }: Tenet, fill: Fill): string => {
 
 const sourceLine = (tenet: Tenet, pack: Pack): string => {
   const links = sourcesOf(tenet).map(({ name, url }) => `<a href="${escaped(url)}">${escaped(name)}</a>`);
-  if (links.length > 0) return `<p><b>Source</b> ${links.join(' and ')}</p>`;
-  return isOpinion(tenet, [pack]) ? '<p><b>Source</b> None: this one is an opinion.</p>' : '';
+  if (links.length > 0) return `<p class="source">Source: ${links.join(', ')}</p>`;
+  return isOpinion(tenet, [pack]) ? '<p class="source"><b>An opinion</b>, with no source</p>' : '';
 };
 
 const tenetRow = (tenet: Tenet, pack: Pack, fill: Fill): string => {
@@ -27,11 +27,11 @@ const tenetRow = (tenet: Tenet, pack: Pack, fill: Fill): string => {
   const more = [
     how && `<p><b>How</b> ${sentence(fill(how))}.</p>`,
     sign && `<p><b>You broke it when</b> ${sentence(fill(sign))}.</p>`,
-    sourceLine(tenet, pack),
     exampleOf(tenet, fill),
   ].filter(Boolean);
   return `<li id="${id}" data-tenet class="${isChecked ? 'checked' : 'taught'}">
   <h4>${sentence(fill(says))}</h4>
+  ${sourceLine(tenet, pack)}
   <p>${sentence(fill(why))}.</p>
   ${more.length > 0 ? `<details><summary>${tenet.example ? 'How, with an example' : 'How to keep it'}</summary>${more.join('')}</details>` : ''}
 </li>`;

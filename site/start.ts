@@ -11,7 +11,9 @@ export default defineTenets({
   // You don't hold to one, or not everywhere yet
   rules: {
     'style/no-let': { severity: 'off', reason: 'we like let' },
-    'typescript/no-explicit-any': { ignores: { 'server/old': 'gone by spring' } },
+    'typescript/no-explicit-any': {
+      ignores: { 'server/old': 'gone by spring' },
+    },
   },
   // One of your own
   tenets: [

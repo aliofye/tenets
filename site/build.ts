@@ -12,7 +12,7 @@ import { start, yours } from './start';
 
 const HERE = import.meta.dirname;
 const OUT = join(HERE, 'dist');
-const ABOUT = 'Tenets teaches people and coding agents what good code is before they write it, and checks it on every commit.';
+const ABOUT = 'Tenets teaches people and coding agents what recognised experts and the authors of their tools say good code is, and checks it on every commit.';
 
 /** From what every project has to what few do. */
 const ORDER = [
