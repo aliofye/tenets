@@ -1,0 +1,1 @@
+{ "extends": "./stack/typescript/types.json", "compilerOptions": { "types": ["node", "bun"] } }

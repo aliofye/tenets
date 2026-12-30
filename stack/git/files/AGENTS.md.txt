@@ -1,0 +1,8 @@
+# AGENTS.md
+
+Guidance for anyone working in this repo, people and agents alike.
+
+**Before writing code, run `bun run guide`.** It prints how code is written here, for each part the project uses.
+
+- `bun run check` runs every check, and `bun run check --quick` what a commit runs. `bun run format` fixes the formatting.
+- `seed.config.ts` holds what this project decided for itself.

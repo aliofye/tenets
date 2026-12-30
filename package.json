@@ -1,0 +1,38 @@
+{
+  "name": "@aliofye/seed",
+  "version": "0.1.0",
+  "description": "My usual setup for a new project, and the checks that keep it good.",
+  "license": "MIT",
+  "repository": "github:aliofye/seed",
+  "bin": {
+    "seed": "cli.ts"
+  },
+  "files": [
+    "cli.ts",
+    "index.ts",
+    "core",
+    "stack",
+    "!**/*.test.ts"
+  ],
+  "type": "module",
+  "main": "index.ts",
+  "types": "index.ts",
+  "scripts": {
+    "check": "bun cli.ts check",
+    "format": "bun cli.ts format",
+    "guide": "bun cli.ts guide",
+    "test": "bun --bun vitest run"
+  },
+  "dependencies": {
+    "@types/node": "^26.6.11",
+    "knip": "6.47.0",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "typescript": "7.0.2"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "vitest": "^5.1.2"
+  }
+}

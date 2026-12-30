@@ -1,0 +1,5 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["seed.config.ts", "index.ts", "cli.ts"],
+  "ignoreDependencies": ["knip", "oxfmt", "oxlint", "oxlint-tsgolint", "typescript"],
+}

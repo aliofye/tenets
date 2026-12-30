@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs the quick checks, so code that breaks a rule never lands.
+exec bun cli.ts check --quick
