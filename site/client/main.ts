@@ -1,11 +1,9 @@
-import { startArch } from './arch';
 import { find, findAll } from './dom';
-import { startFailure } from './failure';
-import { startGateway } from './gateway';
 import { startLive } from './live';
-import { startRace } from './race';
+import { startRose } from './rose';
+import { chosenPack, startWindows } from './windows';
 
-/** Shows the tenets that hold every word asked for, and the packs that have one. */
+/** Shows the tenets that hold every word asked for, whatever pack they are in, or the chosen pack when nothing is asked. */
 const showOnly = (asked: string) => {
   const words = asked.toLowerCase().split(/\s+/).filter(Boolean);
   const packs = findAll('[data-pack]');
@@ -15,7 +13,7 @@ const showOnly = (asked: string) => {
       const text = `${tenet.id} ${tenet.textContent}`.toLowerCase();
       tenet.hidden = !words.every((word) => text.includes(word));
     }
-    pack.hidden = words.length > 0 && tenets.every((tenet) => tenet.hidden);
+    pack.hidden = words.length > 0 ? tenets.every((tenet) => tenet.hidden) : pack.id !== chosenPack();
   }
   find('#none').hidden = packs.some((pack) => !pack.hidden);
 };
@@ -42,8 +40,6 @@ for (const button of findAll('[data-copy]'))
   button.addEventListener('click', () => {
     void copy(button);
   });
-startArch();
+startWindows();
+startRose();
 startLive();
-startRace();
-startGateway();
-startFailure();

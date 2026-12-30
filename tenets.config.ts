@@ -26,7 +26,6 @@ export default defineTenets({
     'architecture/no-swallowed-errors': {
       ignores: {
         'packs/architecture/pack.ts': 'it is the example of that very tenet',
-        'site/client/scenes.ts': 'the page shows what swallowing one looks like',
       },
     },
   },

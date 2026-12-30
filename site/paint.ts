@@ -1,4 +1,4 @@
-const SHADES = ['sand', 'lime', 'clay', 'dust'];
+const GLASS = ['ruby', 'cobalt', 'amber', 'emerald', 'violet', 'sky', 'rose', 'moss'];
 
-/** The shade of the stone at a place in a row, so no two neighbors share one. */
-export const shadeAt = (index: number): string => SHADES[index % SHADES.length] ?? 'sand';
+/** The glass of the pack at a place in a row, so no two neighbors share one. */
+export const glassAt = (index: number): string => GLASS[index % GLASS.length] ?? 'ruby';

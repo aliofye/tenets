@@ -1,21 +1,21 @@
 import { checksOf } from '../../engine/check';
 import { projectOf } from '../../engine/project';
 import { madeUp } from '../../engine/repo';
-import type { Finding, Tenet } from '../../engine/types';
+import type { Finding } from '../../engine/types';
 import { architecture, git, hono, reactWeb } from '../../packs';
 import { find, findAll } from './dom';
 import { TRIES, type Try } from './tries';
 
 const packs = [architecture(), git(), reactWeb(), hono()];
-const { tenets, fill } = projectOf(madeUp({}), { packs });
+const { tenets } = projectOf(madeUp({}), { packs });
 
 /** What the tenet's own checks find in this text: the same code that runs on a commit. */
-export const findingsIn = async ({ tenet: id, file }: Try, text: string): Promise<{ tenet: Tenet; findings: Finding[] }> => {
+export const findingsIn = async ({ tenet: id, file }: Try, text: string): Promise<{ findings: Finding[] }> => {
   const tenet = tenets.find((one) => one.id === id);
   if (!tenet) throw new Error(`There is no tenet ${id}`);
   const { repo } = projectOf(madeUp({ [file]: text }), { packs });
   const found = await Promise.all(checksOf(tenet).map(async ({ finds }) => finds(repo)));
-  return { tenet, findings: found.flat() };
+  return { findings: found.flat() };
 };
 
 const lineOf = ({ line, says }: Finding): HTMLLIElement => {
@@ -25,13 +25,10 @@ const lineOf = ({ line, says }: Finding): HTMLLIElement => {
 };
 
 const show = async (tried: Try, text: string) => {
-  const { tenet, findings } = await findingsIn(tried, text);
+  const { findings } = await findingsIn(tried, text);
   const isBroken = findings.length > 0;
   find('#verdict').dataset.broken = String(isBroken);
   find('#verdict .stamp').textContent = isBroken ? 'Broken' : 'It holds';
-  find('#verdict .says').textContent = fill(tenet.says).replaceAll('`', '');
-  find('#verdict .why').textContent = `${fill(tenet.why)}.`;
-  find('#verdict .how').textContent = isBroken && tried.file !== 'COMMIT_MSG' && tenet.how !== undefined ? `${fill(tenet.how).replaceAll('`', '')}.` : '';
   find('#verdict .found').replaceChildren(...findings.map(lineOf));
   find('#code-fix').textContent = isBroken ? 'Fix it' : 'Break it';
 };
