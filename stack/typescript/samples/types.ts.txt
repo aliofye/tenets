@@ -1,0 +1,49 @@
+declare const loose: any; // ✗
+declare const text: string | undefined;
+declare const list: string[];
+declare const kind: 'one' | 'two' | 'three';
+declare const box: { item?: { name: string } };
+declare const takesText: (value: string) => string;
+
+export const given = takesText(loose); // ✗
+export const kept: { name: string } = loose; // ✗
+export const called: string = String(loose()); // ✗
+export const reached: string = String(loose.name); // ✗
+export const answered = (): string => loose; // ✗
+export const run = (task: Function): Function => task; // ✗
+
+export const counted = (): number => {
+  switch (kind) { // ✗ says nothing of 'three'
+    case 'one':
+      return 1;
+    case 'two':
+      return 2;
+  }
+  return 0;
+};
+
+/** @deprecated Use kept. */
+export const old = (): number => 1;
+export const usesOld = old(); // ✗
+
+export const fallsBack = (count: number | null): number => count || 1; // ✗ zero falls back too
+export const digs = box.item && box.item.name; // ✗
+export const always = list ? 1 : 2; // ✗
+export const sure = takesText('one' as string); // ✗
+export const added = 1 + { name: 'one' }; // ✗
+export const greeting = `Hello ${text}`; // ✗ says "undefined"
+export const has = list.indexOf('one') !== -1; // ✗
+export const isDigit = (value: string) => /^[0-9]$/.exec(value) ? 1 : 0; // ✗
+export const total = list.reduce((sum, one) => ({ ...sum, [one]: 1 }), {} as Record<string, number>); // ✗
+
+export const joined = (): string => {
+  const parts: string[] = [];
+  for (let at = 0; at < list.length; at++) { // ✗
+    parts.push(list[at] ?? '');
+  }
+  return parts.join('');
+};
+
+export type Anything = {}; // ✗
+// @ts-ignore ✗
+export const wrong: number = 'one';

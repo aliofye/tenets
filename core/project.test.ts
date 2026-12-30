@@ -6,10 +6,11 @@ import { guardsOf, withNeeds, withToolFolders } from './project';
 import type { Base } from './types';
 
 const names = (stack: Base[]) => stack.map(({ name }) => name);
+const TOOLS = names(STACK.filter(({ job }) => job));
 
 describe('stack', () => {
   it('bring what they build on, each once and in order', () => {
-    expect(names(withNeeds(['react-web', 'bun']))).toEqual(['architecture', 'git', 'typescript', 'react', 'react-web', 'bun']);
+    expect(names(withNeeds(['react-web', 'bun']))).toEqual(['architecture', 'git', ...TOOLS, 'typescript', 'react', 'react-web', 'bun']);
   });
 
   it('can be a project of its own making', () => {
@@ -26,12 +27,12 @@ describe('stack', () => {
   });
 
   it('are named when one is unknown', () => {
-    expect(() => withNeeds(['cobol'])).toThrow('seed knows no "cobol". It knows architecture, git, typescript');
+    expect(() => withNeeds(['cobol'])).toThrow('Tenets knows no "cobol". It knows architecture, git');
   });
 
-  it('each have a folder of their name, listed, with a guide', () => {
+  it('each have a folder of their name, listed, with a guide unless it is a tool', () => {
     const folders = readdirSync(join(import.meta.dirname, '../stack'), { withFileTypes: true }).filter((entry) => entry.isDirectory());
     expect(folders.map(({ name }) => name).toSorted()).toEqual(names(STACK).toSorted());
-    expect(STACK.filter(({ folder }) => !existsSync(join(folder, 'guide.md')))).toEqual([]);
+    expect(STACK.filter(({ folder, job }) => !job && !existsSync(join(folder, 'guide.md')))).toEqual([]);
   });
 });

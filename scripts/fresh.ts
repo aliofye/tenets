@@ -1,0 +1,51 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { runTool } from '../core/check';
+import { STACK } from '../stack';
+import { bump } from './bump';
+
+// Moves Tenets to the newest version of each tool it runs, one tool at a time. One that breaks a check or misses a sample
+// goes back to the version it had, and what it broke is shown.
+
+const FILES = ['package.json', 'bun.lock'];
+const QUICK = ['bun', 'cli.ts', 'check', '--quick'];
+/** The tests that plant no projects, which only the full check at the end does. */
+const SAMPLES = [...STACK.flatMap(({ scripts }) => scripts?.test?.split(' ') ?? []), 'core/__tests__', 'stack'];
+
+const newest = async (name: string): Promise<[string, string]> => {
+  const response = await fetch(`https://registry.npmjs.org/${name}/latest`);
+  if (!response.ok) throw new Error(`npm did not say what the newest ${name} is: ${response.status}`);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the one part of npm's answer that is read.
+  const { version } = (await response.json()) as { version: string };
+  return [name, version];
+};
+
+/** What is wrong with Tenets as it is now, or nothing. */
+const problems = async (commands: string[][]): Promise<string> => {
+  const results = await Promise.all(commands.map((command) => runTool(command)));
+  return results.flatMap(({ ok, said }) => (ok ? [] : [said])).join('\n\n');
+};
+
+/** Tries the newest version of these packages, which go together, and answers whether Tenets is up to date with them. */
+const freshen = async (packages: string[]): Promise<boolean> => {
+  const before = FILES.map((file) => ({ file, text: readFileSync(file, 'utf8') }));
+  const { text, changes } = bump(before[0]?.text ?? '', Object.fromEntries(await Promise.all(packages.map(newest))));
+  if (changes.length === 0) return true;
+  writeFileSync('package.json', text);
+  const installed = await runTool(['bun', 'install']);
+  const wrong = installed.ok ? await problems([QUICK, SAMPLES]) : installed.said;
+  console.log(`${wrong ? '✗' : '✓'} ${changes.join(', ')}`);
+  if (!wrong) return true;
+  console.log(`\n${wrong.replace(/^/gm, '    ')}\n`);
+  for (const { file, text: was } of before) writeFileSync(file, was);
+  await runTool(['bun', 'install']);
+  return false;
+};
+
+const tools = STACK.flatMap((base) => (base.tools ? [base.tools] : []));
+const TYPES = ['@types/node', '@types/bun'];
+
+/** One after another: they share package.json. */
+const all = await [...tools, TYPES].reduce<Promise<boolean[]>>(async (before, packages) => [...(await before), await freshen(packages)], Promise.resolve([]));
+const wrong = await problems([['bun', 'cli.ts', 'check']]);
+console.log(wrong || (all.every(Boolean) ? '\nEverything is at its newest, and every check holds' : '\nThe rest is at its newest, and every check holds'));
+if (wrong || all.includes(false)) process.exitCode = 1;

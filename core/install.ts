@@ -13,7 +13,7 @@ type Package = {
   devDependencies?: Record<string, string>;
 };
 
-const REPO = 'aliofye/seed';
+const REPO = 'aliofye/tenets';
 /** How each package manager adds a package, by the lock file it leaves; Bun when there is none. */
 const MANAGERS: [string, string[]][] = [
   ['pnpm-lock.yaml', ['pnpm', 'add']],
@@ -21,10 +21,9 @@ const MANAGERS: [string, string[]][] = [
   ['package-lock.json', ['npm', 'install']],
 ];
 const SCRIPTS = {
-  check: 'seed check',
-  test: 'bun --bun vitest run',
-  format: 'seed format',
-  guide: 'seed guide',
+  check: 'tenets check',
+  format: 'tenets format',
+  guide: 'tenets guide',
   prepare: 'git config core.hooksPath .githooks 2>/dev/null || true',
 };
 
@@ -44,10 +43,11 @@ export const startPackage = (root: string) => {
   if (isNew) writePackage(root, { name: basename(root), private: true, type: 'module', ...readPackage(root) });
 };
 
-/** Adds the scripts the project lacks to its package.json. */
-export const addScripts = (root: string) => {
+/** Adds the scripts the project lacks to its package.json: Tenets', and its stack's. */
+export const addScripts = (root: string, stack: Base[]) => {
   const found = readPackage(root);
-  writePackage(root, { ...found, scripts: { ...SCRIPTS, ...found.scripts } });
+  const theirs = Object.fromEntries(stack.flatMap(({ scripts = {} }) => Object.entries(scripts)));
+  writePackage(root, { ...found, scripts: { ...SCRIPTS, ...theirs, ...found.scripts } });
 };
 
 /** A package's name without its version: `react@19` and `@types/node@26` are `react` and `@types/node`. */
@@ -64,24 +64,26 @@ const addPackages = (root: string, packages: string[]) => {
 
 const version = (): string => `v${readPackage(join(import.meta.dirname, '..')).version ?? ''}`;
 
-/** Where a project gets seed from. SEED_FROM names another place, to try a change to seed before it is out. */
-const seedSpec = (tag: string): string => process.env.SEED_FROM ?? `github:${REPO}#${tag}`;
+/** Where a project gets Tenets from. TENETS_FROM names another place, to try a change to Tenets before it is out. */
+const ownSpec = (tag: string): string => process.env.TENETS_FROM ?? `github:${REPO}#${tag}`;
 
-/** Installs seed and what the checks need, leaving alone what the project has. */
+/** Installs Tenets and what the checks need, leaving alone what the project has. */
 export const install = (root: string, stack: Base[]) => {
-  const { devDependencies } = readPackage(root);
-  const seed = devDependencies?.['@aliofye/seed'] ? [] : [seedSpec(version())];
-  addPackages(root, [...seed, ...stack.flatMap(({ devPackages = [] }) => devPackages)]);
+  const { dependencies, devDependencies } = readPackage(root);
+  const own = { ...dependencies, ...devDependencies }['@aliofye/tenets'] ? [] : [ownSpec(version())];
+  addPackages(root, [...own, ...stack.flatMap(({ devPackages = [] }) => devPackages)]);
 };
 
-/** Moves the project to the newest version of seed. */
+/** Moves the project to the newest version of Tenets. */
 export const update = (root: string) => {
   const tags = run(['git', 'ls-remote', '--tags', '--refs', '--sort=-v:refname', `https://github.com/${REPO}.git`, 'v*'], root);
   const newest = /refs\/tags\/(v\S+)/.exec(tags)?.[1];
-  if (!newest) throw new Error('seed has no released version');
+  if (!newest) throw new Error('Tenets has no released version');
   // Read before installing, which replaces this very package.
   const before = version();
-  if (newest === before) return console.log(`seed is up to date, at ${newest}`);
-  addPackages(root, [seedSpec(newest)]);
-  return console.log(`seed went from ${before} to ${newest}. See what its rules find now: bun run check`);
+  if (newest === before) return console.log(`Tenets is up to date, at ${newest}`);
+  addPackages(root, [ownSpec(newest)]);
+  // By the version just installed, which may bring guides, skills and settings this one doesn't know.
+  run(['node_modules/.bin/tenets', 'link'], root);
+  return console.log(`Tenets went from ${before} to ${newest}. See what its rules find now: bun run check`);
 };

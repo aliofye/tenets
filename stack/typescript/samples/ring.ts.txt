@@ -1,0 +1,3 @@
+import { other } from './ringOther'; // ✗ each needs the other
+
+export const ring = (): number => other();

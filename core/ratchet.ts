@@ -39,5 +39,5 @@ export const stale = ({ count, still }: RatchetRule, read: (file: string) => str
 /** What a rule finds in the project: the files that break it, and entries of its list to take off. */
 export const countProblems = (rule: RatchetRule, files: string[]): string[] => [
   ...breaking(rule, files, readRepoFile).map((broken) => `${broken} (${rule.why})`),
-  ...stale(rule, readIfThere).map((entry) => `${entry}, so shorten its list in seed.config.ts`),
+  ...stale(rule, readIfThere).map((entry) => `${entry}, so shorten its list in tenets.config.ts`),
 ];

@@ -1,0 +1,53 @@
+declare const count: number;
+declare const step: (value?: number) => number;
+
+export const nestedChoice = count > 1 ? (count > 2 ? 'many' : 'two') : 'one'; // ✗
+
+export const needlessElse = () => {
+  if (count > 1) return 1; else return 2; // ✗
+};
+
+export const lonelyIf = () => {
+  if (count > 1) {
+    step(1);
+  } else {
+    if (count > 0) { // ✗
+      step(2);
+    }
+  }
+};
+
+export const backwards = count !== 1 ? 'some' : 'one'; // ✗
+
+export const changesInput = (value: number) => {
+  value = 2; // ✗
+  return step(value);
+};
+
+export const hides = () => {
+  const step = 1; // ✗ the one above, by the same name
+  return step;
+};
+
+export const endsTwice = () => {
+  step(1);
+  return; // ✗
+};
+
+export const loosely = (value: unknown) => value == 1; // ✗
+
+export const saysTwice = (value: number) => {
+  switch (value) {
+    case 1: // ✗ falls to the default anyway
+    default:
+      return step(value);
+  }
+};
+
+export class Tools { // ✗
+  static one = () => 1;
+}
+
+export const matches = (value: string) => {
+  if (value.match(/one/)) step(1); // ✗
+};

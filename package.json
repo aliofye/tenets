@@ -1,18 +1,22 @@
 {
-  "name": "@aliofye/seed",
-  "version": "0.2.0",
+  "name": "@aliofye/tenets",
+  "version": "0.3.0",
   "description": "My usual setup for a new project, and the checks that keep it good.",
   "license": "MIT",
-  "repository": "github:aliofye/seed",
+  "repository": "github:aliofye/tenets",
   "bin": {
-    "seed": "cli.ts"
+    "tenets": "cli.ts"
   },
   "files": [
     "cli.ts",
     "index.ts",
     "core",
+    "helpers",
     "stack",
-    "!**/*.test.ts"
+    "!core/**/*.test.ts",
+    "!stack/**/*.test.ts",
+    "!**/__tests__",
+    "!**/samples"
   ],
   "type": "module",
   "main": "index.ts",
@@ -21,18 +25,19 @@
     "check": "bun cli.ts check",
     "format": "bun cli.ts format",
     "guide": "bun cli.ts guide",
+    "fresh": "bun scripts/fresh.ts",
     "test": "bun --bun vitest run"
   },
   "dependencies": {
-    "@types/node": "^26.6.11",
-    "knip": "6.47.0",
-    "oxfmt": "0.81.0",
-    "oxlint": "1.96.0",
-    "oxlint-tsgolint": "7.0.2009",
-    "typescript": "7.0.2"
+    "@types/node": "^26.6.12",
+    "knip": "6.59.0",
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "typescript": "7.1.2"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "vitest": "^5.1.2"
   }
 }

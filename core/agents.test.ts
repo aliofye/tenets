@@ -4,10 +4,10 @@ import { withNeeds } from './project';
 
 const section = agentsSection(withNeeds(['react-web']));
 
-describe("seed's section of AGENTS.md", () => {
+describe("Tenets' section of AGENTS.md", () => {
   it('points at the guide of each part of the stack', () => {
     for (const name of ['architecture', 'git', 'typescript', 'react', 'react-web'])
-      expect(section).toContain(`- ${name}: @node_modules/@aliofye/seed/stack/${name}/guide.md`);
+      expect(section).toContain(`- ${name}: @node_modules/@aliofye/tenets/stack/${name}/guide.md`);
     expect(section).not.toContain('stack/bun');
   });
 

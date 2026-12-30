@@ -1,1 +1,1 @@
-{ "$schema": "./node_modules/oxlint/configuration_schema.json", "extends": ["./stack/typescript/lint.json"] }
+{ "$schema": "./node_modules/oxlint/configuration_schema.json", "extends": ["./stack/oxlint/rules/typescript.json"] }

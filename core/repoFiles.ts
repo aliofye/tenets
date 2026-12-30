@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
  * deleted but not yet committed is still in git's list, and is left out.
  */
 export const repoFiles = (...folders: string[]): string[] =>
-  execFileSync('git', ['ls-files', '-co', '--exclude-standard', ...folders], { encoding: 'utf8' })
+  execFileSync('git', ['ls-files', '-co', '--exclude-standard', ...folders], { encoding: 'utf8', stdio: 'pipe' })
     .split('\n')
     .filter((file) => file && existsSync(file));
 

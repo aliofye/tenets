@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../node_modules/oxlint/configuration_schema.json",
+  // Pages everyone can use: labels, roles and keyboard access.
+  "plugins": ["jsx-a11y"],
+  "categories": { "correctness": "error", "suspicious": "error", "perf": "error" }
+}

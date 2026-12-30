@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../node_modules/oxlint/configuration_schema.json",
+  "overrides": [
+    {
+      // A handler reads the request, calls its service and answers. More than that is work that belongs in the service.
+      // Each function counts on its own, so a group of routes, one chained expression, counts none.
+      "files": ["**/server/http/routes/**/*.ts"],
+      "rules": { "max-statements": ["error", 8] }
+    },
+    {
+      // Tests keep the freedom typescript.json gives them.
+      "files": ["**/__tests__/**", "**/*.test.ts", "**/*.test.tsx"],
+      "rules": { "max-statements": "off" }
+    }
+  ]
+}

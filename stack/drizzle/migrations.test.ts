@@ -6,7 +6,7 @@ import { expect, it } from 'vitest';
 import { editedMigrations } from './migrations';
 
 const root = mkdtempSync(join(tmpdir(), 'migrations-'));
-const git = (...args: string[]) => spawnSync('git', ['-c', 'user.name=Seed', '-c', 'user.email=seed@example.com', ...args], { cwd: root });
+const git = (...args: string[]) => spawnSync('git', ['-c', 'user.name=Tenets', '-c', 'user.email=tenets@example.com', ...args], { cwd: root });
 const write = (file: string, text: string) => writeFileSync(join(root, file), text);
 const edited = () => editedMigrations(root, ['drizzle']).map((line) => line.split(':')[0]);
 

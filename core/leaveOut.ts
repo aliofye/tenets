@@ -1,0 +1,24 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/** A config's text with these folders in the list named `key`, its comments and the rest left as they were. A folder the list covers already isn't added. */
+export const addToList = (text: string, key: string, folders: string[]): string => {
+  const list = new RegExp(`(["']?)\\b${key}\\1\\s*:\\s*\\[([^\\]]*)\\]`);
+  const found = list.exec(text);
+  const missing = folders.filter((folder) => !found?.[2]?.includes(folder)).map((folder) => `**/${folder}/**`);
+  if (missing.length === 0) return text;
+  const quote = /^\s*\{/.test(text) || text.includes('"') ? '"' : "'";
+  const added = missing.map((pattern) => `${quote}${pattern}${quote}`);
+  if (found)
+    return text.replace(list, (whole, _quote, inside: string) =>
+      whole.replace(`[${inside}]`, () => `[${[inside.trim().replace(/,$/, ''), ...added].filter(Boolean).join(', ')}]`),
+    );
+  const name = quote === '"' ? `"${key}"` : key;
+  return text.replace(/(^\s*|export default [^{]*)\{/, (start) => `${start}\n  ${name}: [${added.join(', ')}],`);
+};
+
+/** Has a tool leave these folders alone, by the list named `key` in its config, which goes by any of these names. */
+export const leaveOut = (root: string, { files, key }: { files: string[]; key: string }, folders: string[]) => {
+  const file = files.map((name) => join(root, name)).find((path) => existsSync(path));
+  if (file) writeFileSync(file, addToList(readFileSync(file, 'utf8'), key, folders));
+};

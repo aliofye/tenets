@@ -1,0 +1,9 @@
+{
+  "$schema": "../../../node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react"],
+  "rules": {
+    "react/style-prop-object": ["error", { "allow": ["StatusBar"] }], // Expo's takes a word, such as "auto".
+    // Styles sit below the component that uses them, which reads them only once it is drawn.
+    "no-use-before-define": ["error", { "functions": true, "classes": true, "variables": false }]
+  }
+}

@@ -2,12 +2,12 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import type { Base } from './types';
 
-const SEED = join(import.meta.dirname, '..');
-const START = '<!-- seed: `seed add` writes this part -->';
-const END = '<!-- /seed -->';
+const PACKAGE = join(import.meta.dirname, '..');
+const START = '<!-- tenets: `tenets add` writes this part -->';
+const END = '<!-- /tenets -->';
 
 /** A part's guide, where the project finds it. */
-const guideOf = ({ folder }: Base) => join('node_modules/@aliofye/seed', relative(SEED, folder), 'guide.md');
+const guideOf = ({ folder }: Base) => join('node_modules/@aliofye/tenets', relative(PACKAGE, folder), 'guide.md');
 
 /** What agents read first. The `@` has Claude Code load each guide by itself; others are told to open them. */
 export const agentsSection = (stack: Base[]): string => {
@@ -20,16 +20,18 @@ export const agentsSection = (stack: Base[]): string => {
     '',
     ...guides,
     '',
-    '`docs/architecture.md`, if there is one, says what this project decided for itself, and `seed.config.ts` holds its own rules.',
+    '`docs/architecture.md`, if there is one, says what this project decided for itself, and `tenets.config.ts` its own rules, each with its reason: read both.',
     '',
-    '**To start an app, or take on a new part of the stack,** run `bunx seed setup` and follow what it prints: it names the tool that makes the files, and what to change after.',
+    '**Skills for work that comes back** are in `.agents/skills`, each with when to use it: how to design a change, prototype one, and have one reviewed.',
+    '',
+    '**To start an app, or take on a new part of the stack,** run `bunx tenets setup` and follow what it prints: it names the tool that makes the files, and what to change after.',
     '',
     '**Before you say you are done,** run `bun run format` and `bun run check`. When a check fails, fix the code: change a rule only when the person asks, or the rule is wrong, and say so.',
     END,
   ].join('\n');
 };
 
-/** The text with seed's section in it: in place of the one there, or at the end. The rest stays as it was. */
+/** The text with Tenets' section in it: in place of the one there, or at the end. The rest stays as it was. */
 export const withSection = (text: string, section: string): string => {
   const [start, end] = [text.indexOf(START), text.indexOf(END)];
   if (start === -1 || end === -1) return `${text.trimEnd()}\n\n${section}\n`;

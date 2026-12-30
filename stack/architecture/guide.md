@@ -1,50 +1,83 @@
 # Architecture
 
-How to split a codebase so that a person or an agent can change one part without reading the rest. Rules marked ✓ are
-checked; the others are yours to keep.
+Good structure makes the next change cheap: one reason to change touches one place, and whoever makes the change can
+tell which place without reading the rest. Each law below serves that. When two seem to pull apart, choose what keeps
+the next change smaller, and write the choice down. ✓ marks what a check enforces; the rest is yours to keep.
 
-## Where code goes
+## 1. Details depend on decisions ✓
 
-- **By feature first, by kind second.** What changes together sits together: a feature's screen, logic and tests are in one folder. Only what several features use moves out to a shared folder.
-- **Imports go one way** ✓: from the app, to its features, to what they share, to the outside world's adapters. Never back up, and never in a circle ✓. When two parts need each other, the piece both use belongs below them.
-- **Before adding a file, look for its place.** Read the folder names and one neighbor, and follow what is there. A new top-level folder is a decision: write it down in `docs/architecture.md`.
+What the app decides (its rules, its services) never imports how it is reached (HTTP, a screen, a command) or what it
+uses (a database, a vendor).
 
-## What a module does
+- **Why:** the details change most and matter least. If a decision imports one, every change to the detail puts the decision at risk, and the decision can't be tested without it.
+- **How:** entry points call services, services call what they need, and data comes back plain. When something below needs to reach up, pass it in.
+- **You broke it when** a test of a rule needs a server, a browser or a database.
 
-- **One kind of work each.** A module reads (a database, a file, the network), or works something out, or writes. A service puts those together. What works something out takes data and returns data, so it needs no fakes to test.
-- **The outside world stays at the edge.** Each system the app talks to (a database, another service, git, the clock) has one folder that knows it. The rest calls what that folder names, in the app's own words, and never sees the vendor's types.
-- **Pass in what a module depends on** when a test must replace it, instead of reaching for it inside.
-- **Hide how, show what.** Export the few functions others need. If a caller has to know the order to call them in, make it one function.
+## 2. Every outside system has one door ✓
 
-## Who decides
+A vendor, a database, another program: one folder knows it, and the rest asks that folder in the app's own words.
+The same goes for work that must happen in one way only.
 
-- **One source for each fact.** A type, a rule, a list of statuses or a limit is written once and imported. Before writing one, search for it.
-- **The side that owns the data decides.** The server works out what a person may do and sends it; the app shows that, instead of working it out again.
-- **Check what comes in once, at the edge** (a request, a file, another service's answer), and trust the types inside.
-- **Send a screen its shape,** not the raw records for it to dig through.
+- **Why:** it will change, fail or be replaced on its own schedule. With one door, that is one folder's problem.
+- **How:** name the operation for what the app wants (`openChange`, not `ghPrCreate`), return the app's types, and list the door under `doors` in `tenets.config.ts` with who may use it.
+- **You broke it when** the vendor's name or types turn up in a service or on a screen.
 
-## When things fail
+## 3. Work it out in one place, act in another ✓
 
-Every failure does one of these ✓:
+Code either computes from what it is given, or touches the world. A service reads, hands the data to the first kind,
+and writes what comes back.
 
-1. It reaches the person, where they would look, in words that say what to do.
-2. It is returned or thrown to a caller that handles it, with the cause kept.
-3. It is logged with what failed and why, when nobody is waiting on it.
-4. It is dropped on purpose, with a `// Dropped: <reason>` line above it.
+- **Why:** what only computes gives the same answer every time. It is tested with plain values, and can be moved, cached or run twice without a thought.
+- **How:** the time, chance and settings are inputs too, so pass them in. List these modules under `pure`.
+- **You broke it when** a test has to fake the clock or a file to check a sum.
 
-**Read, wait, then write** needs care: two of them at once lose one's write. Run them one after another for the same thing, or write in one step that checks nothing changed.
+## 4. Check at the edge, trust inside
 
-## Keeping it small
+Whatever comes in (a request, a file, a model's answer) becomes a typed value, or an error, where it enters.
 
-- **Build what is asked, not what might be.** No option, layer or helper for a need nobody has yet. The second use shows what to share, and the third is when to share it.
-- **Nothing left behind** ✓: when code has no caller, delete it, and old names with it.
-- **Split by what a piece does,** when a file does two things or passes its limit ✓. A split that leaves two files that always change together is no split.
-- **A dependency is a decision.** Look at what the project has first, and ask before adding one.
+- **Why:** a check in the middle protects one path, and says nobody knows what is true. Checked once at the edge, a wrong value can't get in.
+- **How:** parse with a schema, and make states that can't happen impossible to write: a union of the real cases, not five optional fields.
+- **You broke it when** the same `if (!value)` appears three calls deep.
 
-## Changing code that is there
+## 5. One owner for each fact and each decision
 
-1. Read the code you will change and what calls it, then say in a sentence where the change belongs. If that is two places, find out why.
-2. Fix the cause where it starts, not each place it shows.
-3. If the change doesn't fit the structure, change the structure first, in a commit of its own that alters nothing a person sees.
-4. Test what the change does, through the module's own exports, beside the file it is in.
-5. If you decided something the next person would wonder about, add it to `docs/architecture.md` in the same commit.
+A type, a limit, a list of states, who may do what: decided once, by the side that owns the data, and sent to the rest.
+
+- **Why:** two copies agree only on the day they are written. After that a button offers what the server refuses.
+- **How:** search before you write one. The server sends what can be done, not the state for a screen to work it out from. What can be computed isn't stored.
+- **You broke it when** one change to a rule needs the same edit in two files.
+
+## 6. Every failure has somewhere to go ✓
+
+It reaches the person where they would look, in words that say what to do; or it is thrown or returned to a caller
+that handles it, cause kept; or it is logged with what failed and why, when nobody is waiting; or it is dropped on
+purpose, under a `// Dropped: <reason>` line.
+
+- **Why:** a failure nobody hears of is found by a customer, weeks later, with no trace of the cause.
+- **You broke it when** a `catch` returns an empty list, and "none" and "couldn't look" read the same.
+
+## 7. Read, wait, write is a race
+
+Between reading something and writing what you made of it, someone else can write too.
+
+- **Why:** it works in every test, then loses a person's change on a busy day.
+- **How:** one write that states what it expects to find, or one queue per thing that changes. Work that may run twice must do no harm the second time. Whatever starts long work owns stopping it and cleaning up.
+
+## 8. Grow by need, and split by reason ✓
+
+- **Together what changes together:** a feature's screen, logic and tests are one folder. It moves to a shared one when a second feature really uses it.
+- **Two of the same are a coincidence, three are a pattern.** The wrong shared piece costs more than a copy, because everyone who uses it has to agree on every change.
+- **Split a file by its reasons to change,** never by its length alone. Two halves that always change together are one thing.
+- **No option, layer or fallback for a need nobody has,** and nothing left behind that nobody calls ✓. No circles ✓: two modules that need each other are one, or a third beneath them is missing.
+- **A dependency is a decision:** you take on its bugs, its updates and its ideas. Use what is there first, and ask.
+
+## Changing what is there
+
+1. **Find the owner.** Read the code and what calls it, and say in a sentence where this change belongs. If the honest answer is two places, law 5 is broken: fix that first.
+2. **Fix the cause,** where it starts, not each place it shows.
+3. **Make the change easy, then make the easy change,** as two commits. The first alters nothing a person can see.
+4. **Test what it does,** through what the module exports, so the test survives the next rewrite.
+5. **Write down why,** in `docs/architecture.md`, when the next person would wonder: what was decided, what was turned down, and what would make you decide again.
+
+A check that stops you is usually right about the design: look for the missing piece before asking for an exception. A
+real exception goes in `tenets.config.ts` with its reason, and is reported once it isn't needed.

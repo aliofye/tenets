@@ -7,4 +7,5 @@
 - **Files** hold at most 400 lines (300 for `.tsx`) and are camelCase. A test sits beside the one file it tests: `price.test.ts` for `price.ts`. Split a file by what it does, not by trimming it.
 - **Errors** are never dropped in silence: show it, return it or log it.
 - **Imports** are named, never default, and go one way: `shared/` holds code every side runs, and imports none of them.
-- `seed.config.ts` holds this project's own rules, such as which folders may import which.
+- **The app never imports `@aliofye/tenets`** ✓: it must run without it. A helper comes in as code of your own, with `bunx tenets copy`.
+- `tenets.config.ts` holds this project's own rules, such as which folders may import which.
