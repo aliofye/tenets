@@ -1,3 +1,4 @@
+import { startChant } from './chant';
 import { findAll } from './dom';
 import { startLive } from './live';
 import { startPacks } from './packs';
@@ -25,4 +26,5 @@ for (const button of findAll('[data-copy]'))
   });
 startPacks();
 startRotator();
+startChant();
 startLive();

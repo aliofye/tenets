@@ -40,7 +40,7 @@ const HEAD = `<head><meta charset="utf-8"><meta name="viewport" content="width=d
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=JetBrains+Mono:wght@500&display=swap"><link rel="stylesheet" href="style.css"></head>`;
 
 const FOOTER = `<footer><p>The pictures are by <a href="https://en.wikipedia.org/wiki/Gustave_Dor%C3%A9">Gustave Doré</a> (1832–1883), drawn for the Bible of 1866 and cut into wood by the engravers who signed beside him.</p>
-<p>The great T is a 16th-century woodcut, now in the <a href="https://collections.lacma.org">Los Angeles County Museum of Art</a>. The letters are Igino Marini’s revival of the Fell types.</p></footer>`;
+<p>The great T is a 16th-century woodcut, now in the <a href="https://collections.lacma.org">Los Angeles County Museum of Art</a>. The letters are Igino Marini’s revival of the Fell types. The chant is the Dies irae, recorded by <a href="https://commons.wikimedia.org/wiki/File:Dies.irae.ogg">Membeth</a>.</p></footer>`;
 
 /** The page, made from the packs themselves, so it always says what they do. */
 export const page = (): string => `<!doctype html>
@@ -48,6 +48,6 @@ export const page = (): string => `<!doctype html>
 <body><main id="top">${hero(tenets.length)}${steps()}${live()}
 <section class="tenets" id="tenets"><div class="find"><h2>The tenets</h2><label for="find">Find a tenet <input id="find" type="search" autocomplete="off" placeholder="promise"></label></div>
 ${contents(packs)}<p id="none" role="status" hidden>No tenet says that yet.</p>
-<div id="packs">${packSections(packs, fill)}</div></section>${start()}</main>${FOOTER}
+<div id="packs">${packSections(packs, fill)}</div></section>${start()}</main>${FOOTER}<p id="verse" hidden><i lang="la"></i><span></span></p>
 <script src="main.js"></script></body></html>
 `;

@@ -495,3 +495,38 @@ footer p {
     scroll-behavior: auto;
   }
 }
+
+nav button {
+  font-size: 20px;
+  font-style: italic;
+  white-space: nowrap;
+  color: var(--red);
+}
+nav button:hover {
+  text-decoration: underline;
+}
+#verse:not([hidden]) {
+  position: fixed;
+  z-index: 1;
+  bottom: 24px;
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 12px 24px 14px;
+  text-align: center;
+  text-wrap: balance;
+  color: #fff;
+  background: var(--ink);
+}
+#verse i {
+  display: block;
+  font-size: 18px;
+  color: #ff9a94;
+}
+@media (min-width: 861px) {
+  #verse:not([hidden]) {
+    left: 75%;
+    max-width: calc(50vw - 48px);
+  }
+}
