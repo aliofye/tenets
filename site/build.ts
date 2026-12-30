@@ -45,9 +45,9 @@ const page = (): string => {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tenets</title><meta name="description" content="${ABOUT}"><meta property="og:title" content="Tenets"><meta property="og:description" content="${ABOUT}">
-<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Rubik:wght@400;500;700;900&display=swap"><link rel="stylesheet" href="style.css"></head>
-<body><nav aria-label="Page"><a class="home" href="#top">${logo}Tenets</a><a href="#try-it">Try it</a><a href="#packs">Packs</a><a href="https://github.com/aliofye/tenets">GitHub</a></nav>
+<body><nav aria-label="Page"><a class="home" href="#top">${logo}</a><a href="#try-it">Try it</a><a href="#packs">Packs</a><a href="https://github.com/aliofye/tenets">GitHub</a></nav>
 <main id="top">${hero(packs, tenets.length)}${live()}${scenes()}${start()}${yours()}
 <section class="band packs" id="packs"><div class="find"><h2>All ${tenets.length} tenets</h2>
 <label for="find">Find a tenet<input id="find" type="search" autocomplete="off" placeholder="imports, promise, commit"></label>
@@ -62,5 +62,5 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT);
 writeFileSync(join(OUT, 'index.html'), page());
 await Bun.build({ entrypoints: [join(HERE, 'client/main.ts')], outdir: OUT, minify: true, format: 'iife', define: { 'import.meta.dirname': '""' } });
-for (const file of ['style.css', 'logo.svg']) cpSync(join(HERE, file), join(OUT, file));
+for (const file of ['style.css', 'logo.svg', 'icon.svg']) cpSync(join(HERE, file), join(OUT, file));
 console.log(`${join(OUT, 'index.html')}: ${tenets.length} tenets in ${packs.length} packs`);

@@ -1,6 +1,4 @@
-<img src="site/logo.svg" alt="" width="120">
-
-# Tenets
+<h1><img src="site/logo.svg" alt="Tenets" width="420"></h1>
 
 What you hold to be true of good code, taught to whoever writes it and checked as it grows.
 
