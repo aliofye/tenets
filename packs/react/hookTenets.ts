@@ -57,6 +57,26 @@ export const Clock = () => {
     review: { changes: /useState|useReducer|createContext/ },
   },
   {
+    id: 'react/no-contradictory-state',
+    says: 'What excludes each other is one `status`, not a flag for each',
+    why: 'Two flags can both be true, and the page then loads and fails at once',
+    how: "`useState<'typing' | 'sending' | 'sent'>('typing')`. A union that holds what goes with each case is better still",
+    source: learn('Choosing the State Structure', 'learn/choosing-the-state-structure'),
+    check: lint({ 'tenets/contradictory-state': 'error' }, { ignoreTests: true }),
+    review: { changes: /useState|useReducer/ },
+    example: {
+      'useSend.ts': `import { useState } from 'react';
+
+export const useSend = () => {
+  const [isSending, setIsSending] = useState(false);
+  const [isSent, setIsSent] = useState(false); // ✗
+  const [isOpen, setIsOpen] = useState(false);
+  return { isSending, setIsSending, isSent, setIsSent, isOpen, setIsOpen };
+};
+`,
+    },
+  },
+  {
     id: 'react/rules-of-hooks',
     says: 'Hooks follow the Rules of Hooks, and list their dependencies',
     why: 'React tells hooks apart by their order, and runs an effect again only for what it lists',

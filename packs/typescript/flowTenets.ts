@@ -28,6 +28,30 @@ export const late = () => {
     },
   },
   {
+    id: 'typescript/no-param-mutation',
+    says: 'A function never changes a value it was given',
+    why: 'Whoever called still holds it, and nothing where they call says that it is now something else',
+    how: 'Return a new value: `[...orders, order]`, `{ ...order, total }`, `orders.toSorted()`. What the function made itself it may change, and so it may an answer on its way out, an element of the page or a draft',
+    source: eslint('no-param-reassign'),
+    check: lint({ 'tenets/no-param-mutation': 'error' }, { ignoreTests: true }),
+    review: { changes: /\.(?:set|add|delete|push|sort|splice)\(|[\w\])]\.\w+\s*[-+*]?=[^=>]/ },
+    example: {
+      'orders.ts': `type Order = { total: number; lines: number[] };
+
+export const discount = (order: Order): void => {
+  order.total = 0; // ✗
+  order.lines.push(-1); // ✗
+};
+export const discounted = (order: Order): Order => ({ ...order, total: 0 });
+export const totals = (orders: Order[]): number[] => {
+  const all: number[] = [];
+  for (const { total } of orders) all.push(total);
+  return all;
+};
+`,
+    },
+  },
+  {
     id: 'typescript/no-use-before-define',
     says: 'No variable or class is used before it is defined',
     why: 'It throws as the module loads. One used inside a function that runs later is fine, so a helper can sit below what calls it',

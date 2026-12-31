@@ -1,7 +1,7 @@
-import { imports, importsIn } from '../../checks';
+import { imports, importsIn, lint } from '../../checks';
 import { fileIn } from '../../engine/paths';
 import type { Check, Folders, Tenet } from '../../engine/types';
-import { FEATURES, PUBLISHED_INTERFACE } from '../sources';
+import { FEATURES, GATEWAY, PUBLISHED_INTERFACE } from '../sources';
 
 /** The parts of an app built with React, by name: for `web`, `webFeatures` is `{web}/features`. */
 export const appFolders = (app: 'web' | 'mobile'): Folders => ({
@@ -10,6 +10,7 @@ export const appFolders = (app: 'web' | 'mobile'): Folders => ({
   [`${app}Lib`]: `{${app}}/lib`,
   [`${app}Api`]: `{${app}}/api`,
   [`${app}Frame`]: `{${app}}/app`,
+  [`${app}Stores`]: `{${app}}/stores`,
 });
 
 type App = { pack: string; app: 'web' | 'mobile' };
@@ -91,6 +92,36 @@ const noCrossApp = ({ pack, app }: App): Tenet => {
   };
 };
 
+const gateway = ({ pack, app }: App): Tenet => ({
+  id: `${pack}/gateway`,
+  says: `Only {${app}Api}/ calls the server`,
+  why: 'An address, a header and what a failure looks like are then known in one place, and a screen can be tested without a network',
+  how: `Name the call for what the app wants in {${app}Api}/, and use it from a hook`,
+  source: GATEWAY,
+  check: lint({ 'tenets/no-direct-network': 'error' }, { files: [`{${app}}`], ignores: [`{${app}Api}`], ignoreTests: true }),
+  review: { files: [`{${app}}`], changes: /axios|\bfetch|https?:|socket/i },
+  example: {
+    [`{${app}Features}/orders/useOrders.ts`]: "export const load = () => fetch('/api/orders'); // ✗\nexport const again = (query: Query) => query.refetch();\n",
+    [`{${app}Api}/orders.ts`]: "export const orders = () => fetch('/api/orders');\n",
+  },
+});
+
+const sharedState = ({ pack, app }: App): Tenet => ({
+  id: `${pack}/shared-state-in-stores`,
+  says: `State that outlives a component is in a store, in {${app}Stores}/ or a feature's \`stores\`, and never in a variable of a module`,
+  why: 'Nothing draws again when a variable changes, and every test and screen shares it without saying so',
+  how: 'Give it to a component that holds it, or to a store that components subscribe to (`useSyncExternalStore`, or a library of your choice)',
+  source: FEATURES,
+  check: lint(
+    { 'tenets/no-module-state': 'error' },
+    { files: [`{${app}}`], ignores: [`{${app}Stores}`, `{${app}Features}/*/stores`, `{${app}Api}`], ignoreTests: true },
+  ),
+  example: {
+    [`{${app}Lib}/sound.ts`]: 'const sound = { on: true };\nexport const mute = (): void => {\n  sound.on = false; // ✗\n};\n',
+    [`{${app}Stores}/sound.ts`]: 'const sound = { on: true };\nexport const mute = (): void => {\n  sound.on = false;\n};\n',
+  },
+});
+
 /** What holds for an app built with React, wherever people use it. */
 export const appTenets = (pack: string, app: 'web' | 'mobile'): Tenet[] =>
-  [unidirectional, noCrossFeature, publishedInterface, noCrossApp].map((make) => make({ pack, app }));
+  [unidirectional, noCrossFeature, publishedInterface, noCrossApp, gateway, sharedState].map((make) => make({ pack, app }));

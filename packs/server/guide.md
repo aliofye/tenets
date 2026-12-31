@@ -13,3 +13,6 @@ The server is in `{server}/`, and `bun run dev:server` starts it. Use the parts 
 | Code an app runs too | `{shared}/` |
 
 `{server}/main.ts` starts the server, and does nothing else.
+
+A service reaches files, the network and the database only through `{store}/` and `{integrations}/`, and is given the time: `(order, now = Date.now())`,
+or a `clock` it asks when it needs to know it more than once.
