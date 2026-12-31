@@ -1,5 +1,5 @@
 import { expect, it } from 'bun:test';
-import { explained, guidesOf, listed, uncheckedGuide } from './guide';
+import { explained, guidesOf, listed } from './guide';
 import { projectOf } from './project';
 import { madeUp } from './repo';
 import type { Pack } from './types';
@@ -42,8 +42,4 @@ it('explains one, with its example, and lists them all', () => {
   expect(explained(project, 'http/kind')).toContain('Off here: nobody reads them');
   expect(listed(project)).toMatch(/✓ {2}http\/thin .*\n· {2}own\/one .*\n- {2}http\/kind .*\(off: nobody reads them\)/);
   expect(() => explained(project, 'http/none')).toThrow('There is no tenet http/none');
-});
-
-it('gives a reviewer only what no check sees, each with its id', () => {
-  expect(uncheckedGuide(project)).toBe('- **One.** Two. [own/one]');
 });

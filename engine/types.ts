@@ -57,6 +57,14 @@ export type Check = {
   lint?: LintRules;
 };
 
+/** What in a change puts a tenet in question, so that a reviewer hears of it then and not every time. */
+export type Review = {
+  /** The files it is about: the project's own modules when not said. */
+  files?: FilePattern[];
+  /** What a line that was added or taken out says. Any line will do when not said. */
+  changes?: RegExp;
+};
+
 /** Who says so, and where to read it. */
 export type Source = { name: string; url: string };
 
@@ -79,8 +87,13 @@ export type Tenet = {
   how?: string;
   /** How to notice you broke it, for what no check can see. */
   sign?: string;
-  /** How it is checked. Without one it is only taught. */
+  /** How it is checked. Without one a reviewer reads for it. */
   check?: Check | Check[];
+  /**
+   * When a change needs someone to read it for this tenet. One without a check is always read for, and this narrows when. One
+   * with a check has it only when the check sees a part of what the tenet asks.
+   */
+  review?: Review;
   /** Files with something wrong in each line that ends in `✗`, and nothing wrong in the rest. */
   example?: Files;
   /** `warn` shows what breaks it and fails nothing. A project can say otherwise under `rules`. */

@@ -20,16 +20,19 @@ export const sourcesOf = ({ source = [] }: Tenet): Source[] => [source].flat();
 export const isOpinion = (tenet: Tenet, packs: Pack[]): boolean =>
   tenet.opinionated === true || packs.some(({ opinionated, tenets }) => opinionated === true && tenets?.includes(tenet) === true);
 
+/** Whether someone has to read for it: no check sees it, or only a part of it. */
+export const needsReview = (tenet: Tenet): boolean => checksOf(tenet).length === 0 || tenet.review !== undefined;
+
+const markOf = (tenet: Tenet): string => {
+  if (checksOf(tenet).length === 0) return '';
+  return needsReview(tenet) ? ' ✓ (in part)' : ' ✓';
+};
+
 /** A tenet in the words a person or an agent reads before writing code. */
-const taught = (tenet: Tenet): string => {
+export const taught = (tenet: Tenet): string => {
   const { says, why, how, sign } = tenet;
   const sources = sourcesOf(tenet).map(({ name }) => name);
-  return [
-    `- **${says}.**${checksOf(tenet).length > 0 ? ' ✓' : ''} ${why}.`,
-    how && `${how}.`,
-    sign && `*You broke it when ${sign}.*`,
-    sources.length > 0 && `(${sources.join('; ')})`,
-  ]
+  return [`- **${says}.**${markOf(tenet)} ${why}.`, how && `${how}.`, sign && `*You broke it when ${sign}.*`, sources.length > 0 && `(${sources.join('; ')})`]
     .filter(Boolean)
     .join(' ');
 };
@@ -53,15 +56,6 @@ const ownGuide = ({ config, fill }: Project): string =>
 export const guidesOf = (project: Project): { name: string; text: string }[] =>
   [...project.packs.map((pack) => ({ name: pack.name, text: packGuide(project, pack) })), { name: 'project', text: ownGuide(project) }].filter(
     ({ text }) => text,
-  );
-
-/** What no check sees, for whoever reviews a change. */
-export const uncheckedGuide = ({ tenets, fill }: Project): string =>
-  fill(
-    tenets
-      .filter((tenet) => checksOf(tenet).length === 0)
-      .map((tenet) => `${taught(tenet)} [${tenet.id}]`)
-      .join('\n'),
   );
 
 /** Writes the guides where the project's agents find them. */
@@ -96,14 +90,19 @@ export const explained = ({ tenets, off, fill, config, packs }: Project, id: str
   return [fill(parts.join('\n')), ...files].join('\n\n');
 };
 
+const signOf = (tenet: Tenet): string => {
+  if (checksOf(tenet).length === 0) return '·';
+  return needsReview(tenet) ? '◐' : '✓';
+};
+
 /** Every tenet in a line, with whether it is checked, only taught, or off. */
 export const listed = ({ tenets, off, fill, packs }: Project): string => {
   const width = Math.max(...[...tenets, ...off.map(({ tenet }) => tenet)].map(({ id }) => id.length));
   const lineOf = (tenet: Tenet, mark: string) => `${mark}${isOpinion(tenet, packs) ? '~' : ' '} ${tenet.id.padEnd(width)}  ${fill(tenet.says)}`;
   return [
-    ...tenets.map((tenet) => lineOf(tenet, checksOf(tenet).length > 0 ? '✓' : '·')),
+    ...tenets.map((tenet) => lineOf(tenet, signOf(tenet))),
     ...off.map(({ tenet, reason }) => `${lineOf(tenet, '-')} (off: ${reason})`),
     '',
-    '✓ checked   · only taught   - off   ~ an opinion, with no source',
+    '✓ checked   ◐ checked in part   · read for in review   - off   ~ an opinion, with no source',
   ].join('\n');
 };

@@ -2,7 +2,24 @@ import type { Config, Pack, Tenet, Tool } from './engine/types';
 
 export { exampleProblems } from './engine/examples';
 export { fileIn, targetIn } from './engine/paths';
-export type { Check, Config, Files, Finding, Job, LintRules, Pack, FilePattern, Folders, Project, Repo, Rule, Source, Tenet, Tool } from './engine/types';
+export type {
+  Check,
+  Config,
+  Files,
+  Finding,
+  Job,
+  LintRules,
+  Pack,
+  FilePattern,
+  Folders,
+  Project,
+  Repo,
+  Review,
+  Rule,
+  Source,
+  Tenet,
+  Tool,
+} from './engine/types';
 export type { MacWindow, OwnMeasure, PageBudget, Perf, PerfPage } from './perf/types';
 
 /** What a project decides for itself, in its tenets.config.ts. */

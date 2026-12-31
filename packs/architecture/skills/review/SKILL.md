@@ -21,13 +21,13 @@ Ask it for these, each with its file, line and an input or a state that makes it
 - what fails without anyone hearing of it, or breaks when two happen at once;
 - a test that was weakened, or would pass without the change;
 - a secret, or input from outside that is trusted;
-- a tenet that is broken where no check looks. `bunx tenets guide --unchecked` prints those, each with its id: have it go through them one by one, and name the id with what it finds.
+- a tenet that is broken where no check looks. `bunx tenets review` prints the ones this change puts in question, each with its id and files: have it go through them one by one, and answer each.
 
 No style remarks: the checks have those.
 
 ## 3. Confirm, then fix
 
-A finding is a claim. Read the code, or make it happen, before you change anything, and drop what doesn't hold up. Fix the cause of each real one, with a test that fails without the fix, and run the checks again.
+A finding is a claim. Read the code, or make it happen, before you change anything, and drop what doesn't hold up. Fix the cause of each real one, with a test that fails without the fix, and run the checks again. Then `bunx tenets review --done`, so nobody is asked about the same code twice.
 
 ## 4. Say what came of it
 

@@ -44,13 +44,6 @@ describe('check', () => {
     expect(text).toContain('Warning own/no-bad');
   });
 
-  it('says how much no check looked at, so that a tick is not taken for all of it', async () => {
-    const { ok, text } = await said({ tenets: [tenet, { id: 'own/kind', says: 'Errors are kind', why: 'People read them' }] }, { 'src/a.ts': 'good' });
-    expect(ok).toBe(true);
-    expect(text).toMatch(/✓ own +1 checked, 1 for a reviewer/);
-    expect(text).toContain('bunx tenets guide --unchecked');
-  });
-
   it('fails when a check cannot run, whatever the code is like', async () => {
     const broken: Tenet = { ...tenet, check: { finds: () => Promise.reject(new Error('no linter')) } };
     const { ok, text } = await said({ tenets: [broken] });

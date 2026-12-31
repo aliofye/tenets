@@ -2,6 +2,9 @@
 export const withoutComments = (source: string): string =>
   source.replace(/^\s*\/\*[\s\S]*?\*\//gm, (comment) => comment.replace(/[^\n]/g, '')).replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
 
+/** A pattern that keeps no place between two tries, as one with the `g` or `y` flag does. */
+export const withoutPlace = (pattern: RegExp): RegExp => new RegExp(pattern, pattern.flags.replaceAll(/[gy]/g, ''));
+
 /** The line, counted from 1, that a place in a text is on. */
 export const lineAt = (source: string, index: number): number => source.slice(0, index).split('\n').length;
 
