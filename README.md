@@ -1,5 +1,9 @@
 <h1><img src="site/logo.svg" alt="Tenets" width="300"></h1>
 
+> [!WARNING]
+> **Tenets is pre-alpha. Do not use it in production.** Any version may break what the last one did, and an update may turn a green
+> check red. Pin the version you use, and read the [changelog](CHANGELOG.md) before you take the next.
+
 What recognised experts and the authors of your tools say good code is, taught to whoever writes it and checked as it grows.
 
 A **tenet** is one sentence about good code, with its reason: "A route only translates HTTP", because then a job or a test can
@@ -17,7 +21,7 @@ your own.
 You need [Bun](https://bun.sh) 1.5 or newer, and git. The project itself can use npm, pnpm or yarn.
 
 ```sh
-bunx github:aliofye/tenets#v0.8.0 new my-app react-web hono
+bunx github:aliofye/tenets#v0.9.0 new my-app react-web hono
 ```
 
 That makes `my-app` with everything but the app (name no packs for plain TypeScript): types, lint, formatting, tests, git hooks and guides for agents. For the app
@@ -28,7 +32,7 @@ itself, open your agent there and say:
 **In a project you have,** your own files stay as they are:
 
 ```sh
-bunx github:aliofye/tenets#v0.8.0 add react-web hono
+bunx github:aliofye/tenets#v0.9.0 add react-web hono
 ```
 
 Is too much broken at once? `bunx tenets baseline` lets past what is there today, in `tenets.baseline.json`. Each count may only

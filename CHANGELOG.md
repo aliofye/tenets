@@ -3,6 +3,25 @@
 What each version changes for a project that uses Tenets, and what to do about it. Earlier versions are in the
 [commits](https://github.com/aliofye/tenets/commits/main).
 
+## 0.9.0
+
+An update may turn a green check red. `bunx tenets baseline` lets past what is there today.
+
+### Added
+
+- `typescript/no-param-mutation`: a function never changes a value it was given, with an assignment or with `push`, `sort` or `set`.
+- `server/ports-and-adapters`: only the store, the integrations and HTTP reach files, the network or a database. The server's `main`, `config` and `env`, and scripts, may too.
+- `server/injected-clock`: a service is given the time and chance, as in `(order, now = Date.now())`.
+- `server/stateless-processes`: no module of the server keeps state, apart from the store and the integrations.
+- `react-web/gateway` and `react-native/gateway`: only the app's `api` folder calls the server.
+- `react-web/shared-state-in-stores` and `react-native/shared-state-in-stores`: what outlives a component is in a store. The folders `webStores` and `mobileStores` say where.
+- `react/no-contradictory-state`: one `status`, not `isSending` beside `isSent`.
+- `lint(rules, { ignores })`: folders a lint rule doesn't hold for.
+
+### Fixed
+
+- Two tenets that hold different files to one lint rule each report what is in theirs, and nothing else.
+
 ## 0.8.0
 
 An update may turn a green check red. `bunx tenets baseline` lets past what is there today.
