@@ -3,7 +3,7 @@
 What each version changes for a project that uses Tenets, and what to do about it. Earlier versions are in the
 [commits](https://github.com/aliofye/tenets/commits/main).
 
-## Unreleased
+## 0.8.0
 
 An update may turn a green check red. `bunx tenets baseline` lets past what is there today.
 

@@ -17,7 +17,7 @@ your own.
 You need [Bun](https://bun.sh) 1.5 or newer, and git. The project itself can use npm, pnpm or yarn.
 
 ```sh
-bunx github:aliofye/tenets#v0.7.0 new my-app react-web hono
+bunx github:aliofye/tenets#v0.8.0 new my-app react-web hono
 ```
 
 That makes `my-app` with everything but the app (name no packs for plain TypeScript): types, lint, formatting, tests, git hooks and guides for agents. For the app
@@ -28,7 +28,7 @@ itself, open your agent there and say:
 **In a project you have,** your own files stay as they are:
 
 ```sh
-bunx github:aliofye/tenets#v0.7.0 add react-web hono
+bunx github:aliofye/tenets#v0.8.0 add react-web hono
 ```
 
 Is too much broken at once? `bunx tenets baseline` lets past what is there today, in `tenets.baseline.json`. Each count may only
