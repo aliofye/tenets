@@ -39,8 +39,8 @@ const startsRegex = (code: string): boolean => {
 const LITERAL = "'";
 const JOINED = /'\s*\+\s*$/;
 
-/** An open template literal: where it started, the text read so far, the braces open in its current `${…}`, and the literal it is added to. */
-type Template = { start: number; text: number; braces: number; joins: Found | undefined };
+/** An open template literal: where it started, the text read so far, the braces open in its current `${…}`, and where in what was found the literal it is added to is. */
+type Template = { start: number; text: number; braces: number; joins: number | undefined };
 
 /**
  * Reads a source's string and template literals, stepping over comments and regular expressions. A template's
@@ -84,13 +84,14 @@ class Scanner {
     this.code += stands;
   };
 
-  /** The literal just read, when what comes next is added to it: `'one ' + 'two'` is one text, however it is split. */
-  private readonly joined = (): Found | undefined => (JOINED.test(this.code) ? this.found.at(-1) : undefined);
+  /** Where the literal just read is, when what comes next is added to it: `'one ' + 'two'` is one text, however it is split. */
+  private readonly joined = (): number | undefined => (JOINED.test(this.code) && this.found.length > 0 ? this.found.length - 1 : undefined);
 
   /** Keeps a literal, as part of the one it is added to if there is one. */
-  private readonly keep = (literal: Found, joins: Found | undefined): void => {
-    if (joins) joins.length += literal.length;
-    else this.found.push(literal);
+  private readonly keep = (literal: Found, joins: number | undefined): void => {
+    const first = joins === undefined ? undefined : this.found[joins];
+    if (joins === undefined || !first) this.found.push(literal);
+    else this.found[joins] = { ...first, length: first.length + literal.length };
   };
 
   private readonly quoted = (start: number): void => {

@@ -13,24 +13,11 @@ const lineIndex = (text) => {
   };
 };
 
-/** The functions nested anywhere inside `node`, without descending into them. */
-const nestedFunctions = (node, found = []) => {
-  if (!node || typeof node !== 'object') return found;
-  if (Array.isArray(node)) {
-    // Call arguments and array items: a function there (`app.get(path, (context) => …)`) is nested too.
-    for (const child of node) {
-      if (FUNCTIONS.has(child?.type)) found.push(child);
-      else nestedFunctions(child, found);
-    }
-    return found;
-  }
-  for (const [key, value] of Object.entries(node)) {
-    if (key === 'parent' || !value || typeof value !== 'object') continue;
-    if (FUNCTIONS.has(value.type)) found.push(value);
-    else nestedFunctions(value, found);
-  }
-  return found;
-};
+/** The functions nested anywhere inside `node`, without descending into them: call arguments and array items too. */
+const nestedFunctions = (node) =>
+  Object.entries(node ?? {})
+    .filter(([key, value]) => key !== 'parent' && value !== null && typeof value === 'object')
+    .flatMap(([, value]) => (FUNCTIONS.has(value.type) ? [value] : nestedFunctions(value)));
 
 const functionLength = {
   meta: {
