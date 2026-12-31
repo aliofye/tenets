@@ -1,4 +1,4 @@
-import { imports } from '../../checks';
+import { imports, lines } from '../../checks';
 import type { Pack, Repo, Tenet } from '../../engine/types';
 import { typescript } from '../typescript/pack';
 import { editedMigrations } from './migrations';
@@ -20,6 +20,9 @@ const tenets: Tenet[] = [
     why: 'The two then never disagree',
     how: 'Edit the schema, generate, and commit both',
     source: { name: 'Drizzle, Migrations', url: 'https://orm.drizzle.team/docs/migrations' },
+    check: lines({ pattern: /^(?!.*(?:local|test|dev)).*\bdrizzle-kit\s+push\b/i, files: ['**/package.json', '.github', '{scripts}'], inTexts: true }),
+    review: { files: ['{store}'] },
+    example: { 'package.json': '{ "scripts": {\n  "db:push": "drizzle-kit push", ✗\n  "db:generate": "drizzle-kit generate"\n} }\n' },
   },
   {
     id: 'drizzle/immutable-migrations',

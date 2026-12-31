@@ -1,10 +1,11 @@
-import { command, lines, lint } from '../../checks';
+import { command, lines, lint, requires } from '../../checks';
 import type { Check, Pack, Tenet } from '../../engine/types';
 import { cwe, owasp } from '../sources';
 import { typescript } from '../typescript/pack';
 import { builtSql } from './injection';
 import { KEY, secretFiles } from './leaks';
 import { unsafeHtml } from './unsafeHtml';
+import { quickHashes, uploadNames } from './uploads';
 
 const LOCKFILES = ['bun.lock', 'bun.lockb', 'package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock'];
 
@@ -80,6 +81,11 @@ const inputTenets: Tenet[] = [
     how: 'Compare the parsed host with a list of those allowed. When any address must do, refuse private ones after looking the name up, and follow no redirect',
     sign: 'a URL from a request reaches `fetch` as it came',
     source: owasp('Server-Side Request Forgery Prevention', 'Server_Side_Request_Forgery_Prevention'),
+    check: lines({ pattern: /(?<![.\w])fetch\(\s*(?:new URL\(\s*)?(?:await\s+)?(?:\w+\.)?req(?:uest)?\.(?:query|param|body|params|json|header)\b/ }),
+    review: { files: ['{server}'], changes: /fetch\(|new URL\(|redirect/ },
+    example: {
+      '{http}/preview.ts': "export const preview = (c: Context) => fetch(c.req.query('url')); // ✗\nexport const rates = () => fetch(RATES);\n",
+    },
   },
   {
     id: 'security/file-upload',
@@ -87,6 +93,19 @@ const inputTenets: Tenet[] = [
     why: 'Its name and its type are whatever the sender wrote',
     how: 'Keep it outside what the server hands out, and serve it from another address or as a download',
     source: owasp('File Upload', 'File_Upload'),
+    check: [
+      requires({
+        when: { pattern: /\binstanceof (?:File|Blob)\b|\bas (?:File|Blob)\b|\bz\.(?:file|instanceof\(File)\b/, files: ['{server}'] },
+        needs: { pattern: /\bbodyLimit\b|\bmaxRequestBodySize\b|\.size\s*[<>]|\bfileSize\b|\bfile\(\)[^;]*\.max\(/ },
+        says: 'takes a file of any size',
+      }),
+      lines({ pattern: uploadNames, files: ['{server}'] }),
+    ],
+    review: { files: ['{server}'], changes: /formData|parseBody|upload|\bfile\b/i },
+    example: {
+      '{server}/upload.ts':
+        "export const isFile = async (request: Request) => (await request.formData()).get('file') instanceof File; // ✗\nexport const path = join('uploads', file.name); // ✗\nexport const own = join('uploads', randomUUID());\n",
+    },
   },
 ];
 
@@ -102,6 +121,7 @@ const accessTenets: Tenet[] = [
       owasp('Authorization', 'Authorization'),
       { name: 'OWASP Top 10:2025, A01 Broken Access Control', url: 'https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/' },
     ],
+    review: { files: ['{http}', '{server}'], changes: /\.(?:get|post|put|patch|delete|route|use)\(|\bauth|session|\buser/i },
   },
   {
     id: 'security/password-storage',
@@ -109,6 +129,14 @@ const accessTenets: Tenet[] = [
     why: 'When the data leaks, a quick hash such as SHA-256 is guessed by the billion',
     how: '`Bun.password.hash` does it by default. Better still, leave passwords to an identity provider',
     source: owasp('Password Storage', 'Password_Storage'),
+    check: lines({
+      pattern: quickHashes,
+    }),
+    review: { changes: /passw/i },
+    example: {
+      'server/users.ts':
+        "export const quick = (password: string) => createHash('sha256').update(password).digest('hex'); // ✗\nexport const slow = (password: string) => Bun.password.hash(password);\n",
+    },
   },
   {
     id: 'security/session-cookies',
@@ -125,6 +153,13 @@ const accessTenets: Tenet[] = [
     why: 'When a script does get in, the browser refuses to run it',
     how: "Set them in one place: Hono has `secureHeaders`. Start from `default-src 'self'`, and add what the page needs",
     source: owasp('HTTP Security Response Headers', 'HTTP_Headers'),
+    check: requires({
+      when: { pattern: /content-type['"`]?\s*[:,]\s*['"`]text\/html|\bfrom ['"][^'"]+\.html['"]/i, files: ['{server}'] },
+      needs: { pattern: /Content-Security-Policy|\bcontentSecurityPolicy\b|\bhelmet\(/i },
+      says: 'sends a page, and no Content Security Policy with it',
+    }),
+    review: { files: ['{server}', '**/*.html'], changes: /secureHeaders|Policy|headers|text\/html/i },
+    example: { '{server}/main.ts': "import page from '../web/index.html'; // ✗\n" },
   },
 ];
 

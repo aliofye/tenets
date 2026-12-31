@@ -1,6 +1,7 @@
 import { lines, lint, TESTS } from '../../checks';
 import type { Pack, Source, Tenet } from '../../engine/types';
 import { typescript } from '../typescript/pack';
+import { pyramid, regression, sharedState } from './suite';
 
 const jest = (rule: string): Source => ({
   name: `eslint-plugin-jest, ${rule}`,
@@ -26,6 +27,7 @@ const tenets: Tenet[] = [
     how: 'Go through what the module exports, or what a person sees and presses. Name the test for what should happen',
     sign: 'you changed how it works, not what it does, and a test failed',
     source: [google(12, 'Unit Testing'), { name: 'Dodds, Testing Implementation Details', url: 'https://kentcdodds.com/blog/testing-implementation-details' }],
+    review: { files: TESTS },
   },
   {
     id: 'testing/accessible-queries',
@@ -121,6 +123,15 @@ const tenets: Tenet[] = [
     how: 'Run the real module, and a real database in memory. Fake only what is slow, costs money or belongs to someone else, at the gateway, and check the gateway itself against the real one now and then',
     sign: 'a test sets up more than it checks',
     source: [google(13, 'Test Doubles'), playwright('avoid-testing-third-party-dependencies')],
+    // Its gateways are for faking, and go by. Another module may be slow too, and a path doesn't say.
+    severity: 'warn',
+    check: lines({
+      pattern: /\b(?:mock\.module|(?:jest|vi)\.(?:mock|doMock))\(\s*['"`]\.{1,2}\/(?!.*\b(?:api|integrations|gateways?|clients?)\b)/,
+      files: TESTS,
+      inTexts: true,
+    }),
+    review: { files: TESTS, changes: /mock|spy|fake|stub/i },
+    example: { 'server/orders.test.ts': "mock.module('./price', () => ({ price: () => 1 })); // ✗\nmock.module('stripe', () => ({ charge }));\n" },
   },
   {
     id: 'testing/isolated-tests',
@@ -131,6 +142,12 @@ const tenets: Tenet[] = [
       playwright('make-tests-as-isolated-as-possible'),
       { name: 'Fowler, Eradicating Non-Determinism in Tests', url: 'https://martinfowler.com/articles/nonDeterminism.html#LackOfIsolation' },
     ],
+    check: lines({ pattern: sharedState, files: TESTS, inTexts: true }),
+    review: { files: TESTS, changes: /before|after|mock|env|write|mkdir|globalThis/i },
+    example: {
+      'cart.test.ts': "let cart = []; // ✗\nit('adds', () => {\n  cart.push(1);\n});\n",
+      'list.test.ts': 'let list = [];\nbeforeEach(() => {\n  list = [];\n});\n',
+    },
   },
   {
     id: 'testing/test-pyramid',
@@ -141,6 +158,13 @@ const tenets: Tenet[] = [
       { name: 'Vocke, The Practical Test Pyramid', url: 'https://martinfowler.com/articles/practical-test-pyramid.html' },
       google(11, 'Testing Overview'),
     ],
+    check: pyramid,
+    review: { files: TESTS, changes: /playwright|page\.|cypress/ },
+    example: {
+      'e2e/pay.spec.ts': "import { test } from '@playwright/test'; // ✗\n",
+      'e2e/signIn.spec.ts': "import { test } from '@playwright/test';\n",
+      'cart.test.ts': "import { it } from 'bun:test';\n",
+    },
   },
   {
     id: 'testing/regression-test',
@@ -148,6 +172,9 @@ const tenets: Tenet[] = [
     why: 'It shows that you found the cause, and it cannot come back unseen',
     how: 'Write the test first, and see it fail for the reason you expect',
     source: { name: 'Vocke, The Practical Test Pyramid', url: 'https://martinfowler.com/articles/practical-test-pyramid.html' },
+    // Some fixes change nothing a test could see, such as a colour.
+    severity: 'warn',
+    check: regression,
   },
 ];
 

@@ -54,6 +54,7 @@ const tenets: Tenet[] = [
       { name: 'Hurff, The UI Stack', url: 'https://www.scotthurff.com/posts/why-your-user-interface-is-awkward-youre-ignoring-the-ui-stack/' },
       { name: 'Nielsen Norman Group, Empty States', url: 'https://www.nngroup.com/articles/empty-state-interface-design/' },
     ],
+    review: { files: ['**/*.tsx'], changes: /\buse[A-Z]\w*\(|isPending|isLoading|error/ },
   },
 ];
 

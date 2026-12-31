@@ -1,6 +1,7 @@
-import { pure, swallowedErrors } from '../../checks';
+import { lines, pure, swallowedErrors } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 import { ANTI_CORRUPTION, GATEWAY, LAYERS, PORTS_AND_ADAPTERS } from '../sources';
+import { unparsedJson } from './calls';
 import { designTenets } from './designTenets';
 
 /** Where the parts of an app are, by name. A project that keeps one elsewhere says so under `folders`, and every pack follows. */
@@ -29,6 +30,7 @@ const layerTenets: Tenet[] = [
     how: 'Entry points call services, services call the store and the gateways, and data comes back plain. When something below needs to reach up, pass it in',
     sign: 'a test of a rule needs a server or a browser',
     source: [LAYERS, PORTS_AND_ADAPTERS],
+    review: { changes: /\bimport\b/ },
   },
   {
     id: 'architecture/gateway',
@@ -37,6 +39,7 @@ const layerTenets: Tenet[] = [
     how: "Name the operation for what the app wants (`openChange`, not `ghPrCreate`), return the app's types, and hold it with the `imports` check: disallow the vendor, and ignore the folder that may use it",
     sign: "the vendor's name or types turn up in a service or on a screen",
     source: [GATEWAY, ANTI_CORRUPTION],
+    review: { changes: /\bfrom ['"][^.]|\bfetch\(|\bspawn|\bexec/ },
   },
   {
     id: 'architecture/functional-core-imperative-shell',
@@ -68,6 +71,17 @@ const layerTenets: Tenet[] = [
     how: "Turn a request, a file or a model's answer into a typed value, or an error, at the boundary, with a schema. Make illegal states unrepresentable: a union of the real cases, not five optional fields",
     sign: 'the same `if (!value)` appears three calls deep',
     source: { name: "King, Parse, don't validate", url: 'https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/' },
+    check: lines({ pattern: unparsedJson }),
+    review: { changes: /JSON\.parse|\.json\(|\bas [A-Z]|\?:|process\.env/ },
+    example: {
+      'server/orders.ts': `type Order = { id: string };
+declare const parsed: (value: unknown) => Order;
+
+export const read = (text: string) => JSON.parse(text) as Order; // ✗
+export const load = async (answer: Response) => (await answer.json()) as Order; // ✗
+export const fine = (text: string) => parsed(JSON.parse(text) as unknown);
+`,
+    },
   },
   {
     id: 'architecture/no-swallowed-errors',

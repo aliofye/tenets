@@ -1,6 +1,8 @@
+import { lines } from '../../checks';
 import type { Pack, Source, Tenet } from '../../engine/types';
 import { typescript } from '../typescript/pack';
 import { exportsUnlisted, filesUnlisted, hostBundled, typesMissing } from './published';
+import { changelogMissing, publishTokens } from './releases';
 
 const npm = (field: string): Source => ({
   name: `npm, package.json: ${field}`,
@@ -14,6 +16,7 @@ const tenets: Tenet[] = [
     why: 'Everyone who asked for `^2.1.0` gets the next minor without looking',
     how: 'What is exported is what you promise. Fewer accepted inputs, a new required one, or a newer runtime breaks someone too',
     source: { name: 'Semantic Versioning', url: 'https://semver.org/' },
+    review: { changes: /\bexport\b/ },
   },
   {
     id: 'library/changelog',
@@ -21,6 +24,9 @@ const tenets: Tenet[] = [
     why: 'A list of commits says what you did, not what they must do',
     how: 'Group it: added, changed, deprecated, removed, fixed, security. Put what breaks first',
     source: { name: 'Keep a Changelog', url: 'https://keepachangelog.com/en/1.1.0/' },
+    check: changelogMissing(),
+    review: { files: ['CHANGELOG.md', '**/package.json'] },
+    example: { 'package.json': '{ "name": "orders",\n  "version": "1.2.0" ✗\n}\n', 'CHANGELOG.md': '## 1.1.0\n' },
   },
   {
     id: 'library/exports',
@@ -75,6 +81,9 @@ const tenets: Tenet[] = [
       { name: 'npm, Trusted publishing', url: 'https://docs.npmjs.com/trusted-publishers' },
       { name: 'npm, Generating provenance statements', url: 'https://docs.npmjs.com/generating-provenance-statements' },
     ],
+    check: lines({ pattern: publishTokens, files: ['.github'], inTexts: true }),
+    review: { files: ['.github'], changes: /publish/ },
+    example: { '.github/workflows/release.yml': 'run: npm publish\nenv:\n  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} # ✗\npermissions:\n  id-token: write\n' },
   },
 ];
 

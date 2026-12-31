@@ -1,3 +1,4 @@
+import { imports } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 import { react } from '../react/pack';
 
@@ -11,6 +12,7 @@ const tenets: Tenet[] = [
     why: 'There is no library to work around, so no style to override and nothing to wrap',
     how: "Edit the file in the folder `components.json` names. No tenet looks at it, so it keeps shadcn's own style, and `bunx shadcn add <component> --diff` shows what changed upstream",
     source: { name: 'shadcn/ui, Introduction: Open Code', url: 'https://ui.shadcn.com/docs' },
+    review: { files: ['**/*.tsx'], changes: /components\/ui\// },
   },
   {
     id: 'shadcn/look-there-first',
@@ -18,6 +20,16 @@ const tenets: Tenet[] = [
     why: 'It works from the keyboard and looks like the rest already',
     how: "Look in the app's components first, then in shadcn's registry",
     opinionated: true,
+    check: imports({
+      disallow: ['@radix-ui/*', 'radix-ui', '@base-ui/react'],
+      allow: ['@radix-ui/react-icons', '@radix-ui/react-slot', '@radix-ui/react-visually-hidden', '@radix-ui/react-direction'],
+      allowTypeImports: true,
+      ignores: ['**/components/ui'],
+    }),
+    review: { files: ['**/*.tsx'], changes: /<(?:select|dialog|input|button|table|textarea|details)\b|role=/ },
+    example: {
+      'web/Menu.tsx': "import * as Menu from '@radix-ui/react-dropdown-menu'; // ✗\nimport { Button } from './components/ui/button';\n",
+    },
   },
 ];
 

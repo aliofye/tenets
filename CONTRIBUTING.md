@@ -30,7 +30,8 @@ A pack uses only what anyone's pack can. If one needs a shortcut, the engine is 
 3. **Call it what the field calls it.** A tenet has the name of its paradigm or lint rule (`parse-dont-validate`, `no-floating-promises`), and an option the word ESLint or tsconfig has for it. Coin no term.
 4. **Give the reason as what goes wrong without it.**
 5. **Say how to keep it.** This is what a person or an agent reads when they have broken it.
-6. **Check it if a check can tell.** One that is often wrong teaches people to look away: leave it taught, and use `sign` to say how to notice.
+6. **Check it if a check can tell.** One that is often wrong teaches people to look away: leave it for a reviewer, and use `sign` to say how to notice.
+   Set `review` to the files and the changed lines that put it in question, so it is asked about then and not every time. Keep `review` beside a check that sees only a part.
 7. **Give an example,** with `✗` on each wrong line and a good line beside it. It is the test of the check.
 8. **Say `{folder}` for a folder,** never its path, so it holds wherever a project keeps things.
 

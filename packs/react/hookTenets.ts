@@ -25,6 +25,25 @@ export const hookTenets: Tenet[] = [
     why: 'The component then says what it wants, and the hook hides how the browser, the network or a subscription does it',
     how: 'Move an effect, a call or state with rules of its own to a `use<Name>` hook beside the component, which returns plain values and callbacks',
     source: learn('Reusing Logic with Custom Hooks', 'learn/reusing-logic-with-custom-hooks'),
+    // React's docs leave a small effect where it is, so this points and stops nobody.
+    severity: 'warn',
+    check: lint({ 'tenets/effects-in-hooks': 'error' }, { ignoreTests: true }),
+    review: { files: ['**/*.tsx'], changes: /\buse[A-Z]\w*\(/ },
+    example: {
+      'react.d.ts': REACT,
+      'web/Clock.tsx': `import { useEffect } from 'react';
+
+declare const start: () => () => void;
+
+export const useClock = () => {
+  useEffect(() => start(), []);
+};
+export const Clock = () => {
+  useEffect(() => start(), []); // ✗
+  return <p>One</p>;
+};
+`,
+    },
   },
   {
     id: 'react/minimal-state',
@@ -35,6 +54,7 @@ export const hookTenets: Tenet[] = [
       learn('Choosing the State Structure', 'learn/choosing-the-state-structure'),
       learn('Sharing State Between Components', 'learn/sharing-state-between-components'),
     ],
+    review: { changes: /useState|useReducer|createContext/ },
   },
   {
     id: 'react/rules-of-hooks',

@@ -1,0 +1,22 @@
+import { expect, it } from 'bun:test';
+import { projectOf } from '../engine/project';
+import { madeUp } from '../engine/repo';
+import type { Files } from '../engine/types';
+import { requires } from './requires';
+
+const check = requires({ when: { pattern: /serve\(/, files: ['server'] }, needs: { pattern: /SIGTERM/ }, says: 'never stops' });
+const found = async (files: Files) => check.finds(projectOf(madeUp(files), { packs: [] }).repo);
+
+it('names the place where the need first shows', async () => {
+  expect(await found({ 'server/a.ts': 'one();\nserve();' })).toEqual([{ file: 'server/a.ts', line: 2, says: 'never stops' }]);
+});
+
+it('is content when it is anywhere, or nothing needs it', async () => {
+  expect(await found({ 'server/a.ts': 'serve();', 'lib/stop.ts': "on('SIGTERM')" })).toEqual([]);
+  expect(await found({ 'web/a.ts': 'serve();' })).toEqual([]);
+});
+
+it('takes no comment, test or document for the thing itself', async () => {
+  const told = { 'lib/a.ts': '// SIGTERM comes later', 'lib/a.test.ts': "emit('SIGTERM')", 'README.md': 'SIGTERM', 'pnpm-lock.yaml': 'SIGTERM: 1' };
+  expect(await found({ 'server/a.ts': 'serve();', ...told })).toHaveLength(1);
+});

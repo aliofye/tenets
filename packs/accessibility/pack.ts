@@ -1,7 +1,9 @@
-import { lines, lint } from '../../checks';
+import { lines, lint, requires } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 import { wcag } from '../sources';
 import { typescript } from '../typescript/pack';
+import { faintPairs } from './contrast';
+import { hiddenFocus } from './focus';
 
 /** What a project's own fields are mostly called. */
 const CONTROLS = ['*Input', '*Select', '*Textarea', '*Checkbox', '*Switch', '*Radio', '*Slider', '*Field', '*Picker'];
@@ -120,6 +122,14 @@ const seen: Tenet[] = [
     why: 'Whoever uses the keyboard is otherwise lost on the page',
     how: 'Style `:focus-visible`, and never take an outline away without putting something as clear in its place',
     source: wcag('Focus Visible', 'focus-visible'),
+    check: lines({ pattern: hiddenFocus, files: ['**/*.css', '**/*.tsx', '**/*.jsx'], inTexts: true }),
+    review: { files: ['**/*.css', '**/*.tsx'], changes: /outline|focus|\bring-/ },
+    example: {
+      'web/bad.css': '.button:focus {\n  outline: none; /* ✗ */\n}\n',
+      'web/good.css': '.button {\n  outline: none;\n}\n.button:focus-visible {\n  outline: 2px solid blue;\n}\n',
+      'web/Open.tsx': 'export const Open = () => <button type="button" className="outline-none" />; // ✗\n',
+      'web/Save.tsx': 'export const Save = () => <button type="button" className="outline-none focus-visible:ring-2" />;\n',
+    },
   },
   {
     id: 'accessibility/contrast',
@@ -127,12 +137,28 @@ const seen: Tenet[] = [
     why: 'Pale grey on white is unreadable for many, and for everyone in the sun',
     how: 'Settle it in the theme, in light and in dark, so no screen has to think of it. Never tell things apart by colour alone',
     source: [wcag('Contrast (Minimum)', 'contrast-minimum'), wcag('Use of Color', 'use-of-color')],
+    check: lines({ pattern: faintPairs, files: ['**/*.css'], inTexts: true }),
+    review: { files: ['**/*.css', '**/*.tsx'], changes: /colou?r|foreground|\b(?:text|bg)-/ },
+    example: {
+      'web/theme.css':
+        ':root {\n  --muted: #f5f5f5;\n  --muted-foreground: #a3a3a3; /* ✗ 2.3 to 1 */\n}\n.dark {\n  --muted: oklch(0.27 0 0);\n  --muted-foreground: oklch(0.71 0 0);\n}\n',
+    },
   },
   {
     id: 'accessibility/target-size',
     says: 'What a person presses is at least 24 by 24 pixels, or has that much room',
     why: 'A finger, or a hand that shakes, hits the one beside it',
     source: wcag('Target Size (Minimum)', 'target-size-minimum'),
+    // One with enough room around it may be smaller, and a class doesn't say how much there is.
+    severity: 'warn',
+    check: lint({ 'tenets/target-size': 'error' }, { ignoreTests: true }),
+    review: { files: ['**/*.tsx'], changes: /<(?:button|Button|a)\b|\b(?:size|h|w)-/ },
+    example: {
+      'web/Close.tsx': `export const Close = () => <button type="button" className="size-4" aria-label="Close" />; // ✗
+export const Large = () => <button type="button" className="size-6" aria-label="Close" />;
+export const Roomy = () => <button type="button" className="size-4 after:absolute after:-inset-2" aria-label="Close" />;
+`,
+    },
   },
   {
     id: 'accessibility/reduced-motion',
@@ -140,6 +166,13 @@ const seen: Tenet[] = [
     why: 'It makes some people sick',
     how: 'Put it under `prefers-reduced-motion: no-preference`',
     source: wcag('Animation from Interactions', 'animation-from-interactions'),
+    check: requires({
+      when: { pattern: /@keyframes\b|\banimate-(?!none\b)[a-z]|['"]framer-motion['"]|['"]motion\/react['"]/, files: ['**/*.css', '**/*.tsx'] },
+      needs: { pattern: /prefers-reduced-motion|\bmotion-(?:safe|reduce):|\b(?:use)?[rR]educedMotion\b/ },
+      says: 'things move, and nothing here asks for `prefers-reduced-motion`',
+    }),
+    review: { files: ['**/*.css', '**/*.tsx'], changes: /animat|transition|motion|@keyframes/i },
+    example: { 'web/spin.css': '@keyframes spin { /* ✗ */\n  to { rotate: 1turn; }\n}\n' },
   },
   {
     id: 'accessibility/error-identification',
@@ -147,6 +180,13 @@ const seen: Tenet[] = [
     why: 'A red border says nothing to who cannot see it, and little to who can',
     how: 'Tie the message to the field with `aria-describedby`, set `aria-invalid`, and move the focus to the first one',
     source: wcag('Error Identification', 'error-identification'),
+    check: lint({ 'tenets/error-identification': 'error' }, { ignoreTests: true }),
+    review: { files: ['**/*.tsx'], changes: /invalid|error/i },
+    example: {
+      'web/Email.tsx': `export const Email = ({ wrong }: { wrong: boolean }) => <input aria-label="Email" aria-invalid={wrong} />; // ✗
+export const Told = ({ wrong }: { wrong: boolean }) => <input aria-label="Email" aria-invalid={wrong} aria-describedby="email-error" />;
+`,
+    },
   },
   {
     id: 'accessibility/status-messages',
@@ -154,6 +194,7 @@ const seen: Tenet[] = [
     why: '"Saved" in a corner is never heard by who only hears the page',
     how: 'Put it in an element with `role="status"`, or `role="alert"` when it cannot wait, that is on the page before the message is',
     source: wcag('Status Messages', 'status-messages'),
+    review: { files: ['**/*.tsx'], changes: /toast|saved|saving|loading|status|alert|error|progress/i },
   },
 ];
 

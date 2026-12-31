@@ -1,8 +1,12 @@
-import { lines, lint } from '../../checks';
+import { lines, lint, requires } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 import { server } from '../server/pack';
 import { owasp, twelveFactor } from '../sources';
 import { secretsInLogs } from './secretsInLogs';
+import { REPLACED_NAME } from './semanticConventions';
+
+/** What shows that there is a server here. */
+const SERVES = { pattern: /\bBun\.serve\(|\bcreateServer\(|\bnew (?:OpenAPI)?Hono\b/, files: ['{server}'] };
 
 const tenets: Tenet[] = [
   {
@@ -42,12 +46,23 @@ const tenets: Tenet[] = [
       { name: 'OpenTelemetry, Context propagation', url: 'https://opentelemetry.io/docs/concepts/context-propagation/' },
       { name: 'W3C, Trace Context', url: 'https://www.w3.org/TR/trace-context/' },
     ],
+    check: requires({
+      when: SERVES,
+      needs: { pattern: /@opentelemetry\/|@hono\/otel|@sentry\/|\bdd-trace\b|traceparent/ },
+      says: 'answers requests, and gives none a trace id',
+    }),
+    review: { files: ['{server}'], changes: /fetch\(|queue|\bjob|\blog\b/i },
+    example: { '{server}/main.ts': 'Bun.serve({ fetch }); // ✗\n' },
   },
   {
     id: 'observability/semantic-conventions',
     says: 'Fields and measures have the names OpenTelemetry gives them',
     why: 'Every tool then knows what `http.response.status_code` is, and two services can be compared',
     source: { name: 'OpenTelemetry, Semantic Conventions', url: 'https://opentelemetry.io/docs/concepts/semantic-conventions/' },
+    how: 'Take them from `@opentelemetry/semantic-conventions`, which marks the ones that were replaced',
+    check: lines({ pattern: REPLACED_NAME }),
+    review: { files: ['{server}'], changes: /attribute|counter|histogram|gauge|span/i },
+    example: { '{server}/trace.ts': "span.setAttribute('http.status_code', 200); // ✗\nspan.setAttribute('http.response.status_code', 200);\n" },
   },
   {
     id: 'observability/golden-signals',
@@ -58,6 +73,7 @@ const tenets: Tenet[] = [
       name: 'Google SRE Book, The Four Golden Signals',
       url: 'https://sre.google/sre-book/monitoring-distributed-systems/#xref_monitoring_golden-signals',
     },
+    review: { files: ['{server}'], changes: /Bun\.serve|\bnew (?:OpenAPI)?Hono\b|counter|histogram|gauge|metric/i },
   },
   {
     id: 'observability/actionable-alerts',
@@ -65,6 +81,7 @@ const tenets: Tenet[] = [
     why: 'After ten that meant nothing, nobody reads the one that does',
     how: 'Wake someone for what people notice, such as failed orders, not for a busy processor. The rest goes on a page to look at',
     source: { name: 'Google SRE Workbook, Alerting on SLOs', url: 'https://sre.google/workbook/alerting-on-slos/' },
+    review: { files: ['**/*.yml', '**/*.yaml', '**/*.tf', '**/*.json'], changes: /alert|monitor/i },
   },
   {
     id: 'observability/health-checks',
@@ -75,6 +92,20 @@ const tenets: Tenet[] = [
       name: 'Kubernetes, Liveness, Readiness, and Startup Probes',
       url: 'https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/',
     },
+    check: [
+      requires({
+        when: SERVES,
+        needs: { pattern: /['"`](?:\/[\w-]+)*\/(?:livez?|liveness|health(?:z|check)?)\b/ },
+        says: 'has no address that says it is alive',
+      }),
+      requires({
+        when: SERVES,
+        needs: { pattern: /['"`](?:\/[\w-]+)*\/(?:readyz?|readiness)\b/ },
+        says: 'has no address that says it is ready',
+      }),
+    ],
+    review: { files: ['{server}'], changes: /live|ready|health/i },
+    example: { '{server}/main.ts': 'Bun.serve({ fetch }); // ✗\n', '{server}/health.ts': "app.get('/healthz', alive);\n" },
   },
 ];
 

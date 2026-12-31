@@ -1,6 +1,7 @@
-import { imports, sharedBy } from '../../checks';
+import { imports, lines, sharedBy } from '../../checks';
 import type { Tenet } from '../../engine/types';
 import { COLOCATION, FEATURES } from '../sources';
+import { lostIntervals } from './calls';
 
 /** Who owns what, what happens when two act at once, and how much to build. */
 export const designTenets: Tenet[] = [
@@ -11,6 +12,7 @@ export const designTenets: Tenet[] = [
     how: "Decide it once, on the side that owns the data, and send it to the rest. Search before you write one. What can be computed isn't stored",
     sign: 'one change to a rule needs the same edit in two files',
     source: { name: "Hunt and Thomas, Don't Repeat Yourself", url: 'https://en.wikipedia.org/wiki/Don%27t_repeat_yourself' },
+    review: {},
   },
   {
     id: 'architecture/no-lost-updates',
@@ -21,6 +23,7 @@ export const designTenets: Tenet[] = [
       { name: 'Fowler, Optimistic Offline Lock', url: 'https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html' },
       { name: 'CWE-367, Time-of-check Time-of-use', url: 'https://cwe.mitre.org/data/definitions/367.html' },
     ],
+    review: { changes: /write|save|update|insert|delete|\bset\w*\(|\bawait\b/i },
   },
   {
     id: 'architecture/idempotency',
@@ -28,6 +31,7 @@ export const designTenets: Tenet[] = [
     why: 'A retry, a double click or a queue will run it twice, and the second time must do no harm',
     how: 'Give it a key, and answer the second call with what the first one did',
     source: { name: "Amazon Builders' Library, Idempotent APIs", url: 'https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/' },
+    review: { changes: /\.post\(|insert|create|send|charge|queue|retry|\bjob/i },
   },
   {
     id: 'architecture/structured-concurrency',
@@ -38,6 +42,20 @@ export const designTenets: Tenet[] = [
       name: 'Smith, Notes on structured concurrency',
       url: 'https://vorpus.org/blog/notes-on-structured-concurrency-or-go-statement-considered-harmful/',
     },
+    check: lines({ pattern: lostIntervals }),
+    review: { changes: /Abort|setInterval|setTimeout|spawn|subscribe|\bon\(|for await|while \(|new Worker/ },
+    example: {
+      'server/poll.ts': `declare const poll: () => void;
+
+export const starts = () => {
+  setInterval(poll, 1000); // ✗ nothing can stop it
+};
+export const owns = () => {
+  const timer = setInterval(poll, 1000);
+  return () => clearInterval(timer);
+};
+`,
+    },
   },
   {
     id: 'architecture/yagni',
@@ -45,6 +63,7 @@ export const designTenets: Tenet[] = [
     why: 'An option, a layer or a fallback for a need nobody has costs work now and gets in the way of every change after',
     how: 'Build it when the need is here',
     source: { name: 'Fowler, Yagni', url: 'https://martinfowler.com/bliki/Yagni.html' },
+    review: {},
   },
   {
     id: 'architecture/no-wrong-abstraction',
@@ -55,6 +74,7 @@ export const designTenets: Tenet[] = [
       { name: 'Metz, The Wrong Abstraction', url: 'https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction' },
       { name: 'Fowler, Rule of three', url: 'https://en.wikipedia.org/wiki/Rule_of_three_(computer_programming)' },
     ],
+    review: {},
   },
   {
     id: 'architecture/single-responsibility',
@@ -66,6 +86,7 @@ export const designTenets: Tenet[] = [
       name: 'Martin, The Single Responsibility Principle',
       url: 'https://blog.cleancoder.com/uncle-bob/2014/05/08/SingleReponsibilityPrinciple.html',
     },
+    review: {},
   },
   {
     id: 'architecture/colocation',
@@ -96,5 +117,6 @@ export const designTenets: Tenet[] = [
     why: 'You take on its bugs, its updates, its own dependencies and its ideas',
     how: 'Use what is there first. Look at who keeps it, how it is tested and what it brings, and ask',
     source: { name: 'Cox, Our Software Dependency Problem', url: 'https://research.swtch.com/deps' },
+    review: { files: ['**/package.json'], changes: /^\s*"[^"]+":\s*"(?:[\^~]?\d|workspace:|github:|npm:)/ },
   },
 ];

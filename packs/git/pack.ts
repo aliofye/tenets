@@ -1,6 +1,7 @@
 import type { Pack, Tenet } from '../../engine/types';
 import { ciMissing } from './ci';
 import { type CommitOptions, messageCheck, TYPES } from './commitMessage';
+import { imperativeMood } from './imperative';
 
 const conventionalCommits = ({ types, letters }: Required<CommitOptions>): Tenet => ({
   id: 'git/conventional-commits',
@@ -25,12 +26,15 @@ const others: Tenet[] = [
     why: 'It says what the commit does to the code when applied, as the messages git writes itself do',
     how: 'Write "add", not "added" or "adds". Say what changed and why in the body',
     source: { name: 'Git, Submitting Patches', url: 'https://git-scm.com/docs/SubmittingPatches#imperative-mood' },
+    check: imperativeMood(),
+    example: { COMMIT_MSG: 'fix(chat): cleared the answers ✗\n\nIt adds a test.\n' },
   },
   {
     id: 'git/one-logical-change',
     says: 'A commit holds one logical change',
     why: 'It can then be read, reverted or moved by itself',
     source: { name: 'Git, Submitting Patches', url: 'https://git-scm.com/docs/SubmittingPatches#separate-commits' },
+    review: { files: ['.'] },
   },
   {
     id: 'git/continuous-integration',

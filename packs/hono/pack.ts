@@ -1,4 +1,4 @@
-import { type Import, imports, importsIn, lint } from '../../checks';
+import { type Import, imports, importsIn, lines, lint, requires } from '../../checks';
 import { fileIn } from '../../engine/paths';
 import type { Check, Pack, Tenet } from '../../engine/types';
 import { server } from '../server/pack';
@@ -86,12 +86,25 @@ const tenets: Tenet[] = [
     why: 'Every client then reads them in one place, by a standard it may know already',
     how: 'Build it in one place, with `onError`',
     source: { name: 'RFC 9457, Problem Details for HTTP APIs', url: 'https://www.rfc-editor.org/rfc/rfc9457.html' },
+    check: requires({
+      when: { pattern: /\bnew (?:OpenAPI)?Hono\b/, files: ['{http}', '{serverStart}'] },
+      needs: { pattern: /application\/problem\+json|problem-details/ },
+      says: 'answers requests, and nothing here answers with `application/problem+json`',
+    }),
+    review: { files: ['{http}'], changes: /error|status|\b[45]\d\d\b/i },
+    example: { '{http}/app.ts': 'export const app = new Hono(); // ✗\n' },
   },
   {
     id: 'hono/chained-routes',
     says: 'The routes of an area are one chained expression',
     why: 'Its type then holds them all, and the apps get a typed client from it with `hc`, taking only the type from the server',
     source: { name: 'Hono, RPC', url: 'https://hono.dev/docs/guides/rpc#using-rpc-with-larger-applications' },
+    how: '`export const orders = new Hono().get(…).post(…)`, and `app.route` in the same chain',
+    check: lines({ pattern: /^\s*\w+\.(?:get|post|put|patch|delete|route)\(\s*(['"`])\/[^'"`]*\1\s*,/, files: ['{routes}'] }),
+    example: {
+      '{routes}/orders.ts': "const orders = new Hono();\norders.get('/', list); // ✗\n",
+      '{routes}/users.ts': "export const users = new Hono()\n  .get('/', list)\n  .post('/', add);\n",
+    },
   },
 ];
 

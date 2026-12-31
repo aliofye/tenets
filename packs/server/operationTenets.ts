@@ -1,4 +1,4 @@
-import { lines } from '../../checks';
+import { lines, requires } from '../../checks';
 import type { Source, Tenet } from '../../engine/types';
 import { twelveFactor } from '../sources';
 import { unboundedFetches } from './timeouts';
@@ -37,6 +37,16 @@ export const operationTenets: Tenet[] = [
     why: 'Every deploy otherwise cuts off whoever is in the middle of something',
     how: '`await server.stop()` in Bun waits for the requests it has. Then close the database, and give all of it a limit',
     source: twelveFactor('Disposability', 'disposability'),
+    check: requires({
+      when: { pattern: /\bBun\.serve\(|\bcreateServer\(|\bserve\(\{/, files: ['{server}'] },
+      needs: {
+        pattern:
+          /\bon(?:ce)?\(\s*['"`]SIGTERM\b|\[[^\]]*['"`]SIGTERM['"`][^\]]*\]|['"`](?:close-with-grace|http-graceful-shutdown|@godaddy\/terminus|http-terminator)['"`]/,
+      },
+      says: 'starts a server, and nothing here hears `SIGTERM`',
+    }),
+    review: { files: ['{server}'], changes: /SIGTERM|\.stop\(|\bexit\(|\bserve\(/ },
+    example: { '{server}/main.ts': 'export const server = Bun.serve({ fetch }); // ✗\n' },
   },
   {
     id: 'server/timeouts',
@@ -58,5 +68,6 @@ export const operationTenets: Tenet[] = [
     why: 'A system that is down comes back to everyone asking at once, and goes down again',
     how: 'Retry only what may run twice, in one layer, and only for an error that may pass',
     source: AWS,
+    review: { files: ['{server}'], changes: /retr(?:y|ies)|attempt|backoff/i },
   },
 ];

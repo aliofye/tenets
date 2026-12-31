@@ -23,6 +23,21 @@ export default defineTenets({
   packs: [typescript(), style(), library(), security(), testing()],
   folders: { shared: false },
   rules: {
+    'architecture/parse-dont-validate': {
+      ignores: {
+        'packs/architecture/pack.ts': 'it is the example of that very tenet',
+        perf: "it reads what the browser and Tenets' own window answer, and a budget that cannot be read fails",
+        tools: 'it reads what the version of a tool that is pinned here answers, and the examples of the tenets try all of it',
+      },
+    },
+    'architecture/structured-concurrency': {
+      ignores: {
+        'packs/architecture/designTenets.ts': 'it is the example of that very tenet',
+        'site/client/rotator.ts': 'it turns for as long as the page is open',
+      },
+    },
+    'security/password-storage': { ignores: { 'packs/security/pack.ts': 'it is the example of that very tenet' } },
+    'security/server-side-request-forgery': { ignores: { 'packs/security/pack.ts': 'it is the example of that very tenet' } },
     'architecture/no-swallowed-errors': {
       ignores: {
         'packs/architecture/pack.ts': 'it is the example of that very tenet',

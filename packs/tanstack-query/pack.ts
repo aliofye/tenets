@@ -32,6 +32,7 @@ const tenets: Tenet[] = [
     why: 'The copy misses every update the query gets in the background',
     how: 'Read the query where you need it. Copy it only as the first values of a form',
     source: PRACTICAL,
+    review: { files: ['{web}', '{mobile}'], changes: /useState|\bset[A-Z]\w*\(/ },
   },
   {
     id: 'tanstack-query/error-handling',

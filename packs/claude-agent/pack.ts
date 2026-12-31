@@ -2,6 +2,7 @@ import { imports, lines, maxTextLength } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 import { typescript } from '../typescript/pack';
 import { sessionBreaks } from './sessionLoops';
+import { thinDescriptions, unlimited } from './tools';
 
 const SDK = '@anthropic-ai/claude-agent-sdk';
 
@@ -70,6 +71,16 @@ const tenets: Tenet[] = [
     why: 'An agent sees nothing else of it',
     how: 'Say what the tool does, when to use it, what its words mean and what comes back',
     source: { name: 'Anthropic, Writing tools for agents', url: 'https://www.anthropic.com/engineering/writing-tools-for-agents' },
+    // A few words can be enough for a simple one.
+    severity: 'warn',
+    check: lines({ pattern: thinDescriptions, files: ['{agentTools}', '{claude}'] }),
+    review: { files: ['{agentTools}', '{claude}'] },
+    example: {
+      '{integrations}/claude/tools.ts': [
+        "export const thin = tool('search', 'Searches', {}, search); // ✗",
+        "export const told = tool('search', 'Finds orders by the name of the customer, newest first, 20 at most', {}, search);",
+      ].join('\n'),
+    },
   },
   {
     id: 'claude-agent/enforce-with-permissions',
@@ -77,6 +88,12 @@ const tenets: Tenet[] = [
     why: 'An agent can miss an instruction',
     how: 'Use a deny rule, a hook or `canUseTool`. Options and permissions live in {claude}/',
     source: { name: 'Claude Agent SDK, Permissions', url: 'https://code.claude.com/docs/en/agent-sdk/permissions' },
+    check: lines({ pattern: unlimited, files: ['{server}'] }),
+    review: { files: ['{claude}', '{sessions}', '{prompts}', '{agentTools}'], changes: /permission|allow|deny|never|must not|do not|don't/i },
+    example: {
+      '{claude}/anything.ts': "export const options = { permissionMode: 'bypassPermissions' }; // ✗\n",
+      '{claude}/limited.ts': "export const options = { permissionMode: 'bypassPermissions', disallowedTools: ['Bash(git push:*)'] };\n",
+    },
   },
 ];
 
