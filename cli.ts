@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { check, messageProblems, takeBaseline } from './engine/check';
 import { exampleProblems } from './engine/examples';
-import { explained, guidesOf, listed, textIn, writeGuides } from './engine/guide';
+import { explained, guidesOf, listed, textIn, uncheckedGuide, writeGuides } from './engine/guide';
 import { loadProject } from './engine/project';
 import { runTool } from './engine/runTool';
 import type { Project } from './engine/types';
@@ -27,7 +27,7 @@ const help = () => {
   tenets baseline [tenet…]       Let past what the project breaks today: from then on it may only get better
   tenets list                    Every tenet here, checked, only taught, or off
   tenets explain <tenet>         One tenet: why, how, and an example
-  tenets guide                   How code is written here
+  tenets guide [--unchecked]     How code is written here, or only what no check can see
   tenets test                    Try the examples of the project's own tenets
 
   tenets format                  Lay out every file
@@ -128,10 +128,12 @@ const COMMANDS: Record<string, (args: string[]) => unknown> = {
   },
   list: showing(listed),
   explain: showing((here, [id = '']) => explained(here, id)),
-  guide: showing((here) =>
-    guidesOf(here)
-      .map(({ text }) => text)
-      .join('\n\n'),
+  guide: showing((here, asked) =>
+    asked.includes('--unchecked')
+      ? uncheckedGuide(here)
+      : guidesOf(here)
+          .map(({ text }) => text)
+          .join('\n\n'),
   ),
   test: tryExamples,
   format,

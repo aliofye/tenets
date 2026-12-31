@@ -45,6 +45,11 @@ const told = ({ tenet: { id, says, why, how }, findings }: Result, { fill }: Pro
   return [...about, '', ...findings.map((finding) => indented(`${placeOf(finding)}${finding.says}`, 4))].join('\n');
 };
 
+/** What only a reader can tell is kept. A tick next to a pack would otherwise say that all of it was looked at. */
+const uncheckedOf = ({ tenets }: Project): Tenet[] => tenets.filter((tenet) => checksOf(tenet).length === 0);
+
+const packOf = ({ id }: Tenet): string => id.split('/')[0] ?? '';
+
 /** Prints a line for each pack, then each tenet that is broken; answers with how many of them fail the check. */
 const report = (project: Project, results: Result[], baseline: Baseline | null): number => {
   const isWarning = ({ id, severity }: Tenet) => (project.config.rules?.[id]?.severity ?? severity) === 'warn';
@@ -52,11 +57,12 @@ const report = (project: Project, results: Result[], baseline: Baseline | null):
   const broken = left.filter(({ findings }) => findings.length > 0);
   const failed = broken.filter(({ tenet }) => !isWarning(tenet));
   const faults = [...new Set(left.flatMap(({ fault }) => fault ?? []))];
-  const packOf = ({ tenet }: Result) => tenet.id.split('/')[0] ?? '';
-  for (const pack of new Set(left.map(packOf))) {
-    const own = (list: Result[]) => list.filter((result) => packOf(result) === pack).length;
-    const wrong = own(failed) + left.filter((result) => packOf(result) === pack && result.fault !== undefined).length;
-    console.log(`${wrong > 0 ? '✗' : '✓'} ${pack.padEnd(16)} ${wrong > 0 ? `${wrong} of ${own(left)} broken` : `${own(left)} checked`}`);
+  for (const pack of new Set(left.map(({ tenet }) => packOf(tenet)))) {
+    const own = (list: Result[]) => list.filter(({ tenet }) => packOf(tenet) === pack).length;
+    const wrong = own(failed) + left.filter(({ tenet, fault }) => packOf(tenet) === pack && fault !== undefined).length;
+    const unchecked = uncheckedOf(project).filter((tenet) => packOf(tenet) === pack).length;
+    const rest = unchecked > 0 ? `, ${unchecked} for a reviewer` : '';
+    console.log(`${wrong > 0 ? '✗' : '✓'} ${pack.padEnd(16)} ${wrong > 0 ? `${wrong} of ${own(left)} broken` : `${own(left)} checked`}${rest}`);
   }
   for (const result of broken) console.log(`\n${told(result, project, isWarning(result.tenet))}`);
   for (const fault of faults) console.log(`\n✗ A check could not run\n${indented(fault, 4)}`);
@@ -74,7 +80,11 @@ export const check = async (project: Project, quickOnly: boolean): Promise<boole
   const broken = brokenQuick + (slow.length > 0 ? report(project, slow, baseline) : 0);
   const took = `${((performance.now() - start) / 1000).toFixed(1)}s`;
   const all = quick.length + slow.length;
-  console.log(broken > 0 ? `\n${broken} of ${all} tenets ${broken === 1 ? 'is' : 'are'} broken (${took})` : `\nAll ${all} tenets hold (${took})`);
+  console.log(
+    broken > 0 ? `\n${broken} of ${all} checked tenets ${broken === 1 ? 'is' : 'are'} broken (${took})` : `\nAll ${all} checked tenets hold (${took})`,
+  );
+  const unchecked = uncheckedOf(project).length;
+  if (unchecked > 0) console.log(`No check can see ${unchecked} more: have a reviewer go through \`bunx tenets guide --unchecked\``);
   return broken === 0;
 };
 

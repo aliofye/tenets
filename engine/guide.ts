@@ -55,6 +55,15 @@ export const guidesOf = (project: Project): { name: string; text: string }[] =>
     ({ text }) => text,
   );
 
+/** What no check sees, for whoever reviews a change. */
+export const uncheckedGuide = ({ tenets, fill }: Project): string =>
+  fill(
+    tenets
+      .filter((tenet) => checksOf(tenet).length === 0)
+      .map((tenet) => `${taught(tenet)} [${tenet.id}]`)
+      .join('\n'),
+  );
+
 /** Writes the guides where the project's agents find them. */
 export const writeGuides = (project: Project) => {
   const folder = join(project.repo.root, MADE, 'guide');

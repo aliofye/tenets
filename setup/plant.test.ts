@@ -32,7 +32,7 @@ describe.concurrent('tenets new', () => {
     const project = join(home, name);
     expect((await tenets(home, 'new', name, ...stack)).said).toContain('has its tenets and checks');
     expect(readFileSync(join(project, '.claude/skills/architect/SKILL.md'), 'utf8')).toContain('name: architect');
-    expect((await run(project, 'node_modules/.bin/tenets', 'check')).said).toMatch(/All \d+ tenets hold/);
+    expect((await run(project, 'node_modules/.bin/tenets', 'check')).said).toMatch(/All \d+ checked tenets hold/);
     // The hooks run too: one lets this commit through, and one stops the next.
     await run(project, 'git', 'add', '-A');
     const commit = (subject: string) =>
