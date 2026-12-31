@@ -20,7 +20,7 @@ const help = () => {
   const packs = Object.values(PACKS).map((make) => make());
   console.log(`tenets: what you hold to be true of good code, taught to whoever writes it and checked as it grows
 
-  tenets new <folder> <pack…>    Start a project
+  tenets new <folder> [pack…]    Start a project: in plain TypeScript, unless you name packs
   tenets add <pack…>             Bring packs into the project here, whose own files stay as they are
 
   tenets check [--quick]         Check what the project holds to, or only what is quick
@@ -49,12 +49,17 @@ const format = async () => {
 };
 
 const start = async ([folder, ...packs]: string[]) => {
-  if (!folder || packs.length === 0) return help();
+  if (!folder) return help();
   const target = resolve(folder);
-  await plant(target, packs, true);
+  // Whatever else it becomes, it is written in TypeScript.
+  await plant(target, packs.length > 0 ? packs : ['typescript'], true);
   const { ok, said } = await runTool(['tenets', 'format'], target);
   if (!ok) throw new Error(said);
-  return console.log(`\n${target} has its tenets and checks. To make the app, open your agent there and say: Run \`bunx tenets setup\` and follow it`);
+  const more =
+    packs.length > 0
+      ? ''
+      : ' For a web app, a server and the rest, bring their packs in first: `bunx tenets add react-web hono` (`bunx tenets help` lists them all).';
+  return console.log(`\n${target} has its tenets and checks.${more} To make the app, open your agent there and say: Run \`bunx tenets setup\` and follow it`);
 };
 
 const add = async (packs: string[]) => {

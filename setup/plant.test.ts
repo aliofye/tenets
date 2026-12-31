@@ -26,9 +26,9 @@ beforeAll(async () => {
 });
 
 describe.concurrent('tenets new', () => {
-  it.each(['typescript', 'react-web style', 'react-native', 'react-web hono style'])('starts a project with %s that every tenet holds for', async (packs) => {
-    const stack = packs.split(' ');
-    const name = stack.join('-and-');
+  it.each(['', 'react-web style', 'react-native', 'react-web hono style'])('starts a project with "%s" that every tenet holds for', async (packs) => {
+    const stack = packs.split(' ').filter(Boolean);
+    const name = stack.join('-and-') || 'plain';
     const project = join(home, name);
     expect((await tenets(home, 'new', name, ...stack)).said).toContain('has its tenets and checks');
     expect(readFileSync(join(project, '.claude/skills/architect/SKILL.md'), 'utf8')).toContain('name: architect');
