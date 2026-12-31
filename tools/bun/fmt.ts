@@ -7,16 +7,7 @@ import { runBun } from './runBun';
 
 const CONFIG = 'bunfig.toml';
 /** Bun reads these too, so a project that has one keeps it. */
-const OTHERS = [
-  '.prettierrc',
-  '.prettierrc.json',
-  '.prettierrc.js',
-  'prettier.config.js',
-  'prettier.config.ts',
-  '.oxfmtrc.json',
-  '.oxfmtrc.jsonc',
-  'oxfmt.config.ts',
-];
+const OTHERS = ['.prettierrc', '.prettierrc.json', '.prettierrc.js', 'prettier.config.js', 'prettier.config.ts'];
 const START = '[fmt]\nignorePatterns = ["**/*.md", "**/*.css"]\n';
 
 const FMT = ['fmt', '--no-script'];

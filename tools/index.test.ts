@@ -76,7 +76,7 @@ describe.concurrent('the tool for', () => {
   });
 
   it('a job keeps to the settings file a project has', () => {
-    const { root } = projectWith({ '.oxfmtrc.json': '{ "singleQuote": false }\n' });
+    const { root } = projectWith({ '.prettierrc.json': '{ "singleQuote": false }\n' });
     expect(existsSync(join(root, 'bunfig.toml'))).toBe(false);
   });
 });

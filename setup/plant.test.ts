@@ -55,7 +55,7 @@ describe('tenets add', () => {
     writeFileSync(join(project, 'AGENTS.md'), '# Theirs\n');
     writeFileSync(join(project, 'src/one.ts'), "import { two } from './two';\n\nexport const one = (): number => two();\n");
     writeFileSync(join(project, 'src/two.ts'), "import { one } from './one';\n\nexport const two = (): number => one();\n");
-    writeFileSync(join(project, '.oxfmtrc.json'), '{ "singleQuote": false }\n');
+    writeFileSync(join(project, '.prettierrc.json'), '{ "singleQuote": false }\n');
     writeFileSync(join(project, 'src/Bad_one.ts'), 'export let count: any = 1;\nsave().catch(() => {});\n');
     // It uses shadcn and Drizzle, whose files stay as they are.
     writeFileSync(join(project, 'components.json'), '{ "aliases": { "ui": "@/components/ui" } }\n');
