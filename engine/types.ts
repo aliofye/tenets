@@ -42,6 +42,8 @@ export type LintRules = {
   rules: Record<string, unknown>;
   /** The files they hold for: all of them when not said. */
   files?: FilePattern[];
+  /** Those among them that may break them. */
+  ignores?: FilePattern[];
   /** Whether tests may break them. */
   ignoreTests?: boolean;
 };
