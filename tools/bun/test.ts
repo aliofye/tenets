@@ -1,8 +1,8 @@
 import type { Tool } from '../../engine/types';
 import { runBun } from './runBun';
 
-/** Each file in a global of its own, so no test leans on what another left behind. */
-const RUN = ['test', '--parallel'];
+/** Each file in a global of its own, and its tests in any order, so none leans on what another left behind. A failure names the seed that brings its order back. */
+const RUN = ['test', '--parallel', '--randomize'];
 
 export const test: Tool = {
   name: 'bun test',

@@ -47,7 +47,10 @@ const UGLY = 'export function AspectRatio() { return null }\n';
 describe('tenets add', () => {
   const project = join(home, 'theirs');
 
-  it("keeps a project's own files, and has its settings use Tenets'", async () => {
+  /** What `tenets add` said. Each test has the project as it left it, whichever comes first. */
+  const added = { said: '' };
+
+  beforeAll(async () => {
     await run(home, 'mkdir', '-p', 'theirs/src');
     writeFileSync(join(project, 'package.json'), '{ "name": "theirs", "type": "module", "scripts": { "check": "their own" } }\n');
     writeFileSync(join(project, 'tsconfig.json'), '{\n  // Theirs\n  "include": ["src"]\n}\n');
@@ -63,7 +66,11 @@ describe('tenets add', () => {
     await run(project, 'mkdir', '-p', 'src/components/ui', 'db');
     writeFileSync(join(project, 'src/components/ui/aspect-ratio.tsx'), UGLY);
     writeFileSync(join(project, 'db/snapshot.json'), '{"a":\n1}');
-    expect((await tenets(project, 'add', 'style')).said).toContain("Now use Tenets' settings under their own: tsconfig.json");
+    added.said = (await tenets(project, 'add', 'style')).said;
+  });
+
+  it("keeps a project's own files, and has its settings use Tenets'", async () => {
+    expect(added.said).toContain("Now use Tenets' settings under their own: tsconfig.json");
     expect(readFileSync(join(project, 'tsconfig.json'), 'utf8')).toContain('// Theirs');
     expect(readFileSync(join(project, '.gitignore'), 'utf8')).toBe('node_modules\n');
     expect(readFileSync(join(project, 'package.json'), 'utf8')).toContain('"check": "their own"');
@@ -75,7 +82,7 @@ describe('tenets add', () => {
     expect(readFileSync(join(project, 'db/snapshot.json'), 'utf8')).toBe('{"a":\n1}');
   });
 
-  it('finds what breaks the rules', async () => {
+  it('finds what breaks the rules, and lets past only what a baseline holds', async () => {
     const { ok, said } = await run(project, 'node_modules/.bin/tenets', 'check', '--quick');
     expect(ok).toBe(false);
     for (const id of [
@@ -88,9 +95,6 @@ describe('tenets add', () => {
     ])
       expect(said).toContain(`✗ ${id}`);
     expect(said).not.toContain('aspect-ratio');
-  });
-
-  it('lets past what a baseline holds, and nothing new', async () => {
     const own = (...args: string[]) => run(project, 'node_modules/.bin/tenets', ...args);
     expect((await own('baseline')).said).toMatch(/lets \d+ old breaks past/);
     expect((await own('check', '--quick')).ok).toBe(true);
