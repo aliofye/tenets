@@ -37,7 +37,7 @@ export type Repo = {
   ask: (job: Job) => Promise<Finding[]>;
 };
 
-/** Lint rules a tenet is checked by, by the names Oxlint gives them, which are mostly ESLint's. */
+/** Lint rules a tenet is checked by, by the names the linter gives them, which are mostly ESLint's. */
 export type LintRules = {
   rules: Record<string, unknown>;
   /** The files they hold for: all of them when not said. */

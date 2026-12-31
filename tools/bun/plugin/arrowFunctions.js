@@ -1,6 +1,6 @@
 // Functions are const arrow functions: `const name = (…) => {}`. A generator stays `function*`, since JavaScript has
 // no arrow generator, and so does a function that reads `this` or `arguments`, which an arrow would change.
-// Oxlint's `func-style` can require expressions but not arrows, and can't fix, so this rule does both.
+// The linter's `func-style` can require expressions but not arrows, and can't fix, so this rule does both.
 
 const OWN_SCOPE = new Set(['FunctionDeclaration', 'FunctionExpression']);
 

@@ -29,10 +29,10 @@ const QUIET_IN_TESTS = {
 const projectTenets: Tenet[] = [
   {
     id: 'typescript/recommended-rules',
-    says: "Code passes the linter's own recommended rules",
+    says: "Code passes the linter's `correctness`, `suspicious` and `perf` rules",
     why: 'What they find is wrong, or likely to be',
     how: 'A line that must break a rule says why, in `// eslint-disable-next-line <rule> -- <reason>`',
-    source: { name: 'Oxlint, Rules: correctness, suspicious and perf', url: 'https://oxc.rs/docs/guide/usage/linter/rules' },
+    source: { name: 'Bun, Lint: Turn on a group of rules', url: 'https://bun.com/docs/lint#turn-on-a-group-of-rules' },
     check: [lintRest(), lint(QUIET), lint(QUIET_IN_TESTS, { files: TESTS })],
   },
   {
