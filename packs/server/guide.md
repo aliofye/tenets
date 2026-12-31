@@ -8,6 +8,7 @@ The server is in `{server}/`, and `bun run dev:server` starts it. Use the parts 
 | The work a request, a job or a command asks for | `{server}/<area>/<area>Service.ts`, which reads, computes and writes |
 | A query or a table | `{store}/` |
 | Anything that calls another service, a program or the system | `{integrations}/<system>/`, as functions named for what the app wants |
+| A setting | `{server}/config.ts`, which reads and checks them all at the start |
 | A type the API sends or takes | `{contracts}/<area>.ts` |
 | Code an app runs too | `{shared}/` |
 

@@ -1,7 +1,7 @@
 import { imports } from './checks';
 import type { Check } from './engine/types';
 import { defineTenets } from './index';
-import { style, typescript } from './packs';
+import { library, security, style, testing, typescript } from './packs';
 import { PACKS } from './packs/all';
 
 const TOOLS = ['bun', 'knip'];
@@ -20,7 +20,7 @@ const sourced: Check = {
 
 /** Tenets holds to its own tenets. */
 export default defineTenets({
-  packs: [typescript(), style()],
+  packs: [typescript(), style(), library(), security(), testing()],
   folders: { shared: false },
   rules: {
     'architecture/no-swallowed-errors': {
@@ -28,6 +28,10 @@ export default defineTenets({
         'packs/architecture/pack.ts': 'it is the example of that very tenet',
       },
     },
+    'security/no-injection': { ignores: { 'packs/security/pack.ts': 'it is the example of that very tenet' } },
+    'security/no-unsafe-html': { ignores: { 'packs/security/pack.ts': 'it is the example of that very tenet' } },
+    'security/session-cookies': { ignores: { 'packs/security/pack.ts': 'it is the example of that very tenet' } },
+    'security/no-hardcoded-secrets': { ignores: { 'packs/security/pack.ts': 'it is the example of that very tenet, with the key AWS made up for its docs' } },
   },
   tenets: [
     {

@@ -38,20 +38,26 @@ go down, so new code holds to every tenet from the first day, and old code gets 
 
 | Pack | What it is about |
 |---|---|
+| `accessibility` | WCAG 2.2: a page anyone can use, whatever they see, hear or press |
 | `architecture` | The principles a codebase is split by, for people and agents (always included) |
 | `claude-agent` | Agents that run on the Claude Agent SDK |
 | `drizzle` | Drizzle behind a repository, with migrations that never change once applied |
 | `electrobun` | A desktop app with its own window, built with Electrobun: what one team learned (opinionated) |
 | `git` | Conventional Commits, and hooks that run the checks (always included) |
 | `hono` | The server's HTTP API, built with Hono |
+| `http-api` | An HTTP API that others build on, whatever framework it is made with |
+| `library` | A package others install: what it exports, promises and ships |
+| `observability` | Logs, traces and measures that say what went wrong, and for whom |
 | `performance` | What a web app costs: how fast it starts, what its pages leak, and what it does at rest |
 | `react` | React's own rules for components and hooks, wherever they are drawn |
 | `react-native` | A React Native app for iOS and Android, built with Expo |
 | `react-web` | A React app for the browser, served and built by Bun |
+| `security` | What OWASP asks of a web app: secrets, input, access, and the packages it is made of |
 | `server` | A server in layers: services, with a store and integrations beneath them |
 | `shadcn` | Components from shadcn/ui, which are yours to change |
 | `style` | An opinion on how code reads: small, plain and written one way |
 | `tanstack-query` | Server state with TanStack Query |
+| `testing` | Tests that fail when something is broken, and only then |
 | `typescript` | Strict types, sound code, tests, and nothing left behind |
 | `zod` | Schemas that check what comes in, and never drift from their types |
 
@@ -147,6 +153,7 @@ its own `docs/architecture.md`. Agents also get three skills, in `.agents/skills
 | `bun run check` | Checks what the project holds to. A commit runs the quick checks, and a push all of them |
 | `bun run format` | Lays out every file |
 | `bun run guide` | Prints how code is written here |
+| `bun run guide --unchecked` | Prints the tenets no check can see, for whoever reviews a change |
 | `bunx tenets explain <tenet>` | One tenet: why, how, and an example |
 | `bunx tenets baseline` | Lets past what the project breaks today |
 | `bunx tenets test` | Tries the examples of your own tenets |

@@ -1,4 +1,5 @@
 import type { Pack, Tenet } from '../../engine/types';
+import { ciMissing } from './ci';
 import { type CommitOptions, messageCheck, TYPES } from './commitMessage';
 
 const conventionalCommits = ({ types, letters }: Required<CommitOptions>): Tenet => ({
@@ -17,7 +18,7 @@ const conventionalCommits = ({ types, letters }: Required<CommitOptions>): Tenet
   example: { COMMIT_MSG: '# A comment of git\nFixed the chat ✗\n\nWhy, in more words.\n' },
 });
 
-const taught: Tenet[] = [
+const others: Tenet[] = [
   {
     id: 'git/imperative-mood',
     says: 'A subject is in the imperative mood, with no full stop',
@@ -31,11 +32,22 @@ const taught: Tenet[] = [
     why: 'It can then be read, reverted or moved by itself',
     source: { name: 'Git, Submitting Patches', url: 'https://git-scm.com/docs/SubmittingPatches#separate-commits' },
   },
+  {
+    id: 'git/continuous-integration',
+    says: 'Every push is checked by a machine that has nothing else on it',
+    why: 'What passes only on your computer fails on the next, and a hook can be skipped',
+    how: 'A workflow that runs `bun install --frozen-lockfile` and `bun run check`. When it goes red, putting it right comes first',
+    source: { name: 'Fowler, Continuous Integration', url: 'https://martinfowler.com/articles/continuousIntegration.html' },
+    // A project may start before it has anywhere to push to.
+    severity: 'warn',
+    check: ciMissing(),
+    example: { 'package.json': '{ "name": "orders" } // ✗ and no workflow beside it\n' },
+  },
 ];
 
 export const git = ({ types = TYPES, letters = 72 }: CommitOptions = {}): Pack => ({
   name: 'git',
   about: 'Conventional Commits, and hooks that run the checks (always included)',
   directory: import.meta.dirname,
-  tenets: [conventionalCommits({ types, letters }), ...taught],
+  tenets: [conventionalCommits({ types, letters }), ...others],
 });

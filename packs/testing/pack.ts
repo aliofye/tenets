@@ -1,0 +1,161 @@
+import { lines, lint, TESTS } from '../../checks';
+import type { Pack, Source, Tenet } from '../../engine/types';
+import { typescript } from '../typescript/pack';
+
+const jest = (rule: string): Source => ({
+  name: `eslint-plugin-jest, ${rule}`,
+  url: `https://github.com/jest-community/eslint-plugin-jest/blob/main/docs/rules/${rule}.md`,
+});
+const google = (chapter: number, name: string): Source => ({
+  name: `Software Engineering at Google, ${name}`,
+  url: `https://abseil.io/resources/swe-book/html/ch${chapter}.html`,
+});
+const playwright = (part: string): Source => ({ name: 'Playwright, Best Practices', url: `https://playwright.dev/docs/best-practices#${part}` });
+
+/** A rule for each runner whose tests the linter knows, by what they import. */
+const everyRunner = (rule: string, setting: unknown): Record<string, unknown> => ({ [`vitest/${rule}`]: setting, [`bun:test/${rule}`]: setting });
+
+/** Waiting for a time instead of for what happens. */
+const SLEEPS = /\bwaitForTimeout\(|\bawait\s+(?:Bun\.)?(?:sleep|delay|wait)\(\s*[1-9]|\bsetTimeout\(\s*(?:resolve|done|r)\s*,\s*[1-9]/;
+
+const tenets: Tenet[] = [
+  {
+    id: 'testing/test-behavior-not-implementation',
+    says: 'A test uses the code as those who call it do, and checks what comes of it',
+    why: 'It then fails when the behaviour is wrong, and only then: one that knows the insides fails on every rewrite, and passes when the thing is broken',
+    how: 'Go through what the module exports, or what a person sees and presses. Name the test for what should happen',
+    sign: 'you changed how it works, not what it does, and a test failed',
+    source: [google(12, 'Unit Testing'), { name: 'Dodds, Testing Implementation Details', url: 'https://kentcdodds.com/blog/testing-implementation-details' }],
+  },
+  {
+    id: 'testing/accessible-queries',
+    says: 'A test finds things on the page as a person does: by role, label or text',
+    why: 'A class or a place in the markup changes without anyone noticing, and a button nobody can find by its name is broken for some',
+    how: '`getByRole` first, then `getByLabelText` and `getByText`. `getByTestId` is for when nothing else can',
+    source: [
+      { name: 'Testing Library, Priority', url: 'https://testing-library.com/docs/queries/about#priority' },
+      { name: 'Dodds, Common mistakes with React Testing Library', url: 'https://kentcdodds.com/blog/common-mistakes-with-react-testing-library' },
+    ],
+    check: lines({ pattern: /\bcontainer\.(?:querySelector(?:All)?|getElementsBy\w+|firstChild|children)\b/, files: TESTS, inTexts: true }),
+    example: {
+      'web/Card.test.tsx':
+        "const { container } = render(<Card />);\nexpect(container.querySelector('.price')).not.toBeNull(); // ✗\nexpect(screen.getByRole('button', { name: 'Buy' })).toBeVisible();\n",
+      'web/card.ts': "export const price = container.querySelector('.price');\n",
+    },
+  },
+  {
+    id: 'testing/no-sleep',
+    says: 'A test waits for what happens, never for a time',
+    why: 'Too short, and it fails on a busy computer. Too long, and everyone waits every time',
+    how: 'Await the thing itself, ask again until it is so (`expect.poll`, `findBy…`), or hand the code a clock',
+    source: [
+      { name: 'Fowler, Eradicating Non-Determinism in Tests', url: 'https://martinfowler.com/articles/nonDeterminism.html' },
+      { name: 'Playwright, waitForTimeout', url: 'https://playwright.dev/docs/api/class-page#page-wait-for-timeout' },
+    ],
+    // A pretend server may sleep to be slow, and a line does not say which it is.
+    severity: 'warn',
+    check: lines({ pattern: SLEEPS, files: TESTS, inTexts: true }),
+    example: {
+      'server/jobs.test.ts': [
+        'await Bun.sleep(100); // ✗',
+        'await new Promise((resolve) => setTimeout(resolve, 50)); // ✗',
+        'await page.waitForTimeout(1000); // ✗',
+        'await new Promise((resolve) => setTimeout(resolve, 0));',
+        "await expect(page.getByText('Saved')).toBeVisible();",
+      ].join('\n'),
+      'server/jobs.ts': 'await Bun.sleep(100);\n',
+    },
+  },
+  {
+    id: 'testing/no-focused-tests',
+    says: 'No test is run alone with `.only`',
+    why: 'All the others are then skipped, and the run is green',
+    how: 'For Playwright, set `forbidOnly` where the tests run on a push',
+    source: jest('no-focused-tests'),
+    check: lint(everyRunner('no-focused-tests', 'error')),
+    example: {
+      'sum.test.ts':
+        "import { expect, it } from 'vitest';\n\nit.only('adds', () => { // ✗\n  expect(1 + 1).toBe(2);\n});\nit('adds again', () => {\n  expect(2 + 2).toBe(4);\n});\n",
+      'sumBun.test.ts':
+        "import { expect, it } from 'bun:test';\n\nit.only('adds', () => { // ✗\n  expect(1 + 1).toBe(2);\n});\nit('adds again', () => {\n  expect(2 + 2).toBe(4);\n});\n",
+    },
+  },
+  {
+    id: 'testing/no-disabled-tests',
+    says: 'No test is skipped and forgotten',
+    why: 'It looks like cover, and there is none',
+    how: 'Mend it or delete it. One that waits for something is `it.todo`, with what it waits for',
+    source: jest('no-disabled-tests'),
+    severity: 'warn',
+    check: lint(everyRunner('no-disabled-tests', 'error')),
+    example: {
+      'sum.test.ts':
+        "import { expect, it } from 'vitest';\n\nit.skip('adds', () => { // ✗\n  expect(1 + 1).toBe(2);\n});\nit.todo('adds fractions, once we have them');\n",
+      'sumBun.test.ts':
+        "import { expect, it } from 'bun:test';\n\nit.skip('adds', () => { // ✗\n  expect(1 + 1).toBe(2);\n});\nit.todo('adds fractions, once we have them');\n",
+    },
+  },
+  {
+    id: 'testing/expect-expect',
+    says: 'Every test checks something',
+    why: 'One that checks nothing passes whatever the code does',
+    source: jest('expect-expect'),
+    check: lint(
+      everyRunner('expect-expect', [
+        'error',
+        { assertFunctionNames: ['expect*', 'assert*', '*.expect*', '*.assert*', 'verify*', '*.getBy*', '*.findBy*', '*.getAllBy*', '*.findAllBy*'] },
+      ]),
+    ),
+    example: {
+      'sum.test.ts':
+        "import { expect, it } from 'vitest';\n\nimport { sum } from './sum';\n\nit('adds', () => { // ✗\n  sum(1, 1);\n});\nit('adds again', () => {\n  expect(sum(2, 2)).toBe(4);\n});\n",
+      'sumBun.test.ts':
+        "import { expect, it } from 'bun:test';\n\nimport { sum } from './sum';\n\nit('adds', () => { // ✗\n  sum(1, 1);\n});\nit('adds again', () => {\n  expect(sum(2, 2)).toBe(4);\n});\n",
+      'sum.ts': 'export const sum = (one: number, two: number) => one + two;\n',
+    },
+  },
+  {
+    id: 'testing/prefer-real-implementations',
+    says: 'A test uses the real thing where it can, a fake where it must, and a mock last',
+    why: 'A mock does what you think the other side does, so the test passes when you are wrong',
+    how: 'Run the real module, and a real database in memory. Fake only what is slow, costs money or belongs to someone else, at the gateway, and check the gateway itself against the real one now and then',
+    sign: 'a test sets up more than it checks',
+    source: [google(13, 'Test Doubles'), playwright('avoid-testing-third-party-dependencies')],
+  },
+  {
+    id: 'testing/isolated-tests',
+    says: 'Each test makes what it needs, and passes alone and in any order',
+    why: 'One that needs another fails for a reason that is nowhere in it',
+    how: 'Make the data in the test, and clean up after it even when it fails',
+    source: [
+      playwright('make-tests-as-isolated-as-possible'),
+      { name: 'Fowler, Eradicating Non-Determinism in Tests', url: 'https://martinfowler.com/articles/nonDeterminism.html#LackOfIsolation' },
+    ],
+  },
+  {
+    id: 'testing/test-pyramid',
+    says: 'Most tests are small and quick, and a few go through the whole app',
+    why: 'Small ones say at once what broke. A few big ones say that the parts fit together, and are too slow and fragile to say much else',
+    how: 'Test each rule with plain values, how parts work together with the real parts, and in a browser only what the app cannot do without, such as signing in and paying',
+    source: [
+      { name: 'Vocke, The Practical Test Pyramid', url: 'https://martinfowler.com/articles/practical-test-pyramid.html' },
+      google(11, 'Testing Overview'),
+    ],
+  },
+  {
+    id: 'testing/regression-test',
+    says: 'A bug is mended with a test that failed before',
+    why: 'It shows that you found the cause, and it cannot come back unseen',
+    how: 'Write the test first, and see it fail for the reason you expect',
+    source: { name: 'Vocke, The Practical Test Pyramid', url: 'https://martinfowler.com/articles/practical-test-pyramid.html' },
+  },
+];
+
+export const testing = (): Pack => ({
+  name: 'testing',
+  about: 'Tests that fail when something is broken, and only then',
+  directory: import.meta.dirname,
+  needs: [typescript()],
+  detects: { packages: ['@testing-library/react', '@playwright/test'] },
+  tenets,
+});

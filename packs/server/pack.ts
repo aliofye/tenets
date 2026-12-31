@@ -2,6 +2,7 @@ import { imports, lines, lint } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 import { ANTI_CORRUPTION, FEATURES, GATEWAY, LAYERS, PORTS_AND_ADAPTERS, PUBLISHED_INTERFACE, typescriptEslint } from '../sources';
 import { typescript } from '../typescript/pack';
+import { operationTenets } from './operationTenets';
 
 const tenets: Tenet[] = [
   {
@@ -82,5 +83,5 @@ export const server = (): Pack => ({
   about: 'A server in layers: services, with a store and integrations beneath them',
   directory: import.meta.dirname,
   needs: [typescript()],
-  tenets,
+  tenets: [...tenets, ...operationTenets],
 });
