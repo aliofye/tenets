@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { madeStrict, notStrict } from './strictSettings';
+import { looseIn, madeStrict, notStrict } from './strictSettings';
 
 const optionsOf = (text: string) => (JSON.parse(text) as { compilerOptions: Record<string, unknown> }).compilerOptions;
 
@@ -16,5 +16,38 @@ describe('madeStrict', () => {
 
   it('keeps comments and what else is there', () => {
     expect(madeStrict('{\n  // Theirs\n  "include": ["src"]\n}')).toContain('// Theirs');
+  });
+});
+
+describe('looseIn', () => {
+  const files: Record<string, string> = {
+    'tsconfig.json': '{ "extends": "@team/tsconfig", "compilerOptions": { "noImplicitReturns": false } }',
+    'packages/web/tsconfig.json': '{\n  "extends": ["../../base.json", "@team/tsconfig/strict"]\n}',
+    'alone/tsconfig.json': '{ "extends": "./missing" }',
+    'base.json': '{ "extends": "./base.json", "compilerOptions": { "noImplicitReturns": true } }',
+    'apps/web/tsconfig.json': '{ "compilerOptions": {}, "extends": "@web/tsconfig" }',
+    'apps/web/node_modules/@web/tsconfig/tsconfig.json': madeStrict('{}'),
+    'last/tsconfig.json': '{ "extends": ["../node_modules/@team/tsconfig/strict.json", "./loose.json"] }',
+    'last/loose.json': '{ "compilerOptions": { "strict": false } }',
+    'node_modules/@team/tsconfig/tsconfig.json': madeStrict('{}'),
+    'node_modules/@team/tsconfig/strict.json': madeStrict('{}'),
+  };
+  const read = (file: string) => files[file] ?? null;
+
+  it('counts the settings of what a tsconfig.json builds on, unless it says otherwise', () => {
+    expect(looseIn('tsconfig.json', read)).toEqual(['noImplicitReturns']);
+    expect(looseIn('packages/web/tsconfig.json', read)).toEqual([]);
+  });
+
+  it('finds a package beside the tsconfig.json that names it, wherever in the file it does', () => {
+    expect(looseIn('apps/web/tsconfig.json', read)).toEqual([]);
+  });
+
+  it('believes the last of several, as TypeScript does', () => {
+    expect(looseIn('last/tsconfig.json', read)).toEqual(['strict']);
+  });
+
+  it('finds a setting missing when nothing sets it', () => {
+    expect(looseIn('alone/tsconfig.json', read)).toContain('strict');
   });
 });

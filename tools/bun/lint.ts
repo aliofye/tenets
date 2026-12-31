@@ -23,22 +23,35 @@ const diagnosticsIn = (said: string): Diagnostic[] => {
   }
 };
 
+/** Whether the project runs ESLint too, whose comments turn off rules that are not in here. */
+const hasEslint = ({ read }: Project['repo']): boolean => /"(?:eslint|xo)"\s*:/.test(read('package.json') ?? '');
+
+/** What follows from a type that is wrong or missing, which the type check says once, where it is. */
+const isEcho = ({ message }: Diagnostic): boolean => /`?error`? type(?:d\b|\b)/.test(message);
+
 const finds = async (project: Project): Promise<Finding[]> => {
   const { root } = project.repo;
   writeMade(root, RULES, ruleSettings(project));
   const ignored = [...ignoredIn(project).map((folder) => `**/${folder}/**`), 'dist/**', 'build/**'].flatMap((pattern) => ['--ignore-pattern', pattern]);
-  const { said } = await runBun([...LINT, '--type-aware', '--report-unused-disable-directives-severity=error', '--format', 'json', ...ignored], root);
-  const named = new Map(lintOf(project.tenets).flatMap(({ rules }) => Object.keys(rules).map((rule) => [bare(rule), rule] as const)));
-  return diagnosticsIn(said).map(({ message, code = '', filename, labels }) => {
-    const rule = named.get(/\(([^)]+)\)$/.exec(code)?.[1] ?? '');
-    const line = labels[0]?.span.line;
-    return {
-      file: filename,
-      ...(line === undefined ? {} : { line }),
-      says: code ? `${message.replace(/\.$/, '')} (${code})` : message,
-      ...(rule === undefined ? {} : { rule }),
-    };
-  });
+  const unused = hasEslint(project.repo) ? [] : ['--report-unused-disable-directives-severity=error'];
+  const { said } = await runBun([...LINT, '--type-aware', ...unused, '--format', 'json', ...ignored], root);
+  // By its whole name first: two plugins may have a rule of one name, as those for tests do.
+  const named = new Map(
+    lintOf(project.tenets).flatMap(({ rules }) => Object.keys(rules).flatMap((rule) => [[bare(rule), rule] as const, [rule, rule] as const])),
+  );
+  return diagnosticsIn(said)
+    .filter((diagnostic) => !isEcho(diagnostic))
+    .map(({ message, code = '', filename, labels }) => {
+      const [, plugin = '', name = ''] = /^(.*)\(([^)]+)\)$/.exec(code) ?? [];
+      const rule = named.get(`${plugin}/${name}`) ?? named.get(name);
+      const line = labels[0]?.span.line;
+      return {
+        file: filename,
+        ...(line === undefined ? {} : { line }),
+        says: code ? `${message.replace(/\.$/, '')} (${code})` : message,
+        ...(rule === undefined ? {} : { rule }),
+      };
+    });
 };
 
 export const lint: Tool = {

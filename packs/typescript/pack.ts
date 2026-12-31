@@ -1,4 +1,4 @@
-import { imports, lint, lintRest, tool } from '../../checks';
+import { imports, lint, lintRest, TESTS, tool } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 import { looseSettings, TOOLS } from '../../tools';
 import { flowTenets } from './flowTenets';
@@ -12,12 +12,19 @@ const QUIET = {
   'vitest/require-mock-type-parameters': 'off', // vi.fn() takes its type from where it's passed; spelling it out adds nothing.
   'require-await': 'off', // A callback often has to return a promise, and `async` is the plain way to write one.
   'typescript/require-await': 'off', // As require-await.
+  'import/no-unassigned-import': 'off', // A stylesheet or a polyfill is imported for its effect, and has no other way in.
+  'oxc/no-async-endpoint-handlers': 'off', // Express passes on a rejection by itself since version 5.
   // A table of cases names its tests from its keys.
   'vitest/valid-title': ['error', { allowArguments: true }],
   'typescript/consistent-return': 'off', // TypeScript's noImplicitReturns checks this, and an effect returns its cleanup on some paths only.
 };
-/** Generator fakes needn't yield, and helpers sit beside the cases that use them. */
-const QUIET_IN_TESTS = { 'require-yield': 'off', 'typescript/no-unsafe-type-assertion': 'off', 'unicorn/consistent-function-scoping': 'off' };
+/** Generator fakes needn't yield, helpers sit beside the cases that use them, and `expect(mail.send)` hands over a method without calling it. */
+const QUIET_IN_TESTS = {
+  'require-yield': 'off',
+  'typescript/unbound-method': 'off',
+  'typescript/no-unsafe-type-assertion': 'off',
+  'unicorn/consistent-function-scoping': 'off',
+};
 
 const projectTenets: Tenet[] = [
   {
@@ -26,7 +33,7 @@ const projectTenets: Tenet[] = [
     why: 'What they find is wrong, or likely to be',
     how: 'A line that must break a rule says why, in `// eslint-disable-next-line <rule> -- <reason>`',
     source: { name: 'Oxlint, Rules: correctness, suspicious and perf', url: 'https://oxc.rs/docs/guide/usage/linter/rules' },
-    check: [lintRest(), lint(QUIET), lint(QUIET_IN_TESTS, { files: ['**/__tests__/**', '**/*.test.*', '**/*.spec.*'] })],
+    check: [lintRest(), lint(QUIET), lint(QUIET_IN_TESTS, { files: TESTS })],
   },
   {
     id: 'typescript/no-unused-code',

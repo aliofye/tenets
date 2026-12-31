@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Finding, Repo, Tool } from '../../engine/types';
 import { changeSettings } from '../../setup/settingsFile';
 import { runBun } from './runBun';
-import { madeStrict, notStrict } from './strictSettings';
+import { looseIn, madeStrict } from './strictSettings';
 
 /** The files a TypeScript config only points to, or none when it holds the settings itself. */
 const referencesIn = (tsconfig: string): string[] =>
@@ -21,10 +21,7 @@ const settingsIn = (read: Read): string[] => {
 
 /** The strict settings the project lacks. It holds them itself, since its build reads them and must not need Tenets. */
 export const looseSettings = ({ read }: Repo): Finding[] =>
-  settingsIn(read).flatMap((file) => {
-    const text = read(file);
-    return text === null ? [] : notStrict(text).map((name) => ({ file, says: `lacks "${name}": true` }));
-  });
+  settingsIn(read).flatMap((file) => (read(file) === null ? [] : looseIn(file, read).map((name) => ({ file, says: `lacks "${name}": true` }))));
 
 const errorIn = (text: string): Finding => {
   const [, file, line, says = text] = /^(\S[^(\n]*)\((\d+),\d+\): (?:error )?([\s\S]*)$/.exec(text) ?? [];
@@ -49,6 +46,8 @@ export const check: Tool = {
   },
   configure: ({ repo: { root } }) => {
     const read = (file: string) => (existsSync(join(root, file)) ? readFileSync(join(root, file), 'utf8') : null);
-    return settingsIn(read).flatMap((file) => changeSettings({ root, file }, {}, madeStrict));
+    return settingsIn(read)
+      .filter((file) => looseIn(file, read).length > 0)
+      .flatMap((file) => changeSettings({ root, file }, {}, madeStrict));
   },
 };

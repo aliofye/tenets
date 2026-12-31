@@ -41,7 +41,8 @@ export const hookTenets: Tenet[] = [
     says: 'Hooks follow the Rules of Hooks, and list their dependencies',
     why: 'React tells hooks apart by their order, and runs an effect again only for what it lists',
     source: learn('Rules of Hooks', 'reference/rules/rules-of-hooks'),
-    check: lint({ 'react/rules-of-hooks': 'error', 'react/exhaustive-deps': 'error' }),
+    // Playwright calls what a fixture hands over `use`, which is no hook.
+    check: lint({ 'react/rules-of-hooks': 'error', 'react/exhaustive-deps': 'error' }, { ignoreTests: true }),
     example: {
       'react.d.ts': REACT,
       'web/Hooks.tsx': `import { useEffect, useState } from 'react';

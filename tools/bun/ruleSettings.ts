@@ -1,17 +1,18 @@
 import { join } from 'node:path';
 import { globsOf } from '../../engine/paths';
+import { TESTS } from '../../engine/testFiles';
 import type { Check, LintRules, Project, Tenet } from '../../engine/types';
 
 /** What the linter always looks at, besides the plugins the tenets name rules of. */
 const PLUGINS = ['typescript', 'unicorn', 'oxc', 'import', 'vitest', 'promise', 'node'];
-const TESTS = ['**/__tests__/**', '**/*.test.*', '**/*.spec.*'];
 
 type Rules = Record<string, unknown>;
 
 export const lintOf = (tenets: Tenet[]): LintRules[] => tenets.flatMap(({ check = [] }) => [check].flat().flatMap(({ lint }: Check) => (lint ? [lint] : [])));
 
-/** `typescript/no-explicit-any` is a rule of `typescript`, and `eqeqeq` of none. */
-const pluginOf = (rule: string): string[] => (rule.includes('/') && !rule.startsWith('tenets/') ? [rule.replace(/\/[^/]*$/, '')] : []);
+/** `typescript/no-explicit-any` is a rule of `typescript`, and `eqeqeq` of none. Those of `bun:test` come with `vitest`, which is always on. */
+const pluginOf = (rule: string): string[] =>
+  rule.includes('/') && !rule.startsWith('tenets/') && !rule.startsWith('bun:test/') ? [rule.replace(/\/[^/]*$/, '')] : [];
 
 const allOff = (rules: Rules): Rules => Object.fromEntries(Object.keys(rules).map((rule) => [rule, 'off']));
 const joined = (all: LintRules[]): Rules => Object.fromEntries(all.flatMap(({ rules }) => Object.entries(rules)));

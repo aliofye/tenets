@@ -16,8 +16,8 @@ export type LineRule = {
 const isText = (file: string): boolean => /\.(?:[cm]?[jt]sx?|css|html|mdx?|jsonc?|ya?ml|txt)$/.test(file);
 
 const linesWith = (find: RegExp, text: string): number[] => {
-  const all = new RegExp(find, `g${find.flags.replace('g', '')}`);
-  return text.split('\n').flatMap((line, index) => [...line.matchAll(all)].map(() => index + 1));
+  const once = new RegExp(find, find.flags.replace('g', ''));
+  return text.split('\n').flatMap((line, index) => (once.test(line) ? [index + 1] : []));
 };
 
 /** No line says something. */

@@ -5,6 +5,12 @@ import { eslint, typescriptEslint } from '../sources';
 const UNSAFE = ['argument', 'assignment', 'call', 'member-access', 'return'].map((name) => [`typescript/no-unsafe-${name}`, 'error'] as const);
 
 /** What makes a type worth trusting. */
+/** What a router catches by design: React Router's own docs throw a `Response`, or its `data`, to show the error page. */
+const THROWN_BY_ROUTERS = [
+  { from: 'lib', name: 'Response' },
+  { from: 'package', package: 'react-router', name: 'DataWithResponseInit' },
+];
+
 export const typeTenets: Tenet[] = [
   {
     id: 'typescript/type-check',
@@ -41,6 +47,7 @@ export const typeTenets: Tenet[] = [
     id: 'typescript/ban-ts-comment',
     says: 'No `@ts-ignore` or `@ts-nocheck`',
     why: 'It hides the next mistake on that line too',
+    how: 'Correct the type. When you cannot, `// @ts-expect-error <reason>` says why, and fails once it is no longer needed',
     source: typescriptEslint('ban-ts-comment'),
     check: lint({ 'typescript/ban-ts-comment': 'error' }),
     example: { 'silenced.ts': "// @ts-ignore ✗\nexport const wrong: number = 'one';\n" },
@@ -99,13 +106,16 @@ export const losesTheAnswer = () =>
     says: 'Only an `Error` is thrown, or rejects a promise',
     why: 'Anything else has no stack, so nobody can tell where it came from',
     source: typescriptEslint('only-throw-error'),
-    check: lint({ 'typescript/only-throw-error': 'error', 'typescript/prefer-promise-reject-errors': 'error' }),
+    check: lint({ 'typescript/only-throw-error': ['error', { allow: THROWN_BY_ROUTERS }], 'typescript/prefer-promise-reject-errors': 'error' }),
     example: {
       'throws.ts': `export const throwsText = () => {
   throw 'no'; // ✗ has no stack
 };
 
 export const rejectsText = () => Promise.reject('no'); // ✗
+export const notFound = () => {
+  throw new Response('There is no such order', { status: 404 });
+};
 `,
     },
   },

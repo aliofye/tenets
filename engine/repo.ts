@@ -2,12 +2,13 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileIn, filledIn } from './paths';
+import { TESTS } from './testFiles';
 import type { FilePattern, Files, Finding, Folders, Job, Repo } from './types';
 
 /** Code, whichever way it is written. */
 export const isCode = (file: string): boolean => /\.[cm]?[jt]sx?$/.test(file);
 /** A test, or what helps tests. */
-const isTest = (file: string): boolean => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file) || /(?:^|\/)__tests__\//.test(file);
+const isTest = fileIn(TESTS);
 /** What is left of a project's code once tests are left out. */
 const isModule = (file: string): boolean => isCode(file) && !isTest(file);
 

@@ -6,3 +6,6 @@ export { type Case, colocatedTests, filenameCase } from './names';
 export { pure } from './pure';
 export { type Import, importsIn } from './readImports';
 export { command, lint, lintRest, tool } from './tools';
+export { type Call, callsTo } from '../engine/calls';
+export { withoutComments } from '../engine/source';
+export { TESTS } from '../engine/testFiles';
