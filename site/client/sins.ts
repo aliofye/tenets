@@ -68,6 +68,7 @@ export const SINS: Record<string, string> = {
   'shadcn/open-code': 'wrap what is thine to edit',
   'shadcn/look-there-first': 'rebuild what shadcn has',
   'tanstack-query/custom-hooks': 'query in a component',
+  'tanstack-query/error-handling': 'call a failed query empty',
   'tanstack-query/server-state-stays-in-the-cache': 'copy the cache into state',
   'server/no-client-imports': 'bind the server to an app',
   'server/layered-architecture': 'let the store call a service',
