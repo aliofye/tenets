@@ -1,7 +1,10 @@
+import { version } from '../package.json';
 import { SINS } from './client/sins';
 import { command, escaped } from './html';
 
-const NEW = command('bunx github:aliofye/tenets new my-app');
+/** Where the newest release is run from. bunx keeps what it once got by a name, so without the version it stays at an old one. */
+export const RELEASE = `bunx github:aliofye/tenets#v${version}`;
+const NEW = command(`${RELEASE} new my-app`);
 
 /** The first tenet the headline names, before the page's script names the rest. */
 const [FIRST = '', SIN = ''] = Object.entries(SINS)[0] ?? [];
