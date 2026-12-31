@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import { fieldsOf } from '../engine/json';
 import { withNeeds } from '../engine/project';
 import { runTool } from '../engine/runTool';
 import { PACKS } from '../packs/all';
@@ -15,8 +16,8 @@ const SAMPLES = ['bun', 'run', 'test', 'packs', 'tools'];
 const newest = async (name: string): Promise<[string, string]> => {
   const response = await fetch(`https://registry.npmjs.org/${name}/latest`);
   if (!response.ok) throw new Error(`npm did not say what the newest ${name} is: ${response.status}`);
-  // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the one part of npm's answer that is read.
-  const { version } = (await response.json()) as { version: string };
+  const { version } = fieldsOf(await response.json());
+  if (typeof version !== 'string') throw new Error(`npm named no version of ${name}`);
   return [name, version];
 };
 

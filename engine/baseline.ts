@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { countsOf, fieldsIn } from './json';
 import type { Finding } from './types';
 
 /**
@@ -12,8 +13,8 @@ const FILE = 'tenets.baseline.json';
 
 export const readBaseline = (root: string): Baseline | null => {
   const file = join(root, FILE);
-  // eslint-disable-next-line typescript/no-unsafe-type-assertion -- `tenets baseline` writes this file.
-  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Baseline) : null;
+  if (!existsSync(file)) return null;
+  return Object.fromEntries(Object.entries(fieldsIn(readFileSync(file, 'utf8'))).map(([id, files]) => [id, countsOf(files)]));
 };
 
 const inOrder = <Value>(record: Record<string, Value>): Record<string, Value> =>

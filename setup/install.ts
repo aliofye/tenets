@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { fieldsIn, textsOf } from '../engine/json';
 import type { Tool } from '../engine/types';
 
 type Package = {
@@ -27,8 +28,11 @@ const SCRIPTS = {
   prepare: 'tenets link; git config core.hooksPath .githooks 2>/dev/null || true',
 };
 
-// eslint-disable-next-line typescript/no-unsafe-type-assertion -- package.json's own shape, of which every part is optional.
-const readPackage = (folder: string) => JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as Package;
+const readPackage = (folder: string): Package => {
+  const found = fieldsIn(readFileSync(join(folder, 'package.json'), 'utf8'));
+  const groups = ['scripts', 'dependencies', 'devDependencies'].filter((name) => name in found);
+  return { ...found, ...Object.fromEntries(groups.map((name) => [name, textsOf(found[name])])) };
+};
 
 const writePackage = (folder: string, found: Package) => writeFileSync(join(folder, 'package.json'), `${JSON.stringify(found, null, 2)}\n`);
 

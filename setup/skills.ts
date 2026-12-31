@@ -1,5 +1,6 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
+import { textsOf } from '../engine/json';
 import type { Pack } from '../engine/types';
 
 /** Where agent tools look for a project's skills: most in the first, and Claude Code in the second. */
@@ -25,8 +26,7 @@ const skillsOf = (root: string, { directory }: Pack): string[] => {
   const skills = directory === undefined ? '' : join(directory, 'skills');
   if (!existsSync(skills)) return [];
   const home = packageOf(realpathSync(skills));
-  // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the one part of package.json that is read.
-  const { name } = JSON.parse(readFileSync(join(home, 'package.json'), 'utf8')) as { name: string };
+  const { name = '' } = textsOf(JSON.parse(readFileSync(join(home, 'package.json'), 'utf8')));
   const from = home === realpathSync(root) ? '' : join('node_modules', name);
   return readdirSync(skills).map((skill) => join(from, relative(home, realpathSync(skills)), skill));
 };
