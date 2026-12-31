@@ -2,7 +2,7 @@ import { expect, it } from 'bun:test';
 import { SINS } from './client/sins';
 import { ids, packs, page } from './page';
 
-const html = page();
+const html = page(300);
 
 it('shows every tenet once, under the id a link to it names', () => {
   const shown = [...html.matchAll(/<li id="([^"]+)" data-tenet>/g)].map(([, id]) => id ?? '');

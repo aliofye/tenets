@@ -2,6 +2,7 @@ import { MADE, writeMade } from '../../engine/guide';
 import { ignoredIn } from '../../engine/project';
 import type { Finding, Project, Tool } from '../../engine/types';
 import { lintOf, ruleSettings } from './ruleSettings';
+import { rulesOn } from './rulesOn';
 import { runBun } from './runBun';
 
 /** The rules of the project's tenets, as `bun lint` reads them. What the project sets under `[lint]` in its bunfig.toml comes on top. */
@@ -58,6 +59,7 @@ export const lint: Tool = {
   name: 'bun lint',
   job: 'lint',
   finds,
+  rules: rulesOn,
   configure: (project) => {
     writeMade(project.repo.root, RULES, ruleSettings(project));
     return [];

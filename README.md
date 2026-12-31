@@ -63,6 +63,17 @@ go down, so new code holds to every tenet from the first day, and old code gets 
 
 Each brings the ones it builds on, and they fit together in one repo. `bunx tenets list` shows every tenet you hold to.
 
+## The presets beneath them
+
+A tenet is a sentence you can remember, and one can stand for many rules. With every pack, more than 300 lint rules are on. Most
+have no tenet of their own, because they come from presets that people already know:
+
+- **Linting:** `bun lint` with its [`correctness`, `suspicious` and `perf`](https://bun.com/docs/lint#turn-on-a-group-of-rules) groups. They hold rules from ESLint, typescript-eslint, React, jsx-a11y, import, unicorn and more. The few that are off say why in the pack.
+- **Formatting:** [`bun fmt`](https://bun.com/docs/format), set up in your own `bunfig.toml`.
+- **Types:** TypeScript's `strict`, and four more of its checks.
+
+`bunx tenets rules` lists every rule that is on, and the tenet or preset it comes from.
+
 ## Make them yours
 
 What a project decides for itself is in its `tenets.config.ts`:
@@ -154,6 +165,7 @@ its own `docs/architecture.md`. Agents also get three skills, in `.agents/skills
 | `bun run format` | Lays out every file |
 | `bun run guide` | Prints how code is written here |
 | `bun run guide --unchecked` | Prints the tenets no check can see, for whoever reviews a change |
+| `bunx tenets rules` | Lists every lint rule that is on, and the tenet or preset it comes from |
 | `bunx tenets explain <tenet>` | One tenet: why, how, and an example |
 | `bunx tenets baseline` | Lets past what the project breaks today |
 | `bunx tenets test` | Tries the examples of your own tenets |

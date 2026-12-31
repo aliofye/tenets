@@ -43,9 +43,9 @@ const FOOTER = `<footer><p>The pictures are by <a href="https://en.wikipedia.org
 <p>The great T is a 16th-century woodcut, now in the <a href="https://collections.lacma.org">Los Angeles County Museum of Art</a>. The letters are Igino Marini’s revival of the Fell types. The chant is the Dies irae, recorded by <a href="https://commons.wikimedia.org/wiki/File:Dies.irae.ogg">Membeth</a>.</p></footer>`;
 
 /** The page, made from the packs themselves, so it always says what they do. */
-export const page = (): string => `<!doctype html>
+export const page = (rules: number): string => `<!doctype html>
 <html lang="en">${HEAD}
-<body><main id="top">${hero(tenets.length)}${steps()}${live()}
+<body><main id="top">${hero(tenets.length, rules)}${steps()}${live()}
 <section class="tenets" id="tenets"><div class="find"><h2>The tenets</h2><label for="find">Find a tenet <input id="find" type="search" autocomplete="off" placeholder="promise"></label></div>
 ${contents(packs)}<p id="none" role="status" hidden>No tenet says that yet.</p>
 <div id="packs">${packSections(packs, fill)}</div></section>${start()}</main>${FOOTER}<p id="verse" hidden><i lang="la"></i><span></span></p>

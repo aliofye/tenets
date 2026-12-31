@@ -1,0 +1,55 @@
+import { MADE, writeMade } from '../../engine/guide';
+import type { Project, RuleOn } from '../../engine/types';
+import { lintOf, ruleSettings } from './ruleSettings';
+import { runBun } from './runBun';
+
+/** The settings the linter is asked about, apart from those it runs with, which a check may be reading. */
+const ASKED = 'lint.asked.json';
+
+type Rules = Record<string, unknown>;
+type Settings = { rules?: Rules; overrides?: { rules?: Rules }[] };
+
+const OFF = new Set<unknown>(['off', 'allow', 0]);
+const isOn = (setting: unknown): boolean => !OFF.has([setting].flat()[0]);
+const namesOf = (rules: Rules = {}, on = true): string[] => Object.keys(rules).filter((name) => isOn(rules[name]) === on);
+
+/** Bun prints one plugin's name in another way than it is written in settings. */
+const asWritten = (rule: string): string => rule.replace(/^jsx_a11y\//, 'jsx-a11y/');
+
+const settingsIn = (text: string): Settings => {
+  const start = text.indexOf('{');
+  if (start === -1) throw new Error(`bun lint: ${text}`);
+  // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the part of the settings that is read.
+  return JSON.parse(text.slice(start)) as Settings;
+};
+
+/** What the project sets for itself, which comes on top. */
+const ownRules = ({ repo }: Project): Rules => {
+  const { lint } = Bun.TOML.parse(repo.read('bunfig.toml') ?? '') as { lint?: Settings };
+  return lint?.rules ?? {};
+};
+
+/** Every rule that is on, wherever in the project it holds: those tenets name, those of the groups that are on, and the project's own. */
+export const rulesOn = async (project: Project): Promise<RuleOn[]> => {
+  const text = ruleSettings(project);
+  writeMade(project.repo.root, ASKED, text);
+  // Any name will do: Bun answers with the rules of every group written out, and those of some files apart.
+  const { ok, said } = await runBun(['lint', '--no-script', '-c', `${MADE}/${ASKED}`, '--print-config', 'any.ts'], project.repo.root);
+  if (!ok) throw new Error(`bun lint: ${said}`);
+  const { rules, overrides = [] } = settingsIn(text);
+  const own = ownRules(project);
+  const off = new Set(namesOf(own, false));
+  const from = new Map([
+    ...project.tenets.flatMap((tenet) => lintOf([tenet]).flatMap((lint) => namesOf(lint.rules).map((name) => [name, tenet.id] as const))),
+    ...namesOf(own).map((name) => [name, 'bunfig.toml'] as const),
+  ]);
+  const grouped = namesOf(settingsIn(said).rules).map(asWritten);
+  const names = new Set([...grouped, ...namesOf(rules), ...overrides.flatMap((one) => namesOf(one.rules)), ...namesOf(own)]);
+  return [...names]
+    .filter((name) => !off.has(name))
+    .toSorted()
+    .map((name) => {
+      const source = from.get(name);
+      return source === undefined ? { name } : { name, from: source };
+    });
+};

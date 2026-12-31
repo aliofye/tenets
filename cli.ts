@@ -5,6 +5,7 @@ import { check, messageProblems, takeBaseline } from './engine/check';
 import { exampleProblems } from './engine/examples';
 import { explained, guidesOf, listed, textIn, uncheckedGuide, writeGuides } from './engine/guide';
 import { loadProject } from './engine/project';
+import { ruleList, rulesOf } from './engine/ruleList';
 import { runTool } from './engine/runTool';
 import type { Project } from './engine/types';
 import { ALWAYS, PACKS } from './packs/all';
@@ -26,6 +27,7 @@ const help = () => {
   tenets check [--quick]         Check what the project holds to, or only what is quick
   tenets baseline [tenet…]       Let past what the project breaks today: from then on it may only get better
   tenets list                    Every tenet here, checked, only taught, or off
+  tenets rules                   Every lint rule that is on, and the tenet or preset it comes from
   tenets explain <tenet>         One tenet: why, how, and an example
   tenets guide [--unchecked]     How code is written here, or only what no check can see
   tenets test                    Try the examples of the project's own tenets
@@ -132,6 +134,7 @@ const COMMANDS: Record<string, (args: string[]) => unknown> = {
     console.log(`tenets.baseline.json lets ${count} old breaks past. Commit it: each count may only go down`);
   },
   list: showing(listed),
+  rules: async () => console.log(ruleList(await rulesOf(await project()))),
   explain: showing((here, [id = '']) => explained(here, id)),
   guide: showing((here, asked) =>
     asked.includes('--unchecked')

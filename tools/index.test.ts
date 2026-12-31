@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { projectOf } from '../engine/project';
 import { madeUp } from '../engine/repo';
+import { rulesOf } from '../engine/ruleList';
 import { runTool } from '../engine/runTool';
 import type { Files, Job } from '../engine/types';
 import { style } from '../packs';
@@ -50,6 +51,17 @@ describe.concurrent('the tool for', () => {
       'package.json: nothing uses the package left',
       'parts.ts: nothing else uses spare',
     ]);
+  });
+
+  it('linting names every rule that is on, and what turned it on', async () => {
+    const { project } = projectWith({ 'bunfig.toml': '[lint.rules]\nno-debugger = "off"\nno-alert = "error"\n' });
+    const on = new Map((await rulesOf(project)).map(({ name, from }) => [name, from]));
+    expect(on.get('typescript/no-explicit-any')).toBe('typescript/no-explicit-any');
+    expect(on.get('no-alert')).toBe('bunfig.toml');
+    expect(on.has('no-debugger')).toBe(false);
+    // One of a preset's, which no tenet names.
+    expect([on.has('no-dupe-keys'), on.get('no-dupe-keys')]).toEqual([true, undefined]);
+    expect(on.has('no-await-in-loop')).toBe(false);
   });
 
   it('tests runs them, and says when one fails', async () => {

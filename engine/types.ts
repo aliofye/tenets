@@ -90,11 +90,20 @@ export type Tenet = {
 /** Work a tool does for the project, which another tool could take over. */
 export type Job = 'lint' | 'format' | 'unused' | 'test' | 'types';
 
+/** A rule a tool has on. */
+export type RuleOn = {
+  name: string;
+  /** The tenet that names it, or the project's own settings file. One that is only on with a preset has none. */
+  from?: string;
+};
+
 /** A tool that does one job. */
 export type Tool = {
   name: string;
   job: Job;
   finds: (project: Project) => Promise<Finding[]>;
+  /** The rules it has on, for `tenets rules`. */
+  rules?: (project: Project) => Promise<RuleOn[]>;
   /** The command that puts right what it finds, for `tenets format`. */
   fix?: (project: Project) => string[];
   /** The packages of Tenets' own that it runs, which `bun run fresh` keeps current together. */

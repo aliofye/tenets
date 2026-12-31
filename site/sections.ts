@@ -9,10 +9,10 @@ const NEW = command(`${RELEASE} new my-app`);
 /** The first tenet the headline names, before the page's script names the rest. */
 const [FIRST = '', SIN = ''] = Object.entries(SINS)[0] ?? [];
 
-export const hero = (count: number): string => `<section class="hero"><div class="pitch">
+export const hero = (count: number, rules: number): string => `<section class="hero"><div class="pitch">
 <nav aria-label="Page"><a class="home" href="#top">Tenets</a><a href="#break">Break a tenet</a><a href="#tenets">The tenets</a><a href="https://github.com/aliofye/tenets">GitHub</a><button type="button" id="chant">Let there be sound</button></nav>
 <h1><span class="unseen">Thou shalt not</span><span aria-hidden="true"><i class="initial"></i>hou shalt not</span> <a id="sin" href="#${FIRST}">${escaped(SIN)}</a></h1>
-<div><p>${count} tenets of good code. Thy agent reads them. Every commit is judged.</p>${NEW}</div></div>
+<div><p>${count} tenets of good code, and ${rules} lint rules to keep them. Thy agent reads them. Every commit is judged.</p>${NEW}</div></div>
 <img src="pictures/moses.webp" width="1450" height="1826" alt="Moses raises the tablets to smash them, by Gustave Doré"></section>`;
 
 const STEPS = [
