@@ -18,7 +18,7 @@ const tenets: Tenet[] = [
       says: 'this app has no budget: give it one with size-limit or Lighthouse CI, which `bunx tenets setup performance` shows',
     }),
     review: { files: ['**/package.json', '**/*budget*.json', '**/*lighthouse*', '**/.size-limit*'], changes: /\d/ },
-    example: { '{web}/main.tsx': 'createRoot(page).render(<App />); // ✗\n' },
+    example: { 'src/main.tsx': 'createRoot(page).render(<App />); // ✗\n' },
   },
   {
     id: 'performance/no-memory-leaks',
@@ -29,7 +29,7 @@ const tenets: Tenet[] = [
     check: lint({ 'tenets/effect-cleanup': 'error' }, { ignoreTests: true }),
     review: { changes: /addEventListener|setInterval|observe\(|subscribe|new (?:Map|Set)\(|cache/i },
     example: {
-      '{web}/useWidth.ts': `declare const useEffect: (effect: () => unknown, needs: unknown[]) => void;
+      'src/useWidth.ts': `declare const useEffect: (effect: () => unknown, needs: unknown[]) => void;
 declare const measure: () => void;
 
 export const useWidth = () => {
@@ -53,8 +53,8 @@ export const useTidyWidth = () => {
     source: { name: 'Chrome, Page Lifecycle API', url: 'https://developer.chrome.com/blog/page-lifecycle-api' },
     how: 'Stop a timer when `document.visibilityState` is `hidden`. A query stops asking by itself, unless `refetchIntervalInBackground` is on',
     check: lines({ pattern: /\brefetchIntervalInBackground\s*:\s*true\b/ }),
-    review: { files: ['{web}'], changes: /setInterval|requestAnimationFrame|refetchInterval|animat|EventSource|WebSocket/i },
-    example: { '{web}/orders.ts': 'export const orders = { refetchInterval: 5000, refetchIntervalInBackground: true }; // ✗\n' },
+    review: { changes: /setInterval|requestAnimationFrame|refetchInterval|animat|EventSource|WebSocket/i },
+    example: { 'src/orders.ts': 'export const orders = { refetchInterval: 5000, refetchIntervalInBackground: true }; // ✗\n' },
   },
   {
     id: 'performance/code-splitting',
@@ -67,8 +67,8 @@ export const useTidyWidth = () => {
       needs: { pattern: /\blazy\s*[:(]|\bimport\(|\blazy(?:RouteComponent|Route)\b|autoCodeSplitting/, files: ['.'] },
       says: 'every screen loads at the start',
     }),
-    review: { files: ['{web}'], changes: /\bimport\b/ },
-    example: { '{web}/router.tsx': 'export const router = createBrowserRouter(routes); // ✗\n' },
+    review: { changes: /\bimport\b/ },
+    example: { 'src/router.tsx': 'export const router = createBrowserRouter(routes); // ✗\n' },
   },
   {
     id: 'performance/no-premature-optimization',

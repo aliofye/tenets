@@ -75,9 +75,9 @@ const projectTenets: Tenet[] = [
     says: 'The app never imports Tenets',
     why: 'Tenets watches over the app, which must build and run without it',
     how: '`bunx tenets copy` gives you a helper as code of your own',
-    check: imports({ ignores: ['tenets.config.ts', '{scripts}'], disallow: ['@aliofye/tenets', 'tenets.config'] }),
+    check: imports({ ignores: ['tenets.config.ts', '**/scripts'], disallow: ['@aliofye/tenets', 'tenets.config'] }),
     example: {
-      '{server}/one.ts': "import { fill } from '@aliofye/tenets/helpers/fill'; // ✗\n",
+      'src/one.ts': "import { fill } from '@aliofye/tenets/helpers/fill'; // ✗\n",
       'tenets.config.ts': "import { defineTenets } from '@aliofye/tenets';\n",
     },
   },

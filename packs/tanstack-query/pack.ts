@@ -8,6 +8,7 @@ const COMPONENTS = ['{web}/**/*.tsx', '{mobile}/**/*.tsx'];
 const tenets: Tenet[] = [
   {
     id: 'tanstack-query/custom-hooks',
+    withPack: 'structure',
     says: 'A query is in a custom hook, never in a component',
     why: 'The fetching stays out of what is drawn, and every use of one query key is in one place',
     how: 'Put it in a `use<Name>.ts` hook, which the component calls',
@@ -32,7 +33,7 @@ const tenets: Tenet[] = [
     why: 'The copy misses every update the query gets in the background',
     how: 'Read the query where you need it. Copy it only as the first values of a form',
     source: PRACTICAL,
-    review: { files: ['{web}', '{mobile}'], changes: /useState|\bset[A-Z]\w*\(/ },
+    review: { changes: /useState|\bset[A-Z]\w*\(/ },
   },
   {
     id: 'tanstack-query/error-handling',
@@ -43,7 +44,7 @@ const tenets: Tenet[] = [
     source: { name: 'Dorfmeister, React Query Error Handling', url: 'https://tkdodo.eu/blog/react-query-error-handling' },
     check: lint({ 'tenets/query-errors': 'error' }, { ignoreTests: true }),
     example: {
-      '{web}/features/orders/useOrders.ts': [
+      'src/features/orders/useOrders.ts': [
         "import { useQuery } from '@tanstack/react-query';",
         "import { NO_ORDERS, queries } from '../../api/orders';",
         '',
@@ -75,7 +76,7 @@ const tenets: Tenet[] = [
         'export const useLatest = () => useQuery(queries.latest()).data ?? null;',
         'export const useThrown = () => useQuery({ ...queries.orders(), throwOnError: true }).data ?? [];',
       ].join('\n'),
-      '{web}/features/orders/useRecent.ts':
+      'src/features/orders/useRecent.ts':
         "import { useOrders } from './useOrderList';\n\nexport const useRecent = () => {\n  const orders = useOrders();\n  return orders.data ?? []; // ✗\n};\n",
     },
   },

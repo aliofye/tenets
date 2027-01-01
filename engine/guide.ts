@@ -42,11 +42,12 @@ export const textIn = ({ directory }: Pack, name: string): string => {
   return existsSync(file) ? readFileSync(file, 'utf8').trim() : '';
 };
 
-/** A pack's guide: what it says of where things go, then its tenets, all with the project's own paths. */
-const packGuide = ({ tenets, fill }: Project, pack: Pack): string => {
+/** A pack's guide: what it says for itself and, in a file by its name, beside another pack of the project; then its tenets, all with the project's own paths. */
+const packGuide = ({ tenets, packs, fill }: Project, pack: Pack): string => {
   const own = tenets.filter((tenet) => pack.tenets?.includes(tenet)).map(taught);
+  const beside = packs.map(({ name }) => textIn(pack, `${name}.md`));
   const intro = textIn(pack, 'guide.md') || (own.length > 0 ? `# ${pack.about}` : '');
-  return fill([intro, own.join('\n')].filter(Boolean).join('\n\n'));
+  return fill([intro, ...beside, own.join('\n')].filter(Boolean).join('\n\n'));
 };
 
 const ownGuide = ({ config, fill }: Project): string =>
@@ -68,7 +69,9 @@ export const writeGuides = (project: Project) => {
 };
 
 /** One tenet with all there is to know of it. */
-export const explained = ({ tenets, off, fill, config, packs }: Project, id: string): string => {
+export const explained = ({ tenets, waiting, off, fill, config, packs }: Project, id: string): string => {
+  const needed = waiting.find((one) => one.id === id)?.withPack;
+  if (needed !== undefined) throw new Error(`${id} holds only with the pack \`${needed}\`, which this project does not have`);
   const tenet = [...tenets, ...off.map((one) => one.tenet)].find((one) => one.id === id);
   if (!tenet) throw new Error(`There is no tenet ${id}. \`tenets list\` shows them all`);
   const { says, why, how, sign, example = {} } = tenet;

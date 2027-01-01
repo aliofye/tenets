@@ -15,7 +15,7 @@ const tenets: Tenet[] = [
     source: { name: 'Claude Agent SDK, Agent loop', url: 'https://code.claude.com/docs/en/agent-sdk/agent-loop' },
     check: lines({ pattern: sessionBreaks }),
     example: {
-      '{server}/chat/sessions/ask.ts': `export const ask = async () => {
+      'src/chat/sessions/ask.ts': `export const ask = async () => {
   for await (const message of query({})) {
     if (message.type !== 'result') continue;
     if (message.subtype !== 'success') break; // ✗
@@ -37,7 +37,7 @@ const tenets: Tenet[] = [
     check: lines({ pattern: thinDescriptions }),
     review: { changes: /\btool\(|description/ },
     example: {
-      '{server}/agents/tools.ts': [
+      'src/agents/tools.ts': [
         "export const thin = tool('search', 'Searches', {}, search); // ✗",
         "export const told = tool('search', 'Finds orders by the name of the customer, newest first, 20 at most', {}, search);",
       ].join('\n'),
@@ -52,8 +52,8 @@ const tenets: Tenet[] = [
     check: lines({ pattern: unlimited }),
     review: { changes: /permission|allowedTools|canUseTool|hooks|query\(|never|must not/i },
     example: {
-      '{server}/agents/anything.ts': "export const options = { permissionMode: 'bypassPermissions' }; // ✗\n",
-      '{server}/agents/limited.ts': "export const options = { permissionMode: 'bypassPermissions', disallowedTools: ['Bash(git push:*)'] };\n",
+      'src/agents/anything.ts': "export const options = { permissionMode: 'bypassPermissions' }; // ✗\n",
+      'src/agents/limited.ts': "export const options = { permissionMode: 'bypassPermissions', disallowedTools: ['Bash(git push:*)'] };\n",
     },
   },
 ];

@@ -3,17 +3,24 @@
 What each version changes for a project that uses Tenets, and what to do about it. Earlier versions are in the
 [commits](https://github.com/aliofye/tenets/commits/main).
 
-## Unreleased
+## 0.11.0
 
-Tenets no longer takes what it never looked at for right. Run `bun check`: when it says some tenets were not checked, tell it where
-that code is, under `folders` in `tenets.config.ts`.
+Tenets works in any codebase, and no longer asks where you keep things. Run `bunx tenets update`, then `bun check`. To go on holding
+your project to the layout of Tenets (`server/`, `web/`, and what may import what), add `structure()` to `packs` in `tenets.config.ts`.
+It may find new things: rules that were silent because your server is not in `server/` now run.
 
 ### Changed
 
-- **Breaking:** a tenet about a folder the project does not have, such as `server/`, is no longer counted as kept. The check says how many were not checked, and for which folders. `folders: { server: 'src' }` says where that code is, and `server: false` that there is none.
-- **Breaking:** tenets that know the code by what it says look everywhere, whatever its folder: how a server stops, its health checks, its trace ids, its security headers and its error format, a page's budget and its code splitting, and what an agent may do. They may find what they missed before.
-- `drizzle/repository`, `server/child-process-gateway` and `hono/http-is-an-adapter` ask only about the code of the app, in the folders it says it has.
+- **Breaking:** the tenets about folders hold only in a project that has the new pack `structure`. `tenets new` adds it, and `tenets add` does not. When your config names `folders` and lacks the pack, the check says so.
+- **Breaking:** every other tenet knows code by what it says, whatever its folder. The code of a server is what answers requests, and all that imports. Logging, settings, time limits, uploads, rate limits, API descriptions, error formats, graceful shutdown and health checks are now looked at everywhere.
+- **Breaking:** `architecture/shared-code-imports-no-app` is now `structure/shared-code-imports-no-app`. The checks of `architecture/functional-core-imperative-shell` and `architecture/colocation` are now `structure/functional-core` and `structure/shared-code-is-shared`, and the two are read for in review.
+- With `structure`, a tenet about a folder the project does not have is no longer counted as kept. The check says how many were not checked, and for which folders. `folders: { server: 'src' }` says where that code is, and `server: false` that there is none.
+- **Breaking:** `tenets copy` asks for the folder, as in `bunx tenets copy serial src/lib`, unless the project has `structure`. `tenets setup` says that its paths are only the layout Tenets starts with.
 - A review asks about a changed line that puts a tenet in question, also when its file is not in the folder the tenet names.
+
+### Added
+
+- For tenets of your own: `files` of a check also takes a function that finds them, such as `serverFiles` and `importing('react-native')` from `@aliofye/tenets/checks`. `withPack` on a tenet has it hold only beside another pack.
 
 ### Removed
 

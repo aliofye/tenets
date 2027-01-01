@@ -33,18 +33,21 @@ export type Repo = {
   /** A file's text, or null when there is none. */
   read: (file: string) => string | null;
   /** Patterns with each `{folder}` in them filled in, as this project names its folders. */
-  where: (patterns: FilePattern[]) => FilePattern[];
+  where: (files: Where) => FilePattern[];
   /** Whether a tool or a framework wrote the file, so no tenet looks at it. */
   isIgnored: (file: string) => boolean;
   /** What the tool for a job finds. It runs once, however many tenets ask. */
   ask: (job: Job) => Promise<Finding[]>;
 };
 
+/** Files by their patterns, or by what finds them in a project, such as all that a server runs. */
+export type Where = FilePattern[] | ((repo: Repo) => string[]);
+
 /** Lint rules a tenet is checked by, by the names the linter gives them, which are mostly ESLint's. */
 export type LintRules = {
   rules: Record<string, unknown>;
   /** The files they hold for: all of them when not said. */
-  files?: FilePattern[];
+  files?: Where;
   /** Those among them that may break them. */
   ignores?: FilePattern[];
   /** Whether tests may break them. */
@@ -55,7 +58,7 @@ export type LintRules = {
 export type Check = {
   finds: (repo: Repo) => Finding[] | Promise<Finding[]>;
   /** Where it looks, when not everywhere. With a folder's name in it, and no file there, the tenet is not checked rather than kept. */
-  files?: FilePattern[];
+  files?: Where;
   /** Runs only once what is quick holds, and waits for a push instead of holding up every commit. */
   slow?: boolean;
   /** The job whose tool it asks. A slow one runs for a commit too, when that tool can look at only what a change affects. */
@@ -73,7 +76,7 @@ export type Check = {
 /** What in a change puts a tenet in question, so that a reviewer hears of it then and not every time. */
 export type Review = {
   /** The files it is about: the project's own modules when not said. */
-  files?: FilePattern[];
+  files?: Where;
   /** What a line that was added or taken out says. Any line will do when not said. */
   changes?: RegExp;
 };
@@ -109,6 +112,8 @@ export type Tenet = {
   review?: Review;
   /** Files with something wrong in each line that ends in `✗`, and nothing wrong in the rest. */
   example?: Files;
+  /** The pack it waits for: it holds only in a project that has that one too, such as `structure` for a tenet about folders. */
+  withPack?: string;
   /** `warn` shows what breaks it and fails nothing. A project can say otherwise under `rules`. */
   severity?: 'warn' | 'error';
 };
@@ -211,6 +216,8 @@ export type Config = {
 
 /** A project with everything its config leaves out worked out. */
 export type Project = {
+  /** The tenets that wait for a pack the project does not have. */
+  waiting: Tenet[];
   repo: Repo;
   /** Only what changed since the last commit is asked about, as for a commit. */
   onlyAffected: boolean;

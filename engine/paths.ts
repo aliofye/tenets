@@ -55,5 +55,7 @@ export const filledText = (folders: Folders, text: string): string =>
 /** A pattern as the globs other tools take: the file or folder itself, and all that is in it. */
 export const globsOf = (pattern: FilePattern): string[] => {
   if (pattern === '.') return ['**'];
-  return /[^/]\.[^/]+$/.test(pattern) ? [pattern] : [`${pattern}/**`, `${pattern}.*`];
+  // A folder named `[id]` is that folder, and not one of two letters.
+  const path = pattern.replace(/[[\]]/g, '?');
+  return /[^/]\.[^/]+$/.test(path) ? [path] : [`${path}/**`, `${path}.*`];
 };

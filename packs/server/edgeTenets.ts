@@ -27,6 +27,7 @@ const CONNECTS = [
 export const edgeTenets: Tenet[] = [
   {
     id: 'server/ports-and-adapters',
+    withPack: 'structure',
     says: 'Only {store}/, {integrations}/ and {http}/ reach files, the network or a database',
     why: 'What the app decides can then be tested with plain values, and where a thing is kept can change without it',
     how: 'Name an operation there for what the app wants (`keptUpload(id)`, not `readFileSync(path)`), and call that. {server}/main, config and env and {scripts}/ may reach out too',
@@ -64,6 +65,7 @@ export const edgeTenets: Tenet[] = [
   },
   {
     id: 'server/injected-clock',
+    withPack: 'structure',
     says: 'A service is given the time and chance, and never asks for them inside',
     why: 'It otherwise answers differently each time, and a test has to fake the clock of the whole process',
     how: 'Take it as a parameter with a default, `(order, now = Date.now())`, which costs whoever calls nothing. What needs it more than once takes a `clock: () => number`',
@@ -81,6 +83,7 @@ export const wasLate = (order: Order, now = Date.now()): boolean => order.due < 
   },
   {
     id: 'server/stateless-processes',
+    withPack: 'structure',
     says: 'No module of the server keeps state in a variable, apart from {store}/ and {integrations}/',
     why: 'Every request and every test shares it, a second server has another, and a restart forgets it',
     how: 'Keep it in {store}/. What may be forgotten, such as a cache, belongs to a function that makes it (`ordersService()`), or to the integration it spares',

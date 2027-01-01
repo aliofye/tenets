@@ -1,4 +1,4 @@
-import { imports, lines, lint } from '../../checks';
+import { imports, lines, lint, serverFiles } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 import { ANTI_CORRUPTION, FEATURES, GATEWAY, LAYERS, PORTS_AND_ADAPTERS, PUBLISHED_INTERFACE, typescriptEslint } from '../sources';
 import { typescript } from '../typescript/pack';
@@ -11,6 +11,7 @@ const APP = ['{server}', '{web}', '{mobile}', '{shared}'];
 const tenets: Tenet[] = [
   {
     id: 'server/no-client-imports',
+    withPack: 'structure',
     says: 'The server imports none of the apps that call it',
     why: 'It outlives any one of them',
     how: 'Put what both sides need in {shared}/, or in {contracts}/. Only its entry may import {web}/index.html, to serve the page',
@@ -23,6 +24,7 @@ const tenets: Tenet[] = [
   },
   {
     id: 'server/layered-architecture',
+    withPack: 'structure',
     says: 'The store and the integrations return plain data, and import no service',
     why: 'Imports go one way, from the services down, so a service can change without what it stands on',
     how: 'Return the data to the service that calls',
@@ -35,6 +37,7 @@ const tenets: Tenet[] = [
   },
   {
     id: 'server/anti-corruption-layer',
+    withPack: 'structure',
     says: 'An integration translates one outside system, and imports nothing of what the app does with it',
     why: "The other system's model then never leaks into the app, and either can change without the other",
     how: 'Take what it needs as an argument',
@@ -44,6 +47,7 @@ const tenets: Tenet[] = [
   },
   {
     id: 'server/published-interface',
+    withPack: 'structure',
     says: 'A contract imports neither side',
     why: 'Both sides build on it, so one that depends on a side ties the other to it',
     how: 'Keep it to types, and import only other contracts',
@@ -53,6 +57,7 @@ const tenets: Tenet[] = [
   },
   {
     id: 'server/child-process-gateway',
+    withPack: 'structure',
     says: 'Only {integrations}/ runs other programs',
     why: 'Another program is an outside system, with its own failures and versions',
     how: 'Give each a folder there, with functions named for what the app wants',
@@ -74,9 +79,9 @@ const tenets: Tenet[] = [
     why: 'An unhandled rejection stops the whole server, and `void` hides one from the linter',
     how: 'Hand it to `inBackground` (`bunx tenets copy background`)',
     source: [{ name: 'Node.js, --unhandled-rejections', url: 'https://nodejs.org/api/cli.html' }, typescriptEslint('no-floating-promises')],
-    check: lint({ 'no-void': 'error' }, { files: ['{server}'], ignoreTests: true }),
+    check: lint({ 'no-void': 'error' }, { files: serverFiles, ignoreTests: true }),
     example: {
-      '{server}/jobs.ts':
+      'src/jobs.server.ts':
         'declare const save: () => Promise<void>;\n\nexport const startsAndForgets = () => {\n  void save(); // ✗ its failure would stop the server\n};\n',
     },
   },
@@ -84,7 +89,7 @@ const tenets: Tenet[] = [
 
 export const server = (): Pack => ({
   name: 'server',
-  about: 'A server in layers: services, with a store and integrations beneath them',
+  about: 'A program that answers requests: how it starts, stops, and lives with what fails',
   directory: import.meta.dirname,
   needs: [typescript()],
   tenets: [...tenets, ...edgeTenets, ...operationTenets],

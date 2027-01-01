@@ -3,7 +3,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileIn, filledIn } from './paths';
 import { TESTS } from './testFiles';
-import type { FilePattern, Files, Finding, Folders, Job, Repo } from './types';
+import type { FilePattern, Files, Finding, Folders, Job, Repo, Where } from './types';
 
 /** Code, whichever way it is written. */
 export const isCode = (file: string): boolean => /\.[cm]?[jt]sx?$/.test(file);
@@ -36,9 +36,9 @@ export const repoOf = ({ root, files, read: readNow }: Disk, { folders, ignores,
     texts.set(file, text);
     return text;
   };
-  const where = (asked: FilePattern[]) => filledIn(folders, asked);
-  const isIgnored = fileIn(where(ignores));
-  const isOwn = include ? fileIn(where(include)) : () => true;
+  const where = (asked: Where): FilePattern[] => (typeof asked === 'function' ? asked(repo) : filledIn(folders, asked));
+  const isIgnored = fileIn(filledIn(folders, ignores));
+  const isOwn = include ? fileIn(filledIn(folders, include)) : () => true;
   const answers = new Map<Job, Promise<Finding[]>>();
   const repo: Repo = {
     root,

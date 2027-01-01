@@ -1,4 +1,4 @@
-import { lines, lint, requires } from '../../checks';
+import { lines, lint, requires, serverFiles } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 import { server } from '../server/pack';
 import { owasp, twelveFactor } from '../sources';
@@ -15,9 +15,9 @@ const tenets: Tenet[] = [
     why: 'You then ask for every failed order of one shop, instead of searching sentences. Where the lines go is for whoever runs the app to say',
     how: "`log.error('order failed', { orderId, error })`: the text is always the same, and what changes is in the fields. A copy of `inBackground` logs through it too",
     source: [{ name: 'OpenTelemetry, Logs', url: 'https://opentelemetry.io/docs/concepts/signals/logs/' }, twelveFactor('Logs', 'logs')],
-    check: lint({ 'no-console': 'error' }, { files: ['{server}'], ignoreTests: true }),
+    check: lint({ 'no-console': 'error' }, { files: serverFiles, ignoreTests: true }),
     example: {
-      '{server}/orders/save.ts':
+      'src/orders/save.server.ts':
         "declare const log: { error: (says: string, about: object) => void };\n\nexport const failed = (id: string) => {\n  console.log(`order ${id} failed`); // ✗\n  log.error('order failed', { id });\n};\n",
     },
   },
@@ -51,8 +51,8 @@ const tenets: Tenet[] = [
       needs: { pattern: /@opentelemetry\/|@hono\/otel|@sentry\/|\bdd-trace\b|traceparent/ },
       says: 'answers requests, and gives none a trace id',
     }),
-    review: { files: ['{server}'], changes: /fetch\(|queue|\bjob|\blog\b/i },
-    example: { '{server}/main.ts': 'Bun.serve({ fetch }); // ✗\n' },
+    review: { files: serverFiles, changes: /fetch\(|queue|\bjob|\blog\b/i },
+    example: { 'src/main.ts': 'Bun.serve({ fetch }); // ✗\n' },
   },
   {
     id: 'observability/semantic-conventions',
@@ -61,8 +61,8 @@ const tenets: Tenet[] = [
     source: { name: 'OpenTelemetry, Semantic Conventions', url: 'https://opentelemetry.io/docs/concepts/semantic-conventions/' },
     how: 'Take them from `@opentelemetry/semantic-conventions`, which marks the ones that were replaced',
     check: lines({ pattern: REPLACED_NAME }),
-    review: { files: ['{server}'], changes: /attribute|counter|histogram|gauge|span/i },
-    example: { '{server}/trace.ts': "span.setAttribute('http.status_code', 200); // ✗\nspan.setAttribute('http.response.status_code', 200);\n" },
+    review: { files: serverFiles, changes: /attribute|counter|histogram|gauge|span/i },
+    example: { 'src/trace.server.ts': "span.setAttribute('http.status_code', 200); // ✗\nspan.setAttribute('http.response.status_code', 200);\n" },
   },
   {
     id: 'observability/golden-signals',
@@ -73,7 +73,7 @@ const tenets: Tenet[] = [
       name: 'Google SRE Book, The Four Golden Signals',
       url: 'https://sre.google/sre-book/monitoring-distributed-systems/#xref_monitoring_golden-signals',
     },
-    review: { files: ['{server}'], changes: /Bun\.serve|\bnew (?:OpenAPI)?Hono\b|counter|histogram|gauge|metric/i },
+    review: { files: serverFiles, changes: /Bun\.serve|\bnew (?:OpenAPI)?Hono\b|counter|histogram|gauge|metric/i },
   },
   {
     id: 'observability/actionable-alerts',
@@ -104,8 +104,8 @@ const tenets: Tenet[] = [
         says: 'has no address that says it is ready',
       }),
     ],
-    review: { files: ['{server}'], changes: /live|ready|health/i },
-    example: { '{server}/main.ts': 'Bun.serve({ fetch }); // ✗\n', '{server}/health.ts': "app.get('/healthz', alive);\n" },
+    review: { files: serverFiles, changes: /live|ready|health/i },
+    example: { 'src/main.ts': 'Bun.serve({ fetch }); // ✗\n', 'src/health.ts': "app.get('/healthz', alive);\n" },
   },
 ];
 

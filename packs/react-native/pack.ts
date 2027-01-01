@@ -1,4 +1,4 @@
-import { command, lint } from '../../checks';
+import { command, importing, lint } from '../../checks';
 import type { Check, Pack, Tenet } from '../../engine/types';
 import { appFolders, appTenets } from '../react/appPack';
 import { react } from '../react/pack';
@@ -17,10 +17,11 @@ const tenets: Tenet[] = [
     why: 'The component is then easier to read, and a named style says what it is for',
     source: { name: 'React Native, StyleSheet', url: 'https://reactnative.dev/docs/stylesheet' },
     how: 'A value worked out while rendering goes beside it: `style={[styles.bar, { width }]}`',
-    check: lint({ 'tenets/no-inline-styles': 'error' }, { files: ['{mobile}'], ignoreTests: true }),
+    check: lint({ 'tenets/no-inline-styles': 'error' }, { files: importing('react-native'), ignoreTests: true }),
     example: {
-      '{mobile}/Bar.tsx': `declare const styles: { bar: object };
-declare const View: (props: { style: unknown }) => null;
+      'src/Bar.tsx': `import { View } from 'react-native';
+
+declare const styles: { bar: object };
 
 export const Bar = () => <View style={{ height: 4 }} />; // ✗
 export const Fine = ({ width }: { width: number }) => <View style={[styles.bar, { width }]} />;

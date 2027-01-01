@@ -1,13 +1,13 @@
 import { fileIn } from '../engine/paths';
 import { isCode, isModule } from '../engine/repo';
 import { lineAt, withoutComments, withoutPlace } from '../engine/source';
-import type { Check, FilePattern, Repo } from '../engine/types';
+import type { Check, Repo, Where } from '../engine/types';
 
 export type Requirement = {
   /** What shows that a project needs it, and where to look: everywhere when not said. */
-  when: { pattern: RegExp; files?: FilePattern[] };
+  when: { pattern: RegExp; files?: Where };
   /** What has to be somewhere in the project then, and where to look for it. */
-  needs: { pattern: RegExp; files?: FilePattern[] };
+  needs: { pattern: RegExp; files?: Where };
   /** What is wrong when it is nowhere. */
   says: string;
 };
@@ -19,7 +19,7 @@ const isSource = (file: string): boolean =>
   !/^tenets\.(?:config|baseline)\./.test(file);
 
 /** A test that speaks of it does not do it. */
-const sourcesIn = (repo: Repo, files: FilePattern[] = ['.']): string[] => {
+const sourcesIn = (repo: Repo, files: Where = ['.']): string[] => {
   const isMatch = fileIn(repo.where(files));
   return repo.files.filter((file) => isMatch(file) && isSource(file) && !repo.isIgnored(file) && (!isCode(file) || isModule(file)));
 };

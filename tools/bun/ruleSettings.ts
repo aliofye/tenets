@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { globsOf } from '../../engine/paths';
 import { TESTS } from '../../engine/testFiles';
-import type { Check, LintRules, Project, Tenet } from '../../engine/types';
+import type { Check, LintRules, Project, Tenet, Where } from '../../engine/types';
 
 /** What the linter always looks at, besides the plugins the tenets name rules of. */
 const PLUGINS = ['typescript', 'unicorn', 'oxc', 'import', 'vitest', 'promise', 'node'];
@@ -25,8 +25,7 @@ export const ruleSettings = ({ tenets, off, repo }: Project): string => {
   // The linter brings some rules by itself, so those of a tenet that is off are turned off by name.
   const dropped = allOff(joined(lintOf(off.map(({ tenet }) => tenet)).filter(({ rules }) => !Object.keys(rules).some((rule) => rule in wide))));
   const some = all.filter((one) => !isWide(one));
-  const globs = (patterns: string[]) =>
-    repo.where(patterns).flatMap((pattern) => globsOf(pattern).map((glob) => (glob.startsWith('**') ? glob : `**/${glob}`)));
+  const globs = (patterns: Where) => repo.where(patterns).flatMap((pattern) => globsOf(pattern).map((glob) => (glob.startsWith('**') ? glob : `**/${glob}`)));
   const overrides = [
     ...some.map(({ rules, files = [] }) => ({ files: globs(files), rules })).filter((one) => one.files.length > 0),
     { files: TESTS, rules: allOff(joined(all.filter(({ ignoreTests }) => ignoreTests))) },

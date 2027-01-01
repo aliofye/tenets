@@ -1,4 +1,4 @@
-import { lines, requires } from '../../checks';
+import { lines, requires, serverFiles } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 import { server } from '../server/pack';
 
@@ -14,10 +14,11 @@ const tenets: Tenet[] = [
     source: rfc(9110, 'HTTP Semantics: Safe Methods', '#name-safe-methods'),
     check: lines({
       pattern: /\.get\(\s*(['"`])(?:(?!\1).)*\/(?:(?:delete|remove|cancel|approve|send)|(?:create|add|update|delete|remove|cancel|approve|send)[A-Z]\w*)\1/,
-      files: ['{http}'],
+      files: serverFiles,
     }),
     example: {
-      '{http}/routes/orders.ts': [
+      'src/routes/orders.ts': [
+        'const app = new Hono();',
         "app.get('/orders/:id/cancel', cancel); // ✗",
         "app.get('/orders/delete', gone); // ✗",
         "app.delete('/orders/:id', gone);",
@@ -36,7 +37,7 @@ const tenets: Tenet[] = [
     why: 'It grows until it takes the server down, and adding pages later breaks everyone who reads it',
     how: 'Take a size, with a limit of your own, and give back a token for the next page. A token that says where the last one ended holds when rows are added; an offset does not',
     source: aip(158, 'Pagination'),
-    review: { files: ['{http}', '{contracts}'], changes: /\.get\(|\[\]|array\(/i },
+    review: { files: serverFiles, changes: /\.get\(|\[\]|array\(/i },
   },
   {
     id: 'http-api/backwards-compatibility',
@@ -44,7 +45,7 @@ const tenets: Tenet[] = [
     why: 'An app on a phone is not updated when the server is',
     how: 'Add, and never rename, remove or require more. What must go is marked deprecated, and goes only in a new major version, beside the old one until its callers have moved',
     source: aip(180, 'Backwards compatibility'),
-    review: { files: ['{http}', '{contracts}'] },
+    review: { files: serverFiles },
   },
   {
     id: 'http-api/openapi',
@@ -53,11 +54,11 @@ const tenets: Tenet[] = [
     how: 'Keep it beside the code in one way only: made from the schemas that check the requests, it never falls behind. With Hono and Zod, `@hono/zod-openapi`',
     source: { name: 'OpenAPI Specification', url: 'https://spec.openapis.org/oas/latest.html' },
     check: requires({
-      when: { pattern: /\.(?:get|post)\(\s*(['"`])\/[^'"`]*\1\s*,/, files: ['{http}'] },
+      when: { pattern: /\.(?:get|post)\(\s*(['"`])\/[^'"`]*\1\s*,/, files: serverFiles },
       needs: { pattern: /openapi/i },
       says: 'answers others, and nothing here describes it with OpenAPI',
     }),
-    example: { '{http}/routes/orders.ts': "app.get('/orders', list); // ✗\n" },
+    example: { 'src/routes/orders.ts': "const app = new Hono();\napp.get('/orders', list); // ✗\n" },
   },
   {
     id: 'http-api/rate-limiting',
@@ -68,12 +69,12 @@ const tenets: Tenet[] = [
     // What stands in front of the server may hold the limit, and the code doesn't say.
     severity: 'warn',
     check: requires({
-      when: { pattern: /\.(?:get|post)\(\s*(['"`])\/[^'"`]*\1\s*,/, files: ['{http}'] },
+      when: { pattern: /\.(?:get|post)\(\s*(['"`])\/[^'"`]*\1\s*,/, files: serverFiles },
       needs: { pattern: /rate-?_?limit|Retry-After|\b429\b/i },
       says: 'answers anyone as often as they ask',
     }),
-    review: { files: ['{http}'], changes: /\.post\(|limit|\b429\b|sign-?in|log-?in/i },
-    example: { '{http}/routes/orders.ts': "app.get('/orders', list); // ✗\n" },
+    review: { files: serverFiles, changes: /\.post\(|limit|\b429\b|sign-?in|log-?in/i },
+    example: { 'src/routes/orders.ts': "const app = new Hono();\napp.get('/orders', list); // ✗\n" },
   },
   {
     id: 'http-api/idempotency-key',
@@ -81,7 +82,7 @@ const tenets: Tenet[] = [
     why: 'When the connection drops, the caller cannot tell whether it worked, and has to ask again',
     how: 'Keep the key with what came of it, in the same transaction',
     source: { name: 'Stripe, Idempotent requests', url: 'https://docs.stripe.com/api/idempotent_requests' },
-    review: { files: ['{http}'], changes: /\.post\(/ },
+    review: { files: serverFiles, changes: /\.post\(/ },
   },
 ];
 

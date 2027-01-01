@@ -2,11 +2,11 @@ import { checksOf } from '../../engine/check';
 import { projectOf } from '../../engine/project';
 import { madeUp } from '../../engine/repo';
 import type { Finding } from '../../engine/types';
-import { architecture, git, hono, reactWeb } from '../../packs';
+import { architecture, git, hono, reactWeb, structure } from '../../packs';
 import { find, findAll } from './dom';
 import { TRIES, type Try } from './tries';
 
-const packs = [architecture(), git(), reactWeb(), hono()];
+const packs = [architecture(), git(), structure(), reactWeb(), hono()];
 const { tenets } = projectOf(madeUp({}), { packs });
 
 /** What the tenet's own checks find in this text: the same code that runs on a commit. */

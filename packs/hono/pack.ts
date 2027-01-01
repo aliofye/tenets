@@ -1,4 +1,4 @@
-import { type Import, imports, importsIn, lines, lint, requires } from '../../checks';
+import { type Import, imports, importsIn, lines, lint, requires, serverFiles } from '../../checks';
 import { fileIn } from '../../engine/paths';
 import type { Check, Pack, Tenet } from '../../engine/types';
 import { server } from '../server/pack';
@@ -24,6 +24,7 @@ const oneArea: Check = {
 const tenets: Tenet[] = [
   {
     id: 'hono/thin-routes',
+    withPack: 'structure',
     says: 'Routes are thin: they translate HTTP, and a service does the work',
     why: 'Then a job, a test or a command can ask for the same work without pretending to be a browser',
     how: "Check the request, call one method of one area's service, and answer. Move the rest to that service",
@@ -38,6 +39,7 @@ const tenets: Tenet[] = [
   },
   {
     id: 'hono/max-statements',
+    withPack: 'structure',
     says: 'A handler has at most 8 statements',
     why: 'One with more is deciding something, which is work for the service',
     opinionated: true,
@@ -53,6 +55,7 @@ const tenets: Tenet[] = [
   },
   {
     id: 'hono/one-service-area-per-route',
+    withPack: 'structure',
     opinionated: true,
     says: 'A route calls the services of one area',
     why: 'How two areas work together is a decision, and a route is no place for one',
@@ -66,6 +69,7 @@ const tenets: Tenet[] = [
   },
   {
     id: 'hono/http-is-an-adapter',
+    withPack: 'structure',
     says: 'HTTP is an adapter: beneath {http}/, nothing knows of it',
     why: 'The way requests come in may change without what they ask for, and HTTP is only one way in',
     how: 'To turn a request down, throw a `DomainError` (`bunx tenets copy domainError`) with a code, and let {http}/ pick the status: 400 for `invalid_argument`, 404 for `not_found`, 409 for `failed_precondition`. Anything else thrown is a fault: logged, and answered 500 without its details',
@@ -91,8 +95,8 @@ const tenets: Tenet[] = [
       needs: { pattern: /application\/problem\+json|problem-details/ },
       says: 'answers requests, and nothing here answers with `application/problem+json`',
     }),
-    review: { files: ['{http}'], changes: /error|status|\b[45]\d\d\b/i },
-    example: { '{http}/app.ts': 'export const app = new Hono(); // ✗\n' },
+    review: { files: serverFiles, changes: /error|status|\b[45]\d\d\b/i },
+    example: { 'src/app.ts': 'export const app = new Hono(); // ✗\n' },
   },
   {
     id: 'hono/chained-routes',
@@ -100,10 +104,10 @@ const tenets: Tenet[] = [
     why: 'Its type then holds them all, and the apps get a typed client from it with `hc`, taking only the type from the server',
     source: { name: 'Hono, RPC', url: 'https://hono.dev/docs/guides/rpc#using-rpc-with-larger-applications' },
     how: '`export const orders = new Hono().get(…).post(…)`, and `app.route` in the same chain',
-    check: lines({ pattern: /^\s*\w+\.(?:get|post|put|patch|delete|route)\(\s*(['"`])\/[^'"`]*\1\s*,/, files: ['{routes}'] }),
+    check: lines({ pattern: /^\s*\w+\.(?:get|post|put|patch|delete|route)\(\s*(['"`])\/[^'"`]*\1\s*,/, files: serverFiles }),
     example: {
-      '{routes}/orders.ts': "const orders = new Hono();\norders.get('/', list); // ✗\n",
-      '{routes}/users.ts': "export const users = new Hono()\n  .get('/', list)\n  .post('/', add);\n",
+      'src/orders.ts': "const orders = new Hono();\norders.get('/', list); // ✗\n",
+      'src/users.ts': "export const users = new Hono()\n  .get('/', list)\n  .post('/', add);\n",
     },
   },
 ];

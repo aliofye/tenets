@@ -20,8 +20,8 @@ const tenets: Tenet[] = [
     why: 'The two then never disagree',
     how: 'Edit the schema, generate, and commit both',
     source: { name: 'Drizzle, Migrations', url: 'https://orm.drizzle.team/docs/migrations' },
-    check: lines({ pattern: /^(?!.*(?:local|test|dev)).*\bdrizzle-kit\s+push\b/i, files: ['**/package.json', '.github', '{scripts}'], inTexts: true }),
-    review: { files: ['{store}'] },
+    check: lines({ pattern: /^(?!.*(?:local|test|dev)).*\bdrizzle-kit\s+push\b/i, files: ['**/package.json', '.github', '**/*.sh'], inTexts: true }),
+    review: { changes: /\b(?:pg|sqlite|mysql)Table\(|\brelations\(/ },
     example: { 'package.json': '{ "scripts": {\n  "db:push": "drizzle-kit push", ✗\n  "db:generate": "drizzle-kit generate"\n} }\n' },
   },
   {
@@ -34,6 +34,7 @@ const tenets: Tenet[] = [
   },
   {
     id: 'drizzle/repository',
+    withPack: 'structure',
     says: 'Only {store}/ imports Drizzle',
     why: 'The rest asks for what it wants in its own words, so a query is written once, and a test needs no database',
     how: 'Give {store}/ a function named for what the app asks',
@@ -48,7 +49,7 @@ const tenets: Tenet[] = [
 
 export const drizzle = (): Pack => ({
   name: 'drizzle',
-  about: 'Drizzle behind a repository, with migrations that never change once applied',
+  about: 'Drizzle, with migrations that never change once applied',
   directory: import.meta.dirname,
   needs: [typescript()],
   ignores: folders,

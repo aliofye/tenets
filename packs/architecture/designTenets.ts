@@ -1,6 +1,6 @@
-import { imports, lines, sharedBy } from '../../checks';
+import { lines } from '../../checks';
 import type { Tenet } from '../../engine/types';
-import { COLOCATION, FEATURES } from '../sources';
+import { COLOCATION } from '../sources';
 import { lostIntervals } from './calls';
 
 /** Who owns what, what happens when two act at once, and how much to build. */
@@ -92,25 +92,9 @@ export const owns = () => {
     id: 'architecture/colocation',
     says: 'Code sits as close as it can to where it is used',
     why: 'You then find it, change it and delete it with what it is for',
-    how: "Keep a feature's screen, logic and tests in one folder, and move a part to {shared}/ when a second side really uses it",
+    how: "Keep a feature's screen, logic and tests in one folder, and share a part only when a second side really uses it",
     source: COLOCATION,
-    check: sharedBy({ folder: '{shared}', parts: ['{server}', '{web}', '{mobile}'] }),
-    example: {
-      '{shared}/limits.ts': 'export const limit = 1;\n',
-      '{shared}/colors.ts': "export const red = 'red'; // ✗ only the web uses it\n",
-      '{web}/one.ts': "import { limit } from '../shared/limits';\nimport { red } from '../shared/colors';\n",
-      '{server}/one.ts': "import { limit } from '../shared/limits';\n",
-    },
-  },
-  {
-    id: 'architecture/shared-code-imports-no-app',
-    says: '{shared}/ imports none of the apps that use it',
-    why: 'Code flows one way, from shared to the app. Every side runs it, so it can depend on none of them',
-    how: 'Pass in what it needs, or move it to the side it belongs to',
-    source: FEATURES,
-    // A project without that folder shares nothing, so there is nothing to ask it about.
-    check: { finds: imports({ files: ['{shared}'], disallow: ['{server}', '{web}', '{mobile}'] }).finds },
-    example: { '{shared}/limits.ts': "import { env } from '../server/env'; // ✗\nimport { units } from './units';\n" },
+    review: { changes: /\bfrom ['"]\.\.\// },
   },
   {
     id: 'architecture/dependencies-are-a-decision',

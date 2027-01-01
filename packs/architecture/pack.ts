@@ -1,24 +1,8 @@
-import { lines, pure, swallowedErrors } from '../../checks';
+import { lines, swallowedErrors } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 import { ANTI_CORRUPTION, GATEWAY, LAYERS, PORTS_AND_ADAPTERS } from '../sources';
 import { unparsedJson } from './calls';
 import { designTenets } from './designTenets';
-
-/** Where the parts of an app are, by name. A project that keeps one elsewhere says so under `folders`, and every pack follows. */
-const folders = {
-  server: 'server',
-  web: 'web',
-  mobile: 'mobile',
-  shared: 'shared',
-  scripts: 'scripts',
-  http: '{server}/http',
-  store: '{server}/store',
-  integrations: '{server}/integrations',
-  contracts: '{server}/contracts',
-  util: '{server}/util',
-  // Modules that only compute: a project names its own.
-  pure: false,
-} as const;
 
 const layerTenets: Tenet[] = [
   {
@@ -43,24 +27,13 @@ const layerTenets: Tenet[] = [
     id: 'architecture/functional-core-imperative-shell',
     says: 'Functional core, imperative shell',
     why: 'What only computes gives the same answer every time, so it is tested with plain values, without a fake',
-    how: 'A service reads, hands the data to pure functions, and writes what comes back. The time, chance and settings are inputs too, so pass them in. Name the pure modules under `pure` in `folders`, and the check holds them to it',
+    how: 'A service reads, hands the data to pure functions, and writes what comes back. The time, chance and settings are inputs too, so pass them in',
     sign: 'a test has to fake the clock or a file to check a sum',
     source: [
       { name: 'Bernhardt, Boundaries', url: 'https://www.destroyallsoftware.com/talks/boundaries' },
       { name: 'Google Testing Blog', url: 'https://testing.googleblog.com/2025/10/simplify-your-code-functional-core.html' },
     ],
-    check: pure({ files: ['{pure}'], disallow: ['{store}', '{integrations}'] }),
-    example: {
-      'server/orders/build/total.ts': [
-        "import { join } from 'node:path';",
-        "import { readFileSync } from 'node:fs'; // ✗",
-        "import { db } from '../../store/db'; // ✗",
-        '',
-        'export const made = Date.now(); // ✗',
-        'export const day = (given: string) => new Date(given);',
-      ].join('\n'),
-      'server/orders/ordersService.ts': 'export const made = Date.now();\n',
-    },
+    review: { changes: /Date\.now\(|new Date\(\)|Math\.random\(|process\.env|\bfetch\(|readFile|writeFile/ },
   },
   {
     id: 'architecture/parse-dont-validate',
@@ -114,6 +87,5 @@ export const architecture = (): Pack => ({
   name: 'architecture',
   about: 'The principles a codebase is split by, for people and agents (always included)',
   directory: import.meta.dirname,
-  folders,
   tenets: [...layerTenets, ...designTenets],
 });

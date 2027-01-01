@@ -1,11 +1,11 @@
 import { fileIn, targetIn } from '../engine/paths';
-import type { Check, FilePattern, Repo } from '../engine/types';
+import type { Check, FilePattern, Repo, Where } from '../engine/types';
 import { type Import, importsIn } from './readImports';
 
 /** What modules may import, in the words of ESLint's `no-restricted-imports`. */
 export type ImportRule = {
   /** The modules it is about: all of them when not said, so `ignores` then names the only ones that may. */
-  files?: FilePattern[];
+  files?: Where;
   /** Those among them it isn't about. */
   ignores?: FilePattern[];
   /** What they never import. */

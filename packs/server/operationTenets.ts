@@ -1,4 +1,4 @@
-import { lines, requires } from '../../checks';
+import { lines, requires, serverFiles } from '../../checks';
 import type { Source, Tenet } from '../../engine/types';
 import { twelveFactor } from '../sources';
 import { unboundedFetches } from './timeouts';
@@ -14,7 +14,7 @@ export const operationTenets: Tenet[] = [
     id: 'server/config-in-the-environment',
     says: 'Settings come from the environment, and are read and checked in one place as the server starts',
     why: 'A missing one then stops the start with its name, instead of failing the first customer who needs it',
-    how: 'Parse `process.env` with a schema in `{server}/config.ts`, and import the typed result',
+    how: 'Parse `process.env` with a schema in one `config.ts`, and import the typed result',
     source: [
       twelveFactor('Config', 'config'),
       { name: 'King, Parse, don’t validate', url: 'https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/' },
@@ -22,13 +22,13 @@ export const operationTenets: Tenet[] = [
     check: lines({
       // Handing all of it to another program reads no setting.
       pattern: /\b(?:process|Bun|import\.meta)\.env(?:\.(?!NODE_ENV\b)\w|\[(?!['"]NODE_ENV))|\}\s*=\s*(?:process|Bun|import\.meta)\.env\b/,
-      files: ['{server}'],
-      ignores: ['{server}/**/config.ts', '{server}/**/config.*.ts', '{server}/**/config/**', '{server}/**/env.ts', '{server}/**/env.*.ts', '*.config.ts'],
+      files: serverFiles,
+      ignores: ['**/config.ts', '**/config.*.ts', '**/config/**', '**/env.ts', '**/env.*.ts', '**/env/**', '**/*.config.ts'],
     }),
     example: {
-      '{server}/mail/send.ts':
+      'src/mail/send.server.ts':
         'export const key = process.env.MAIL_KEY; // ✗\nexport const isLive = process.env.NODE_ENV === "production";\nexport const isTest = process.env["NODE_ENV"] === "test";\nexport const print = () => run({ env: process.env });\n',
-      '{server}/config.ts': 'export const config = schema.parse(process.env);\n',
+      'src/config.ts': 'export const config = schema.parse(process.env);\n',
     },
   },
   {
@@ -45,8 +45,8 @@ export const operationTenets: Tenet[] = [
       },
       says: 'starts a server, and nothing here hears `SIGTERM`',
     }),
-    review: { files: ['{server}'], changes: /SIGTERM|\.stop\(|\bexit\(|\bserve\(/ },
-    example: { '{server}/main.ts': 'export const server = Bun.serve({ fetch }); // ✗\n' },
+    review: { files: serverFiles, changes: /SIGTERM|\.stop\(|\bexit\(|\bserve\(/ },
+    example: { 'src/main.ts': 'export const server = Bun.serve({ fetch }); // ✗\n' },
   },
   {
     id: 'server/timeouts',
@@ -54,9 +54,9 @@ export const operationTenets: Tenet[] = [
     why: 'One that never answers otherwise holds everything that waits for it, until nothing is left',
     how: '`fetch(url, { signal: AbortSignal.timeout(5_000) })`. Pick the limit from how long it takes on a slow day',
     source: [AWS, { name: 'MDN, AbortSignal.timeout()', url: 'https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static' }],
-    check: lines({ pattern: unboundedFetches, files: ['{server}'] }),
+    check: lines({ pattern: unboundedFetches, files: serverFiles }),
     example: {
-      '{server}/rates/fetchRates.ts': [
+      'src/rates/fetchRates.server.ts': [
         "export const rates = () => fetch('https://rates.example/today'); // ✗",
         "export const fine = () => fetch('https://rates.example/today', { signal: AbortSignal.timeout(5_000) });",
       ].join('\n'),
@@ -68,6 +68,6 @@ export const operationTenets: Tenet[] = [
     why: 'A system that is down comes back to everyone asking at once, and goes down again',
     how: 'Retry only what may run twice, in one layer, and only for an error that may pass',
     source: AWS,
-    review: { files: ['{server}'], changes: /retr(?:y|ies)|attempt|backoff/i },
+    review: { files: serverFiles, changes: /retr(?:y|ies)|attempt|backoff/i },
   },
 ];

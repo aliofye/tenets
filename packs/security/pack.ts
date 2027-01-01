@@ -1,4 +1,4 @@
-import { command, lines, lint, requires } from '../../checks';
+import { command, lines, lint, requires, serverFiles } from '../../checks';
 import type { Check, Pack, Tenet } from '../../engine/types';
 import { cwe, owasp } from '../sources';
 import { typescript } from '../typescript/pack';
@@ -82,9 +82,9 @@ const inputTenets: Tenet[] = [
     sign: 'a URL from a request reaches `fetch` as it came',
     source: owasp('Server-Side Request Forgery Prevention', 'Server_Side_Request_Forgery_Prevention'),
     check: lines({ pattern: /(?<![.\w])fetch\(\s*(?:new URL\(\s*)?(?:await\s+)?(?:\w+\.)?req(?:uest)?\.(?:query|param|body|params|json|header)\b/ }),
-    review: { files: ['{server}'], changes: /fetch\(|new URL\(|redirect/ },
+    review: { files: serverFiles, changes: /fetch\(|new URL\(|redirect/ },
     example: {
-      '{http}/preview.ts': "export const preview = (c: Context) => fetch(c.req.query('url')); // ✗\nexport const rates = () => fetch(RATES);\n",
+      'src/preview.ts': "export const preview = (c: Context) => fetch(c.req.query('url')); // ✗\nexport const rates = () => fetch(RATES);\n",
     },
   },
   {
@@ -95,15 +95,15 @@ const inputTenets: Tenet[] = [
     source: owasp('File Upload', 'File_Upload'),
     check: [
       requires({
-        when: { pattern: /\binstanceof (?:File|Blob)\b|\bas (?:File|Blob)\b|\bz\.(?:file|instanceof\(File)\b/, files: ['{server}'] },
+        when: { pattern: /\binstanceof (?:File|Blob)\b|\bas (?:File|Blob)\b|\bz\.(?:file|instanceof\(File)\b/, files: serverFiles },
         needs: { pattern: /\bbodyLimit\b|\bmaxRequestBodySize\b|\.size\s*[<>]|\bfileSize\b|\bfile\(\)[^;]*\.max\(/ },
         says: 'takes a file of any size',
       }),
-      lines({ pattern: uploadNames, files: ['{server}'] }),
+      lines({ pattern: uploadNames, files: serverFiles }),
     ],
-    review: { files: ['{server}'], changes: /formData|parseBody|upload|\bfile\b/i },
+    review: { files: serverFiles, changes: /formData|parseBody|upload|\bfile\b/i },
     example: {
-      '{server}/upload.ts':
+      'src/upload.server.ts':
         "export const isFile = async (request: Request) => (await request.formData()).get('file') instanceof File; // ✗\nexport const path = join('uploads', file.name); // ✗\nexport const own = join('uploads', randomUUID());\n",
     },
   },
@@ -121,7 +121,7 @@ const accessTenets: Tenet[] = [
       owasp('Authorization', 'Authorization'),
       { name: 'OWASP Top 10:2025, A01 Broken Access Control', url: 'https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/' },
     ],
-    review: { files: ['{http}', '{server}'], changes: /\.(?:get|post|put|patch|delete|route|use)\(|\bauth|session|\buser/i },
+    review: { files: serverFiles, changes: /\.(?:get|post|put|patch|delete|route|use)\(|\bauth|session|\buser/i },
   },
   {
     id: 'security/password-storage',
@@ -158,8 +158,8 @@ const accessTenets: Tenet[] = [
       needs: { pattern: /Content-Security-Policy|\bcontentSecurityPolicy\b|\bhelmet\(/i },
       says: 'sends a page, and no Content Security Policy with it',
     }),
-    review: { files: ['{server}', '**/*.html'], changes: /secureHeaders|Policy|headers|text\/html/i },
-    example: { '{server}/main.ts': "import page from '../web/index.html'; // ✗\n" },
+    review: { files: ['**/*.ts', '**/*.tsx', '**/*.html'], changes: /secureHeaders|Policy|headers|text\/html/i },
+    example: { 'src/main.ts': "import page from '../web/index.html'; // ✗\n" },
   },
 ];
 

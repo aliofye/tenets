@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 import { imports, lines } from '../checks';
-import { byPlace, toldNowhere } from './folders';
+import { byPlace, toldNowhere, toldWaiting } from './folders';
 import { projectOf } from './project';
 import { madeUp } from './repo';
 import type { Folders, Pack, Tenet } from './types';
@@ -33,4 +33,15 @@ it('says what it could not look at, and where the config can say that it is', ()
 it('names a folder inside one that is there, and none the config says there is none of', () => {
   expect(asked(['server/one.ts']).told).toContain('Not checked: 1 tenet, for code in `server/store` (store)');
   expect(asked(['src/one.ts'], { server: false, store: false, web: false })).toEqual({ here: ['own/all'], told: undefined });
+});
+
+it('leaves out a tenet that waits for a pack, and says so only to a project that names folders', () => {
+  const waiting: Pack = { name: 'app', about: '', tenets: [{ ...tenet('app/layers', lines({ pattern: /x/ })), withPack: 'layout' }] };
+  const held = (config: { packs: Pack[]; folders?: Folders }) => projectOf(madeUp({}), config);
+  expect(held({ packs: [waiting] }).tenets).toEqual([]);
+  expect(toldWaiting(held({ packs: [waiting] }))).toBeUndefined();
+  expect(toldWaiting(held({ packs: [waiting], folders: { server: 'src' } }))).toContain('Add `layout()` to `packs`');
+  const both = held({ packs: [waiting, { name: 'layout', about: '' }], folders: { server: 'src' } });
+  expect(both.tenets.map(({ id }) => id)).toEqual(['app/layers']);
+  expect(toldWaiting(both)).toBeUndefined();
 });

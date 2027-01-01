@@ -24,7 +24,7 @@ const tenets: Tenet[] = [
       { name: 'GOV.UK Design System, Error summary', url: 'https://design-system.service.gov.uk/components/error-summary/' },
     ],
     check: lines({ pattern: /\berror\??\.(?:issues|errors)(?:\?\.)?(?:\[0\]|\??\.at\(0\))/ }),
-    review: { files: ['**/*.tsx', '{web}', '{mobile}'], changes: /safeParse|flattenError|treeifyError|\.issues/ },
+    review: { files: ['**/*.tsx'], changes: /safeParse|flattenError|treeifyError|\.issues/ },
     example: { 'web/form.ts': 'export const first = result.error.issues[0]?.message; // ✗\nexport const all = z.flattenError(result.error).fieldErrors;\n' },
   },
 ];

@@ -49,6 +49,7 @@ export const projectOf = (disk: Disk, config: Config, always: Pack[] = [], { onl
   const packs = withNeeds([...always.filter(({ name }) => !config.packs.some((pack) => pack.name === name)), ...config.packs]);
   const all = [...packs.flatMap(({ tenets = [] }) => tenets), ...(config.tenets ?? [])];
   checkIds(all, config);
+  const held = all.filter(({ withPack }) => withPack === undefined || packs.some(({ name }) => name === withPack));
   const folders = foldersOf(packs, config);
   const isOff = ({ id }: Tenet) => config.rules?.[id]?.severity === 'off';
   const tools = toolsOf(packs, config, disk.read);
@@ -58,8 +59,9 @@ export const projectOf = (disk: Disk, config: Config, always: Pack[] = [], { onl
     ...(changed && { changed }),
     config,
     packs,
-    tenets: all.filter((tenet) => !isOff(tenet)),
-    off: all.flatMap((tenet) => {
+    tenets: held.filter((tenet) => !isOff(tenet)),
+    waiting: all.filter((tenet) => !held.includes(tenet)),
+    off: held.flatMap((tenet) => {
       const rule = config.rules?.[tenet.id];
       return rule?.severity === 'off' ? [{ tenet, reason: rule.reason }] : [];
     }),

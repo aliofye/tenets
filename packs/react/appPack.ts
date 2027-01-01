@@ -17,6 +17,7 @@ type App = { pack: string; app: 'web' | 'mobile' };
 
 const unidirectional = ({ pack, app }: App): Tenet => ({
   id: `${pack}/unidirectional-imports`,
+  withPack: 'structure',
   says: `Code flows one way, from shared to features to the app: {${app}Components}/ and {${app}Lib}/ import no feature, and no feature imports {${app}Frame}/`,
   why: 'Many features use what is shared, so one of them must not be able to break it for the rest',
   how: 'Pass in what they need, as props or arguments',
@@ -47,6 +48,7 @@ const crossFeature = (folder: string): Check => ({
 
 const noCrossFeature = ({ pack, app }: App): Tenet => ({
   id: `${pack}/no-cross-feature-imports`,
+  withPack: 'structure',
   says: 'No feature imports another feature',
   why: 'Each can then change, or be deleted, without the others',
   how: `Put the features together in {${app}Frame}/, or move what both need to {${app}Components}/ or {${app}Lib}/`,
@@ -64,6 +66,7 @@ const noCrossFeature = ({ pack, app }: App): Tenet => ({
 
 const publishedInterface = ({ pack, app }: App): Tenet => ({
   id: `${pack}/published-interface`,
+  withPack: 'structure',
   says: 'From {server}/ the app takes only the types of its API',
   why: 'What is published is hard to change, and the server is free to change everything else',
   how: "Take types from {contracts}/ or the API's own, with `import type`",
@@ -83,6 +86,7 @@ const noCrossApp = ({ pack, app }: App): Tenet => {
   const other = app === 'web' ? 'mobile' : 'web';
   return {
     id: `${pack}/no-cross-app-imports`,
+    withPack: 'structure',
     says: 'No app imports another app',
     why: 'Either can then change without the other',
     how: 'Move what both need to {shared}/',
@@ -94,6 +98,7 @@ const noCrossApp = ({ pack, app }: App): Tenet => {
 
 const gateway = ({ pack, app }: App): Tenet => ({
   id: `${pack}/gateway`,
+  withPack: 'structure',
   says: `Only {${app}Api}/ calls the server`,
   why: 'An address, a header and what a failure looks like are then known in one place, and a screen can be tested without a network',
   how: `Name the call for what the app wants in {${app}Api}/, and use it from a hook`,
@@ -108,6 +113,7 @@ const gateway = ({ pack, app }: App): Tenet => ({
 
 const sharedState = ({ pack, app }: App): Tenet => ({
   id: `${pack}/shared-state-in-stores`,
+  withPack: 'structure',
   says: `State that outlives a component is in a store, in {${app}Stores}/ or a feature's \`stores\`, and never in a variable of a module`,
   why: 'Nothing draws again when a variable changes, and every test and screen shares it without saying so',
   how: 'Give it to a component that holds it, or to a store that components subscribe to (`useSyncExternalStore`, or a library of your choice)',

@@ -1,15 +1,23 @@
 import { fileIn } from './paths';
-import type { FilePattern, Project, Repo, Tenet } from './types';
+import type { Project, Repo, Tenet, Where } from './types';
 
-const namesIn = (files: FilePattern[]): string[] => files.flatMap((file) => [...file.matchAll(/\{([a-zA-Z]+)\}/g)].map(([, name = '']) => name));
+const namesIn = (files: Where): string[] =>
+  (typeof files === 'function' ? [] : files).flatMap((file) => [...file.matchAll(/\{([a-zA-Z]+)\}/g)].map(([, name = '']) => name));
 
 /** Whether files are asked for by a folder's name, and the project has none there: it has no such part, or keeps it somewhere else. */
-export const isNowhere = (repo: Repo, files: FilePattern[] = []): boolean => namesIn(files).length > 0 && !repo.files.some(fileIn(repo.where(files)));
+export const isNowhere = (repo: Repo, files: Where = []): boolean => namesIn(files).length > 0 && !repo.files.some(fileIn(repo.where(files)));
 
 /** The tenets that have something to look at, and those whose every check looks in folders that are not there. */
 export const byPlace = ({ repo }: Project, tenets: Tenet[]): { here: Tenet[]; nowhere: Tenet[] } => {
   const hasPlace = ({ check = [] }: Tenet) => [check].flat().some(({ files }) => !isNowhere(repo, files));
   return { here: tenets.filter(hasPlace), nowhere: tenets.filter((tenet) => !hasPlace(tenet)) };
+};
+
+/** That a config names folders which nothing reads, since the tenets about them wait for a pack. */
+export const toldWaiting = ({ config, waiting }: Project): string | undefined => {
+  const packs = [...new Set(waiting.flatMap(({ withPack = [] }) => withPack))];
+  if (packs.length === 0 || Object.keys(config.folders ?? {}).length === 0) return undefined;
+  return `Not checked: ${waiting.length} tenets that go by your \`folders\`. Add \`${packs.join('()` and `')}()\` to \`packs\` in tenets.config.ts to hold to them`;
 };
 
 /** Which folders are not there, by the first each check asks for, so nobody takes what was never looked at for right. One the config says there is none of needs no word. */

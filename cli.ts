@@ -62,7 +62,7 @@ const start = async ([folder, ...packs]: string[]) => {
   if (!folder) return help();
   const target = resolve(folder);
   // Whatever else it becomes, it is written in TypeScript.
-  await plant(target, packs.length > 0 ? packs : ['typescript'], true);
+  await plant(target, [...new Set([...(packs.length > 0 ? packs : ['typescript']), 'structure'])], true);
   const { ok, said } = await runTool(['tenets', 'format'], target);
   if (!ok) throw new Error(said);
   const more =
@@ -121,6 +121,8 @@ const setup = async (names: string[]) => {
   const here = await project();
   const packs = names.length > 0 ? packsNamed(names) : here.packs;
   const { fill } = names.length > 0 ? { fill: (text: string) => text } : here;
+  if (!here.packs.some(({ name }) => name === 'structure'))
+    console.log('The paths below are those of the layout Tenets starts a project with. This project has its own: put each file where such code goes here.\n');
   console.log(
     packs
       .map((pack) => fill(textIn(pack, 'setup.md')))
@@ -149,9 +151,15 @@ const commitMessage = async ([file]: string[]) => {
   process.exitCode = 1;
 };
 
-const copy = ([helper, folder]: string[]) => {
-  if (!helper) return console.log(`Helpers to copy, with the folder each goes to unless you name another:\n${helperList()}`);
-  const { wrote, kept } = copyHelper(root, helper, folder);
+/** Where a helper goes when nobody says: the folder for such code, in a project that holds to a layout. */
+const helperFolder = async (): Promise<string | undefined> => {
+  const { packs, repo } = await project();
+  return packs.some(({ name }) => name === 'structure') ? repo.where(['{util}']).at(0) : undefined;
+};
+
+const copy = async ([helper, folder]: string[]) => {
+  if (!helper) return console.log(`Helpers to copy, with \`tenets copy <name> <folder>\`:\n${helperList()}`);
+  const { wrote, kept } = copyHelper(root, helper, folder ?? (await helperFolder()));
   if (kept.length > 0) console.log(`Already there, so left as they were: ${kept.join(', ')}`);
   return console.log(wrote.length > 0 ? `Yours from now on: ${wrote.join(', ')}` : 'Nothing to copy');
 };

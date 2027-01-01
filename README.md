@@ -21,18 +21,18 @@ your own.
 You need [Bun](https://bun.sh) 1.5 or newer, and git. The project itself can use npm, pnpm or yarn.
 
 ```sh
-bunx github:aliofye/tenets#v0.10.0 new my-app react-web hono
+bunx github:aliofye/tenets#v0.11.0 new my-app react-web hono
 ```
 
-That makes `my-app` with everything but the app (name no packs for plain TypeScript): types, lint, formatting, tests, git hooks and guides for agents. For the app
-itself, open your agent there and say:
+That makes `my-app` with everything but the app (name no packs for plain TypeScript): types, lint, formatting, tests, git hooks and guides for agents. It also gets the `structure` pack, which says where each part
+of an app goes. For the app itself, open your agent there and say:
 
 > Run `bunx tenets setup` and follow it
 
-**In a project you have,** your own files stay as they are:
+**In a project you have,** your own files stay as they are, and so does your layout. Tenets never asks where you keep things:
 
 ```sh
-bunx github:aliofye/tenets#v0.10.0 add react-web hono
+bunx github:aliofye/tenets#v0.11.0 add react-web hono
 ```
 
 Is too much broken at once? `bunx tenets baseline` lets past what is there today, in `tenets.baseline.json`. Each count may only
@@ -45,7 +45,7 @@ go down, so new code holds to every tenet from the first day, and old code gets 
 | `accessibility` | WCAG 2.2: a page anyone can use, whatever they see, hear or press |
 | `architecture` | The principles a codebase is split by, for people and agents (always included) |
 | `claude-agent` | Agents that run on the Claude Agent SDK |
-| `drizzle` | Drizzle behind a repository, with migrations that never change once applied |
+| `drizzle` | Drizzle, with migrations that never change once applied |
 | `git` | Conventional Commits, and hooks that run the checks (always included) |
 | `hono` | The server's HTTP API, built with Hono |
 | `http-api` | An HTTP API that others build on, whatever framework it is made with |
@@ -56,8 +56,9 @@ go down, so new code holds to every tenet from the first day, and old code gets 
 | `react-native` | A React Native app for iOS and Android, built with Expo |
 | `react-web` | A React app for the browser, served and built by Bun |
 | `security` | What OWASP asks of a web app: secrets, input, access, and the packages it is made of |
-| `server` | A server in layers: services, with a store and integrations beneath them |
+| `server` | A program that answers requests: how it starts, stops, and lives with what fails |
 | `shadcn` | Components from shadcn/ui, which are yours to change |
+| `structure` | Where each part of an app goes, and which may import which (in every project `new` makes) |
 | `style` | An opinion on how code reads: small, plain and written one way |
 | `tanstack-query` | Server state with TanStack Query |
 | `testing` | Tests that fail when something is broken, and only then |
@@ -84,10 +85,10 @@ What a project decides for itself is in its `tenets.config.ts`:
 
 ```ts
 import { defineTenets } from '@aliofye/tenets';
-import { hono, reactWeb, style } from '@aliofye/tenets/packs';
+import { hono, reactWeb, structure, style } from '@aliofye/tenets/packs';
 
 export default defineTenets({
-  packs: [reactWeb(), hono(), style({ functionLines: 50 })],
+  packs: [structure(), reactWeb(), hono(), style({ functionLines: 50 })],
   folders: { routes: 'server/api' },
   rules: {
     'style/no-let': { severity: 'off', reason: 'we like let' },
@@ -96,7 +97,7 @@ export default defineTenets({
 });
 ```
 
-- **`folders`** says where you keep things. A tenet says `{routes}`, and the guides, checks and examples then all use your path. `false` says you have none. The check says which tenets it could not check, for lack of their folder.
+- **`folders`** says where the parts of your app are, for the `structure` pack. Without that pack, nothing asks. With it, a tenet says `{routes}`, and the guides, checks and examples then all use your path. `false` says you have none. The check says which tenets it could not check, for lack of their folder.
 - **`rules`** sets a tenet to `off`, `warn` or `error`, with the reason, or lists the files it `ignores`. You hear when a file no longer needs it.
 - **`tools`** swaps the tool for a job, or takes it out with `false`. A project that has Vitest runs its tests with it: `tools: { test: bunTest }`, from `@aliofye/tenets/tools`, keeps them on Bun's.
 - **`include`** and **`ignores`** say which files are your code, and which no tenet looks at, such as what a tool wrote.
@@ -190,7 +191,7 @@ its own `docs/architecture.md`. Agents also get three skills, in `.agents/skills
 
 ## Helpers
 
-Small pieces that are easy to get slightly wrong. `bunx tenets copy serial` puts one in your project with its test, and it is
+Small pieces that are easy to get slightly wrong. `bunx tenets copy serial src/lib` puts one in that folder with its test, and it is
 your code from then on: change it as you like, and no update touches it.
 
 | Name | What it does |
