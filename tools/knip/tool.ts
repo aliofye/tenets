@@ -5,7 +5,8 @@ import { leaveOut } from '../../setup/leaveOut';
 import { startSettings } from '../../setup/settingsFile';
 
 const SETTINGS = ['knip.jsonc', 'knip.json', 'knip.ts', 'knip.js', 'knip.config.ts', 'knip.config.js', '.knip.json', '.knip.jsonc'];
-const START = '{\n  "$schema": "https://unpkg.com/knip@6/schema.json",\n  "entry": ["*.config.ts"],\n}\n';
+/** A program also starts at a page, whose scripts Bun follows. */
+const START = '{\n  "$schema": "https://unpkg.com/knip@6/schema.json",\n  "entry": ["*.config.ts", "**/*.html"],\n}\n';
 
 /** What Knip's words for a kind of thing mean. The rest are kinds of what a file exports. */
 const SAID: Record<string, (name: string) => string> = {
@@ -46,6 +47,8 @@ export const knip: Tool = {
   configure: (project) => {
     startSettings(project.repo.root, SETTINGS, START);
     leaveOut(project.repo.root, { files: SETTINGS, key: 'ignore' }, ignoredIn(project));
+    // What they import is used, though nobody looks at them.
+    leaveOut(project.repo.root, { files: SETTINGS, key: 'entry' }, ignoredIn(project));
     return [];
   },
 };

@@ -6,8 +6,8 @@ import { projectOf } from '../engine/project';
 import { madeUp } from '../engine/repo';
 import { rulesOf } from '../engine/ruleList';
 import { runTool } from '../engine/runTool';
-import type { Files, Job } from '../engine/types';
-import { style, testing } from '../packs';
+import type { Files, Job, Pack } from '../engine/types';
+import { shadcn, style, testing } from '../packs';
 
 // What holds any tool that does one of these jobs, today's or the next. What a linter has to find is in the packs' examples.
 const PACKAGE = join(import.meta.dirname, '..');
@@ -16,7 +16,7 @@ setDefaultTimeout(60_000);
 afterAll(() => rmSync(HOME, { recursive: true, force: true }));
 
 /** A project that holds these files, with every tool set up as `tenets add` would, without installing a thing. */
-const projectWith = (files: Files) => {
+const projectWith = (files: Files, more: Pack[] = []) => {
   const root = realpathSync(mkdtempSync(join(HOME, 'project-')));
   mkdirSync(join(root, 'node_modules/@aliofye'), { recursive: true });
   symlinkSync(PACKAGE, join(root, 'node_modules/@aliofye/tenets'));
@@ -26,7 +26,7 @@ const projectWith = (files: Files) => {
     mkdirSync(dirname(join(root, name)), { recursive: true });
     writeFileSync(join(root, name), text);
   }
-  const project = projectOf({ ...madeUp(all), root }, { packs: [style()] });
+  const project = projectOf({ ...madeUp(all), root }, { packs: [style(), ...more] });
   for (const { configure } of project.tools) configure?.(project);
   return { root, project, ask: (job: Job) => project.repo.ask(job) };
 };
@@ -51,6 +51,20 @@ describe.concurrent('the tool for', () => {
       'package.json: nothing uses the package left',
       'parts.ts: nothing else uses spare',
     ]);
+  });
+
+  it('unused code follows a page to its script, and what shadcn wrote to its packages', async () => {
+    const files = {
+      'package.json': '{ "name": "samples", "type": "module", "scripts": { "start": "bun main.ts" }, "dependencies": { "left": "1.0.0", "right": "1.0.0" } }\n',
+      // Knip knows by it that the project is one of Bun's.
+      'bun.lock': '{ "lockfileVersion": 1, "workspaces": { "": { "name": "samples" } } }\n',
+      'main.ts': "import page from './web/index.html';\n\nBun.serve({ routes: { '/': page } });\n",
+      'web/index.html': '<!doctype html>\n<html lang="en"><script type="module" src="./main.tsx"></script></html>\n',
+      'web/main.tsx': "import 'left';\n",
+      'components.json': '{ "aliases": { "ui": "@/components/ui" } }\n',
+      'web/components/ui/button.tsx': "import 'right';\n",
+    };
+    expect(await projectWith(files, [shadcn()]).ask('unused')).toEqual([]);
   });
 
   it('linting names every rule that is on, and what turned it on', async () => {
