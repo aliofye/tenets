@@ -74,7 +74,7 @@ const add = async (packs: string[]) => {
     console.log('AGENTS.md has one new section, which points at the guides. Hooks of your own can run `tenets check --quick` and `tenets commit-msg`.');
   }
   return console.log(
-    `\nLay the files out with \`bun run format\`, and see what is broken with \`bun run check\`. Too much at once? \`bunx tenets baseline\` lets it past, and from then on it may only get better. For a part the project doesn't have yet: bunx tenets setup ${packs.join(' ')}`,
+    `\nLay the files out with \`bun run format\`, and see what is broken with \`bun check\`. Too much at once? \`bunx tenets baseline\` lets it past, and from then on it may only get better. For a part the project doesn't have yet: bunx tenets setup ${packs.join(' ')}`,
   );
 };
 

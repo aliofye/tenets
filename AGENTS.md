@@ -2,7 +2,7 @@
 
 Guidance for anyone working in this repo, people and agents alike. `README.md` says what Tenets is, and `CONTRIBUTING.md` how it is built and how to add to it: read both first.
 
-- `bun run check` checks what Tenets holds to, and `bun run format` lays out the files.
+- `bun check` checks what Tenets holds to, and `bun run format` lays out the files.
 - A tenet that is new or stricter reaches every project that updates, so say in the commit what it finds and why.
 - Never loosen a tenet so that a project passes: the project is what changes.
 - This repo is public: nothing private to a project goes in it.
@@ -27,7 +27,7 @@ Guidance for anyone working in this repo, people and agents alike. `README.md` s
 
 **To start an app, or take on a new part of the stack,** run `bunx tenets setup` and follow what it prints: it names the tool that makes the files, and what to change after.
 
-**Tenets checks a commit, and stays out of the way until then.** Write the code, try it with the test you are working on, and commit: no need to run `bun run check` yourself. The commit checks the code, and runs the tests that import what changed. Run `bun run format` before it. When it stops you, fix the code (`bunx tenets explain <tenet>` shows an example): change a tenet only when the person asks, or the tenet is wrong, and say so.
+**Tenets checks a commit, and stays out of the way until then.** Write the code, try it with the test you are working on, and commit: no need to run `bun check` yourself. The commit checks the code, and runs the tests that import what changed. Run `bun run format` before it. When it stops you, fix the code (`bunx tenets explain <tenet>` shows an example): change a tenet only when the person asks, or the tenet is wrong, and say so.
 
 **When the whole work is finished,** and not at each commit, run `bunx tenets review` once and do what it says, before you push. It lists the tenets that no check can tell whether your diff keeps.
 

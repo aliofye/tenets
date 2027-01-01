@@ -40,7 +40,7 @@ const others: Tenet[] = [
     id: 'git/continuous-integration',
     says: 'Every push is checked by a machine that has nothing else on it',
     why: 'What passes only on your computer fails on the next, and a hook can be skipped',
-    how: 'A workflow that runs `bun install --frozen-lockfile` and `bun run check`. When it goes red, putting it right comes first',
+    how: 'A workflow that runs `bun install --frozen-lockfile` and `bun check`. When it goes red, putting it right comes first',
     source: { name: 'Fowler, Continuous Integration', url: 'https://martinfowler.com/articles/continuousIntegration.html' },
     // A project may start before it has anywhere to push to.
     severity: 'warn',

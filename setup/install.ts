@@ -89,5 +89,5 @@ export const update = (root: string) => {
   addPackages(root, [ownSpec(newest)]);
   // By the version just installed, which may bring guides, skills and settings this one doesn't know.
   run(['node_modules/.bin/tenets', 'link'], root);
-  return console.log(`Tenets went from ${before} to ${newest}. See what its rules find now: bun run check`);
+  return console.log(`Tenets went from ${before} to ${newest}. See what its rules find now: bun check`);
 };

@@ -3,10 +3,10 @@
 ```sh
 bun install
 git config core.hooksPath .githooks
-bun run check
+bun check
 ```
 
-Tenets holds to its own tenets, and its tests plant real projects, which takes the network and about half a minute.
+Tenets holds to its own tenets, and its tests plant real projects, which takes the network and about ten seconds.
 
 ## How it is built
 

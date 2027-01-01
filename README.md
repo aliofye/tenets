@@ -172,7 +172,7 @@ its own `docs/architecture.md`. Agents also get three skills, in `.agents/skills
 
 | Command | What it does |
 |---|---|
-| `bun run check` | Checks what the project holds to. A commit checks the code and runs the tests that import what changed. A push and CI run everything |
+| `bun check` | Checks what the project holds to. A commit checks the code and runs the tests that import what changed. A push and CI run everything |
 | `bun run format` | Lays out every file |
 | `bun run guide` | Prints how code is written here |
 | `bunx tenets review` | Tells the agent to review its diff, for the tenets the diff puts in question and no check can tell. Name a commit to start from that one. `--done` writes down that it was, `--all` prints every one |
