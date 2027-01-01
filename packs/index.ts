@@ -20,4 +20,5 @@ export { style } from './style/pack';
 export { tanstackQuery } from './tanstack-query/pack';
 export { testing } from './testing/pack';
 export { typescript } from './typescript/pack';
+export { uiDesign } from './ui-design/pack';
 export { zod } from './zod/pack';

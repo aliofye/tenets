@@ -46,6 +46,7 @@ const TITLES: Record<string, string> = {
   style: 'Style',
   'tanstack-query': 'TanStack Query',
   typescript: 'TypeScript',
+  'ui-design': 'UI design',
   zod: 'Zod',
 };
 const titleOf = ({ name }: Pack): string => TITLES[name] ?? name;

@@ -63,6 +63,7 @@ go down, so new code holds to every tenet from the first day, and old code gets 
 | `tanstack-query` | Server state with TanStack Query |
 | `testing` | Tests that fail when something is broken, and only then |
 | `typescript` | Strict types, sound code, tests, and nothing left behind |
+| `ui-design` | What makes a screen clear: the usability heuristics, design tokens, hierarchy and narrow windows |
 | `zod` | Schemas that check what comes in, and never drift from their types |
 
 Each brings the ones it builds on, and they fit together in one repo. `bunx tenets list` shows every tenet you hold to.
