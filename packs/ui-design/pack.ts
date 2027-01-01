@@ -8,7 +8,7 @@ const SCREENS = ['**/*.tsx', '**/*.jsx'];
 
 /** A colour by its looks instead of by what it is for: `bg-red-500`, `text-white`, `border-[#eee]`. */
 const RAW_COLOUR =
-  /(?<![\w-])(?:bg|text|border|ring|fill|stroke|outline|divide|from|via|to)-(?:white|black|\[(?:#|rgb|hsl|oklch)|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3})(?![\w-]*\()/;
+  /(?<![\w-])(?:bg|text|border(?:-[xytrblse])?|ring|ring-offset|shadow|accent|caret|placeholder|decoration|fill|stroke|outline|divide|from|via|to)-(?:white|black|\[(?:#|rgb|hsl|oklch)|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3})(?![\w-]*\()/;
 
 const tenets: Tenet[] = [
   {
@@ -57,6 +57,7 @@ const tenets: Tenet[] = [
       'web/Save.tsx': `export const Save = () => <button type="button" className="rounded-md bg-blue-600 px-3">Save</button>; // ✗
 export const Own = () => <button type="button" className="border-[#e5e5e5]">Save</button>; // ✗
 export const Kept = () => <button type="button" className="bg-primary text-primary-foreground border-transparent">Save</button>;
+export const Side = () => <button type="button" className="border-t-red-500">Save</button>; // ✗
 `,
     },
   },
