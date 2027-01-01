@@ -21,7 +21,7 @@ your own.
 You need [Bun](https://bun.sh) 1.5 or newer, and git. The project itself can use npm, pnpm or yarn.
 
 ```sh
-bunx github:aliofye/tenets#v0.11.1 new my-app react-web hono
+bunx github:aliofye/tenets#v0.12.0 new my-app react-web hono
 ```
 
 That makes `my-app` with everything but the app (name no packs for plain TypeScript): types, lint, formatting, tests, git hooks and guides for agents. It also gets the `structure` pack, which says where each part
@@ -32,7 +32,7 @@ of an app goes. For the app itself, open your agent there and say:
 **In a project you have,** your own files stay as they are, and so does your layout. Tenets never asks where you keep things:
 
 ```sh
-bunx github:aliofye/tenets#v0.11.1 add react-web hono
+bunx github:aliofye/tenets#v0.12.0 add react-web hono
 ```
 
 Is too much broken at once? `bunx tenets baseline` lets past what is there today, in `tenets.baseline.json`. Each count may only
@@ -187,7 +187,7 @@ its own `docs/architecture.md`. Agents also get three skills, in `.agents/skills
 | `bunx tenets baseline` | Lets past what the project breaks today |
 | `bunx tenets test` | Tries the examples of your own tenets |
 | `bunx tenets setup` | Prints which tools make the app, and what to change after |
-| `bunx tenets update` | Moves to the newest version, and shows what it finds in your code |
+| `bunx tenets update` | Moves to the newest version, brings `tenets.config.ts` up to it, and shows what it finds in your code |
 
 ## Helpers
 

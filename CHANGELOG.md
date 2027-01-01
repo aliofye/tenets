@@ -3,6 +3,18 @@
 What each version changes for a project that uses Tenets, and what to do about it. Earlier versions are in the
 [commits](https://github.com/aliofye/tenets/commits/main).
 
+## 0.12.0
+
+`bunx tenets update` now does what a new version asks of your settings. Run it, look at the diff, and fix what the check finds.
+
+### Added
+
+- An update takes out of `tenets.config.ts` the packs, rules and options that are gone, with what was imported only for them, and gives the rules about a renamed tenet its new name, there and in `tenets.baseline.json`. In a project from before 0.11.0 it adds the pack `structure`, so the layout is held as before. Take `structure()` out if you don't want that: it stays out. A script that only calls a command that is gone goes too. None of your code changes. The new version does this, so it works from 0.6.0 on, and after moving the version by hand.
+
+### Fixed
+
+- `tenets add` no longer breaks an import of packs with a comment after the last, and finds a list of packs that has a name of its own.
+
 ## 0.11.1
 
 Run `bunx tenets update`. There is nothing else to do when you come from 0.11.0.
