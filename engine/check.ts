@@ -1,5 +1,5 @@
 import { type Baseline, beyond, nextBaseline, readBaseline, writeBaseline } from './baseline';
-import { byPlace, toldNowhere, toldWaiting } from './folders';
+import { byPlace, toldNowhere, toldUnseen, toldWaiting } from './folders';
 import { fileIn } from './paths';
 import type { Check, Finding, Project, Tenet } from './types';
 
@@ -93,7 +93,7 @@ export const check = async (project: Project): Promise<boolean> => {
   if (slow.length < waiting.length) console.log(`Not run until these hold: ${waiting.map(({ id }) => id).join(', ')}`);
   const left = tenetsToCheck(project, true).filter((tenet) => !waiting.includes(tenet));
   if (left.length > 0) console.log(`Left for a push: ${left.map(({ id }) => id).join(', ')}`);
-  for (const unseen of [toldNowhere(project, nowhere), toldWaiting(project)]) if (unseen !== undefined) console.log(unseen);
+  for (const unseen of [toldNowhere(project, nowhere), toldUnseen(nowhere), toldWaiting(project)]) if (unseen !== undefined) console.log(unseen);
   const broken = brokenQuick + (slow.length > 0 ? report(project, slow, baseline) : 0);
   const took = `${((performance.now() - start) / 1000).toFixed(1)}s`;
   const all = quick.length + slow.length;

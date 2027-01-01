@@ -35,11 +35,14 @@ const reviewedIn = (root: string): Record<string, unknown> => {
 export const questionsFor = ({ tenets, repo, config }: Project, lines: Change['lines']): Question[] => {
   const [own, here] = [new Set(repo.modules), new Set(repo.files)];
   // One that is gone was a module too, and what it exported may be missed.
-  const isOwn = (file: string) => own.has(file) || (!here.has(file) && isModule(file));
+  const isGone = (file: string) => !here.has(file) && isModule(file);
+  const isOwn = (file: string) => own.has(file) || isGone(file);
   return tenets.filter(needsReview).flatMap((tenet) => {
     const { files, changes } = tenet.review ?? {};
     // Code that is not where the tenet looks for it is still known by what it says.
-    const isAbout = files === undefined || (changes !== undefined && isNowhere(repo, files)) ? isOwn : fileIn(repo.where(files));
+    const isThere = files === undefined || (changes !== undefined && isNowhere(repo, files)) ? isOwn : fileIn(repo.where(files));
+    // What finds files by what they say cannot find one that is gone.
+    const isAbout = (file: string) => isThere(file) || (typeof files === 'function' && isGone(file));
     const isExempt = fileIn(repo.where(Object.keys(config.rules?.[tenet.id]?.ignores ?? {})));
     const says = changes && withoutPlace(changes);
     const found = Object.keys(lines).filter(

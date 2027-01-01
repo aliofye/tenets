@@ -1,4 +1,4 @@
-import { lines, requires, serverFiles } from '../../checks';
+import { lines, LISTENS, requires, serverFiles } from '../../checks';
 import type { Source, Tenet } from '../../engine/types';
 import { twelveFactor } from '../sources';
 import { unboundedFetches } from './timeouts';
@@ -38,7 +38,7 @@ export const operationTenets: Tenet[] = [
     how: '`await server.stop()` in Bun waits for the requests it has. Then close the database, and give all of it a limit',
     source: twelveFactor('Disposability', 'disposability'),
     check: requires({
-      when: { pattern: /\bBun\.serve\(|\bcreateServer\(|\bserve\(\{/ },
+      when: { pattern: LISTENS, files: serverFiles },
       needs: {
         pattern:
           /\bon(?:ce)?\(\s*['"`]SIGTERM\b|\[[^\]]*['"`]SIGTERM['"`][^\]]*\]|['"`](?:close-with-grace|http-graceful-shutdown|@godaddy\/terminus|http-terminator)['"`]/,

@@ -41,7 +41,9 @@ export const filledIn = (folders: Folders, asked: FilePattern[]): FilePattern[] 
     if (whole === undefined) return [tidied(pattern)];
     const found = folders[name];
     if (found === undefined)
-      throw new Error(`No pack has a folder called {${name}}, in "${pattern}". There are: ${Object.keys(folders).toSorted().join(', ')}`);
+      throw new Error(
+        `No pack has a folder called {${name}}, in "${pattern}". There are: ${Object.keys(folders).toSorted().join(', ') || 'none'}. Say where it is under \`folders\` in tenets.config.ts, or add the pack that names it`,
+      );
     return filledIn(
       folders,
       listOf(found).map((one) => pattern.replace(whole, () => one)),

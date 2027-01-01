@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 import { imports, lines } from '../checks';
-import { byPlace, toldNowhere, toldWaiting } from './folders';
+import { byPlace, toldNowhere, toldUnseen, toldWaiting } from './folders';
 import { projectOf } from './project';
 import { madeUp } from './repo';
 import type { Folders, Pack, Tenet } from './types';
@@ -44,4 +44,11 @@ it('leaves out a tenet that waits for a pack, and says so only to a project that
   const both = held({ packs: [waiting, { name: 'layout', about: '' }], folders: { server: 'src' } });
   expect(both.tenets.map(({ id }) => id)).toEqual(['app/layers']);
   expect(toldWaiting(both)).toBeUndefined();
+});
+
+it('names the tenets that look for code nobody has here', () => {
+  const project = projectOf(madeUp({ 'a.ts': '' }), { packs: [], tenets: [tenet('own/server', lines({ pattern: /x/, files: () => [] }))] });
+  const { nowhere } = byPlace(project, project.tenets);
+  expect(toldUnseen(nowhere)).toContain('Not checked: 1 tenet, for no code here looks like what they are about: own/server');
+  expect(toldNowhere(project, nowhere)).toBeUndefined();
 });

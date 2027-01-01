@@ -1,4 +1,4 @@
-import { lines, lint, requires, serverFiles } from '../../checks';
+import { lines, lint, requires, serverFiles, SERVES } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 import { server } from '../server/pack';
 import { owasp, twelveFactor } from '../sources';
@@ -6,7 +6,7 @@ import { secretsInLogs } from './secretsInLogs';
 import { REPLACED_NAME } from './semanticConventions';
 
 /** What shows that there is a server here. */
-const SERVES = { pattern: /\bBun\.serve\(|\bcreateServer\(|\bnew (?:OpenAPI)?Hono\b/ };
+const SERVER = { pattern: SERVES, files: serverFiles };
 
 const tenets: Tenet[] = [
   {
@@ -47,7 +47,7 @@ const tenets: Tenet[] = [
       { name: 'W3C, Trace Context', url: 'https://www.w3.org/TR/trace-context/' },
     ],
     check: requires({
-      when: SERVES,
+      when: SERVER,
       needs: { pattern: /@opentelemetry\/|@hono\/otel|@sentry\/|\bdd-trace\b|traceparent/ },
       says: 'answers requests, and gives none a trace id',
     }),
@@ -94,12 +94,12 @@ const tenets: Tenet[] = [
     },
     check: [
       requires({
-        when: SERVES,
+        when: SERVER,
         needs: { pattern: /['"`](?:\/[\w-]+)*\/(?:livez?|liveness|health(?:z|check)?)\b/ },
         says: 'has no address that says it is alive',
       }),
       requires({
-        when: SERVES,
+        when: SERVER,
         needs: { pattern: /['"`](?:\/[\w-]+)*\/(?:readyz?|readiness)\b/ },
         says: 'has no address that says it is ready',
       }),

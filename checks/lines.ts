@@ -13,7 +13,7 @@ export type LineRule = {
   inTexts?: boolean;
 };
 
-const isText = (file: string): boolean => /\.(?:[cm]?[jt]sx?|css|html|mdx?|jsonc?|ya?ml|txt)$/.test(file);
+const isText = (file: string): boolean => /\.(?:[cm]?[jt]sx?|css|html|mdx?|jsonc?|ya?ml|txt|sh)$/.test(file);
 
 const linesWith = (find: RegExp, text: string): number[] => {
   const once = new RegExp(find, find.flags.replace('g', ''));

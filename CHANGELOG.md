@@ -11,8 +11,8 @@ It may find new things: rules that were silent because your server is not in `se
 
 ### Changed
 
-- **Breaking:** the tenets about folders hold only in a project that has the new pack `structure`. `tenets new` adds it, and `tenets add` does not. When your config names `folders` and lacks the pack, the check says so.
-- **Breaking:** every other tenet knows code by what it says, whatever its folder. The code of a server is what answers requests, and all that imports. Logging, settings, time limits, uploads, rate limits, API descriptions, error formats, graceful shutdown and health checks are now looked at everywhere.
+- **Breaking:** the tenets about folders hold only in a project that has the new pack `structure`. `tenets new` adds it, and `tenets add` does not. When your config names `folders` and lacks the pack, the check says so. A name such as `{server}` in `ignores`, `include` or a tenet of your own needs the pack too, or a line under `folders`.
+- **Breaking:** every other tenet knows code by what it says, whatever its folder. The code of a server is what answers requests, and all that imports, with Bun, Node, Deno, Hono, Express, Fastify, Koa, Elysia, Nest, Next.js or Cloudflare. When it finds no such code, the check names the tenets that looked at nothing. Logging, settings, time limits, uploads, rate limits, API descriptions, error formats, graceful shutdown and health checks are now looked at everywhere.
 - **Breaking:** `architecture/shared-code-imports-no-app` is now `structure/shared-code-imports-no-app`. The checks of `architecture/functional-core-imperative-shell` and `architecture/colocation` are now `structure/functional-core` and `structure/shared-code-is-shared`, and the two are read for in review.
 - With `structure`, a tenet about a folder the project does not have is no longer counted as kept. The check says how many were not checked, and for which folders. `folders: { server: 'src' }` says where that code is, and `server: false` that there is none.
 - **Breaking:** `tenets copy` asks for the folder, as in `bunx tenets copy serial src/lib`, unless the project has `structure`. `tenets setup` says that its paths are only the layout Tenets starts with.
@@ -20,7 +20,7 @@ It may find new things: rules that were silent because your server is not in `se
 
 ### Added
 
-- For tenets of your own: `files` of a check also takes a function that finds them, such as `serverFiles` and `importing('react-native')` from `@aliofye/tenets/checks`. `withPack` on a tenet has it hold only beside another pack.
+- For tenets of your own: `files` of a check also takes a function that finds them, such as `serverFiles`, `apiFiles` and `importing('react-native')` from `@aliofye/tenets/checks`. `withPack` on a tenet has it hold only beside another pack.
 
 ### Removed
 

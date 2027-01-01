@@ -45,6 +45,7 @@ export const repoOf = ({ root, files, read: readNow }: Disk, { folders, ignores,
     files,
     modules: files.filter((file) => isModule(file) && isOwn(file) && !isIgnored(file)),
     read,
+    folders,
     where,
     isIgnored,
     ask: (job) => {

@@ -20,7 +20,11 @@ const tenets: Tenet[] = [
     why: 'The two then never disagree',
     how: 'Edit the schema, generate, and commit both',
     source: { name: 'Drizzle, Migrations', url: 'https://orm.drizzle.team/docs/migrations' },
-    check: lines({ pattern: /^(?!.*(?:local|test|dev)).*\bdrizzle-kit\s+push\b/i, files: ['**/package.json', '.github', '**/*.sh'], inTexts: true }),
+    check: lines({
+      pattern: /^(?!.*(?:local|test|dev)).*\bdrizzle-kit\s+push\b/i,
+      files: ['**/package.json', '.github', '**/scripts', '**/*.sh'],
+      inTexts: true,
+    }),
     review: { changes: /\b(?:pg|sqlite|mysql)Table\(|\brelations\(/ },
     example: { 'package.json': '{ "scripts": {\n  "db:push": "drizzle-kit push", ✗\n  "db:generate": "drizzle-kit generate"\n} }\n' },
   },

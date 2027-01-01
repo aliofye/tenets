@@ -1,9 +1,12 @@
-import { lines, requires, serverFiles } from '../../checks';
+import { apiFiles, lines, requires, serverFiles } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 import { server } from '../server/pack';
 
 const rfc = (id: number, name: string, part = '') => ({ name: `RFC ${id}, ${name}`, url: `https://www.rfc-editor.org/rfc/rfc${id}.html${part}` });
 const aip = (id: number, name: string) => ({ name: `Google AIP-${id}, ${name}`, url: `https://google.aip.dev/${id}` });
+
+/** A route, and no call to the API of someone else, which takes its settings after the address. */
+const ROUTE = /\.(?:get|post)\(\s*(['"`])\/[^'"`]*\1\s*,\s*(?!\{)/;
 
 const tenets: Tenet[] = [
   {
@@ -37,7 +40,7 @@ const tenets: Tenet[] = [
     why: 'It grows until it takes the server down, and adding pages later breaks everyone who reads it',
     how: 'Take a size, with a limit of your own, and give back a token for the next page. A token that says where the last one ended holds when rows are added; an offset does not',
     source: aip(158, 'Pagination'),
-    review: { files: serverFiles, changes: /\.get\(|\[\]|array\(/i },
+    review: { files: apiFiles, changes: /\.get\(|\[\]|array\(/i },
   },
   {
     id: 'http-api/backwards-compatibility',
@@ -45,7 +48,7 @@ const tenets: Tenet[] = [
     why: 'An app on a phone is not updated when the server is',
     how: 'Add, and never rename, remove or require more. What must go is marked deprecated, and goes only in a new major version, beside the old one until its callers have moved',
     source: aip(180, 'Backwards compatibility'),
-    review: { files: serverFiles },
+    review: { files: apiFiles },
   },
   {
     id: 'http-api/openapi',
@@ -54,7 +57,7 @@ const tenets: Tenet[] = [
     how: 'Keep it beside the code in one way only: made from the schemas that check the requests, it never falls behind. With Hono and Zod, `@hono/zod-openapi`',
     source: { name: 'OpenAPI Specification', url: 'https://spec.openapis.org/oas/latest.html' },
     check: requires({
-      when: { pattern: /\.(?:get|post)\(\s*(['"`])\/[^'"`]*\1\s*,/, files: serverFiles },
+      when: { pattern: ROUTE, files: serverFiles },
       needs: { pattern: /openapi/i },
       says: 'answers others, and nothing here describes it with OpenAPI',
     }),
@@ -69,7 +72,7 @@ const tenets: Tenet[] = [
     // What stands in front of the server may hold the limit, and the code doesn't say.
     severity: 'warn',
     check: requires({
-      when: { pattern: /\.(?:get|post)\(\s*(['"`])\/[^'"`]*\1\s*,/, files: serverFiles },
+      when: { pattern: ROUTE, files: serverFiles },
       needs: { pattern: /rate-?_?limit|Retry-After|\b429\b/i },
       says: 'answers anyone as often as they ask',
     }),

@@ -148,7 +148,7 @@ with a check has it too when the check sees only a part.
 that no test noticed. [Stryker](https://stryker-mutator.io) does it, in a copy of the repo, and stops after a minute. Your
 tests run against broken code then, so they must not reach anything real, such as a live database.
 
-To let only one folder import something, disallow it everywhere and ignore that folder: `imports({ disallow: ['stripe'], ignores: ['{integrations}/payments'] })`.
+To let only one folder import something, disallow it everywhere and ignore that folder: `imports({ disallow: ['stripe'], ignores: ['src/payments'] })`.
 
 A check of your own is an object with `finds`, a function that takes the project and returns what is wrong.
 

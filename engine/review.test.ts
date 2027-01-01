@@ -42,6 +42,14 @@ it('finds every file, also with a pattern that keeps its place', () => {
   expect(asked(project, { 'a.ts': ['retry'], 'b.ts': ['retry'], 'c.ts': ['retry'] })).toEqual([['own/sticky', 'a.ts', 'b.ts', 'c.ts']]);
 });
 
+it('asks about a file that is gone, and where what finds files finds none', () => {
+  const found = (finds: string[]): Tenet => ({ id: 'own/api', says: 'x', why: 'x', review: { files: () => finds, changes: /get/ } });
+  const ask = (finds: string[]) =>
+    asked(projectOf(madeUp({ 'a.ts': '', 'b.ts': '' }), { packs: [], tenets: [found(finds)] }), { 'a.ts': ['get'], 'b.ts': ['get'], 'gone.ts': ['get'] });
+  expect(ask(['a.ts'])).toEqual([['own/api', 'a.ts', 'gone.ts']]);
+  expect(ask([])).toEqual([['own/api', 'a.ts', 'b.ts', 'gone.ts']]);
+});
+
 it('tells the agent what to read, for what, and how to finish', () => {
   const project = projectOf(madeUp({ 'site/a.ts': '' }), config);
   const text = briefOf(project, 'abcdef0123456789', questionsFor(project, { 'site/a.ts': [''] }));

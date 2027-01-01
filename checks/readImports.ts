@@ -30,13 +30,14 @@ type Alias = { start: string; to: string };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
-/** The short forms tsconfig.json gives paths, such as `@/` for `web/`. */
-export const aliasesIn = (tsconfig: string | null): Alias[] => {
+/** The short forms tsconfig.json gives paths, such as `@/` for `web/`, each from the folder that file is in. */
+export const aliasesIn = (tsconfig: string | null, folder = '.'): Alias[] => {
   const found = tsconfig === null ? {} : parseLoose(tsconfig);
   const options = isRecord(found) && isRecord(found.compilerOptions) ? found.compilerOptions : {};
+  const base = typeof options.baseUrl === 'string' ? options.baseUrl : '.';
   return Object.entries(isRecord(options.paths) ? options.paths : {}).flatMap(([start, targets]) => {
     const to: unknown = Array.isArray(targets) ? targets.at(0) : undefined;
-    return typeof to === 'string' && start.endsWith('*') ? [{ start: start.slice(0, -1), to: normalize(to.replace(/\*$/, '')) }] : [];
+    return typeof to === 'string' && start.endsWith('*') ? [{ start: start.slice(0, -1), to: join(folder, base, to).replace(/\*$/, '') }] : [];
   });
 };
 
@@ -62,13 +63,24 @@ export const importsOf = (file: string, source: string, aliases: Alias[] = []): 
   return [...statements, ...whole].map((found) => ({ ...found, target: reached(file, found.target, aliases) }));
 };
 
-const known = new WeakMap<Repo, { aliases: Alias[]; imports: Map<string, Import[]> }>();
+type Known = { aliases: Map<string, Alias[]>; imports: Map<string, Import[]> };
+const known = new WeakMap<Repo, Known>();
+
+/** The short forms that hold in a folder: those of the nearest tsconfig.json with any, as each package of a monorepo has its own. */
+const aliasesAt = (repo: Repo, aliases: Known['aliases'], folder: string): Alias[] => {
+  const before = aliases.get(folder);
+  if (before) return before;
+  const own = aliasesIn(repo.read(join(folder, 'tsconfig.json')), folder);
+  const found = own.length > 0 || folder === '.' ? own : aliasesAt(repo, aliases, dirname(folder));
+  aliases.set(folder, found);
+  return found;
+};
 
 /** The imports of a file in a project, read once however many tenets ask. */
 export const importsIn = (repo: Repo, file: string): Import[] => {
-  const kept = known.get(repo) ?? { aliases: aliasesIn(repo.read('tsconfig.json')), imports: new Map<string, Import[]>() };
+  const kept: Known = known.get(repo) ?? { aliases: new Map(), imports: new Map() };
   known.set(repo, kept);
-  const found = kept.imports.get(file) ?? importsOf(file, repo.read(file) ?? '', kept.aliases);
+  const found = kept.imports.get(file) ?? importsOf(file, repo.read(file) ?? '', aliasesAt(repo, kept.aliases, dirname(file)));
   kept.imports.set(file, found);
   return found;
 };

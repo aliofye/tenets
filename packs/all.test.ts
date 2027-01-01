@@ -2,7 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { exampleProblems } from '../engine/examples';
-import { byPlace } from '../engine/folders';
+import { byPlace, toldNowhere } from '../engine/folders';
+import { guidesOf } from '../engine/guide';
 import { projectOf } from '../engine/project';
 import { madeUp } from '../engine/repo';
 import { ALWAYS, PACKS } from './all';
@@ -24,11 +25,11 @@ describe('every pack', () => {
     const others = tenets.filter(({ pack, tenet }) => pack.name !== 'structure' && tenet.withPack === undefined).map(({ tenet }) => tenet);
     expect(others.filter((tenet) => /\{[a-z]+[A-Za-z]*\}\//.test(JSON.stringify(tenet))).map(({ id }) => id)).toEqual([]);
     const project = projectOf(madeUp({ 'lib/one.ts': '' }), { packs: packs.filter(({ name }) => name !== 'structure') });
+    expect(toldNowhere(project, byPlace(project, project.tenets).nowhere)).toBeUndefined();
     expect(
-      byPlace(
-        project,
-        project.tenets.filter(({ check }) => check),
-      ).nowhere,
+      guidesOf(project)
+        .filter(({ text }) => /\{[a-z]+[A-Za-z]*\}/.test(text))
+        .map(({ name }) => name),
     ).toEqual([]);
     expect(project.waiting.every(({ withPack }) => withPack === 'structure')).toBe(true);
   });

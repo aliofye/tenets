@@ -32,6 +32,8 @@ export type Repo = {
   modules: string[];
   /** A file's text, or null when there is none. */
   read: (file: string) => string | null;
+  /** Where this project keeps things, by name. */
+  folders: Folders;
   /** Patterns with each `{folder}` in them filled in, as this project names its folders. */
   where: (files: Where) => FilePattern[];
   /** Whether a tool or a framework wrote the file, so no tenet looks at it. */
