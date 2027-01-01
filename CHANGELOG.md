@@ -3,6 +3,14 @@
 What each version changes for a project that uses Tenets, and what to do about it. Earlier versions are in the
 [commits](https://github.com/aliofye/tenets/commits/main).
 
+## 0.11.1
+
+Run `bunx tenets update`. There is nothing else to do when you come from 0.11.0.
+
+### Fixed
+
+- `drizzle/immutable-migrations` no longer reports a `snapshot.json` that changed or is gone. No database runs one: drizzle-kit only compares the schema with the newest. A `migration.sql` that changed or is gone is still reported.
+
 ## 0.11.0
 
 Tenets works in any codebase, and no longer asks where you keep things. Run `bunx tenets update`, then `bun check`. To go on holding
