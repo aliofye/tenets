@@ -17,7 +17,6 @@ Tenets holds to its own tenets, and its tests plant real projects, which takes t
 | `packs/` | The tenets, a folder for each pack |
 | `tools/` | The tools that do a job, a folder each, and the only place that says their name. Bun's own come first: another is here only for what Bun has no tool for |
 | `setup/` | What `new`, `add`, `link` and `update` do to a project |
-| `perf/` | What `tenets perf` measures |
 | `helpers/` | Code a project can copy and own |
 | `site/` | The web page, made from the packs by `bun run site`, into `site/dist` |
 

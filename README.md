@@ -188,7 +188,6 @@ its own `docs/architecture.md`. Agents also get three skills, in `.agents/skills
 | `bunx tenets baseline` | Lets past what the project breaks today |
 | `bunx tenets test` | Tries the examples of your own tenets |
 | `bunx tenets setup` | Prints which tools make the app, and what to change after |
-| `bunx tenets perf` | Runs the built app and holds it to its budgets, with the `performance` pack |
 | `bunx tenets update` | Moves to the newest version, and shows what it finds in your code |
 
 ## Helpers

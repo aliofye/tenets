@@ -20,7 +20,6 @@ export type {
   Tenet,
   Tool,
 } from './engine/types';
-export type { MacWindow, OwnMeasure, PageBudget, Perf, PerfPage } from './perf/types';
 
 /** What a project decides for itself, in its tenets.config.ts. */
 export const defineTenets = (config: Config): Config => config;

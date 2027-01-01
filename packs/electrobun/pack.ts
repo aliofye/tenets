@@ -81,7 +81,7 @@ const tenets: Tenet[] = [
     id: 'electrobun/test-in-the-system-web-view',
     says: "Its web view is the system's, not Chrome",
     why: 'On a Mac that is WebKit, which draws, scrolls and leaks in its own ways',
-    how: 'See changes in the real window, and measure there: `tenets perf` does with `macWindow`',
+    how: 'See changes in the real window, and measure there',
     review: { files: ['{web}', '{desktop}'], changes: /scroll|overflow|animat|video|canvas|webkit|sticky/i },
   },
   {

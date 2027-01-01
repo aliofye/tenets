@@ -1,7 +1,7 @@
 // WebKit never lets go of a scrolling panel that was scrolled with a mouse wheel: the timer it starts when the wheel stops
 // (scheduleScrollendTimer) holds the panel, which holds the timer. Each panel left behind keeps everything it had drawn, so the
 // window of one app grew past 1.5 GB in an afternoon. Panels scrolled on the page's own thread have no such timer, so this turns off
-// AsyncOverflowScrolling in every web view made after it is loaded. `tenets perf` in a Mac window shows whether WebKit still needs it.
+// AsyncOverflowScrolling in every web view made after it is loaded. The app's memory, after scrolling in the real window, shows whether WebKit still needs it.
 #import <WebKit/WebKit.h>
 #import <objc/runtime.h>
 

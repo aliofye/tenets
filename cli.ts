@@ -10,7 +10,6 @@ import { ruleList, rulesOf } from './engine/ruleList';
 import { runTool } from './engine/runTool';
 import type { Project } from './engine/types';
 import { ALWAYS, PACKS } from './packs/all';
-import { perf } from './perf/perf';
 import { copyHelper, helperList } from './setup/copy';
 import { forgetRepo } from './setup/forgetRepo';
 import { update } from './setup/install';
@@ -36,7 +35,6 @@ const help = () => {
   tenets test                    Try the examples of the project's own tenets
 
   tenets format                  Lay out every file
-  tenets perf                    Run the built app, and hold it to its budgets
   tenets setup [pack…]           Which tools make the app, and what to change after
   tenets copy [name] [folder]    Give the project a helper, as code of its own
   tenets link                    Point its settings, agents and skills here again
@@ -173,9 +171,6 @@ const COMMANDS: Record<string, (args: string[]) => unknown> = {
   review,
   test: tryExamples,
   format,
-  perf: async () => {
-    if (!(await perf((await project()).config.perf, root))) process.exitCode = 1;
-  },
   setup,
   copy,
   link: async () => {

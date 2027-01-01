@@ -12,6 +12,9 @@ hooks you have stay as they are. When your tests take over 10 seconds together, 
 ### Changed
 
 - **Breaking:** a commit also runs the tests, but only the ones that import what changed. A test that reads another file some other way runs at the push. `tenets check --quick` does so too. A push and CI still run everything.
+- **Breaking:** `testing/fast-test-run` fails the check when the tests a commit or a push runs take over 10 seconds together, and names the slowest files. `testing({ maxSeconds: 20 })` sets another limit. CI does not judge it, since its computers are slower. The check `slowTestRun` is there for tenets of your own. A test tool of your own takes part when it names the rules `SLOW_TEST` and `SLOW_TEST_RUN` in what it finds.
+- **Breaking:** a project that has `vitest` among its packages runs its tests with it, by its own settings: all of them, those of a change at a commit, and in a review. When they are written for `bun test`, set `tools: { test: bunTest }`, with `bunTest` from `@aliofye/tenets/tools`.
+- **Breaking:** `tenets perf` is gone, with `perf` in `tenets.config.ts`: it needed settings written by hand for one app, and Tenets is for any code. Take `perf` out of your config. `performance/performance-budget` now asks for a budget held by size-limit or Lighthouse CI, and `bunx tenets setup performance` says how.
 - The tests run only once every quick check holds, so a mistake the linter sees is told in under a second.
 - `AGENTS.md` no longer asks for `bun run check` before an agent is done: the commit does that. The review is asked for once, when the whole work is finished.
 - `tenets check` no longer prints the whole text for the review, only that there is one to do.

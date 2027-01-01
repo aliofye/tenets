@@ -12,12 +12,12 @@ const tenets: Tenet[] = [
     check: requires({
       when: { pattern: /\b(?:createRoot|hydrateRoot)\(/, files: ['{web}'] },
       needs: {
-        pattern: /\bperf\s*[:,}]|size-limit|bundlesize|"limit"|"budgets"/,
-        files: ['tenets.config.ts', '**/package.json', '**/*budget*.json', '**/*lighthouse*', '**/.size-limit*'],
+        pattern: /size-limit|bundlesize|\blimit\b|\bbudgets\b|\bassert\b/,
+        files: ['**/package.json', '**/*budget*.json', '**/*lighthouse*', '**/.size-limit*'],
       },
-      says: 'this app has no budget: give it one under `perf` in tenets.config.ts',
+      says: 'this app has no budget: give it one with size-limit or Lighthouse CI, which `bunx tenets setup performance` shows',
     }),
-    review: { files: ['tenets.config.ts', '**/*budget*.json'], changes: /\d/ },
+    review: { files: ['**/package.json', '**/*budget*.json', '**/*lighthouse*', '**/.size-limit*'], changes: /\d/ },
     example: { '{web}/main.tsx': 'createRoot(page).render(<App />); // ✗\n' },
   },
   {

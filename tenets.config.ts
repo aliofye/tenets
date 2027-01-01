@@ -31,7 +31,6 @@ export default defineTenets({
     'architecture/parse-dont-validate': {
       ignores: {
         'packs/architecture/pack.ts': 'it is the example of that very tenet',
-        perf: "it reads what the browser and Tenets' own window answer, and a budget that cannot be read fails",
         tools: 'it reads what the version of a tool that is pinned here answers, and the examples of the tenets try all of it',
       },
     },

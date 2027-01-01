@@ -8,5 +8,4 @@ Set up the web app and the server first: the desktop app opens their page.
 4. `package.json` script: `"build:desktop"`, a script in `scripts/` that builds the app, then runs Electrobun's build in `desktop/`.
 5. `.gitignore`: what its build makes and downloads.
 6. On a Mac, WebKit keeps each scrolled panel in memory after its page is left. `bunx tenets copy webkitFix` gives you the code that turns that off. In the build script, compile it with `clang -dynamiclib -fobjc-arc -framework WebKit`, and copy the result in beside the app. In `main.ts`, load it and call `fixWebKit` before the first window opens.
-7. Measure in the same web view: `macWindow: { library: … }` under `perf` in `tenets.config.ts` (`bunx tenets setup performance`), with that library, `call: 'fixWebKit'`.
 8. See it work: open the built app, quit it, then force quit it, and look that its server is gone both times.

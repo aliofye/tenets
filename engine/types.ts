@@ -1,5 +1,3 @@
-import type { Perf } from '../perf/types';
-
 /**
  * Files in a project, as a glob from its top. A folder stands for all that is in it, and a module may leave out its
  * extension. `*` stands for one name or part of one, `**` for any folders between, and `{routes}` for the folder this project
@@ -202,8 +200,6 @@ export type Config = {
   ignores?: FilePattern[];
   /** Its own tool for a job, or `false` for none. */
   tools?: Partial<Record<Job, Tool | false>>;
-  /** What the app may cost, for `tenets perf`. */
-  perf?: Perf;
 };
 
 /** A project with everything its config leaves out worked out. */
