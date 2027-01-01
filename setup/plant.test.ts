@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { home, packsTenets, run, tenets } from './tests/planting';
 
@@ -20,4 +20,19 @@ describe.concurrent('tenets new', () => {
     expect(await commit('chore: Start the project')).toMatchObject({ ok: true });
     expect(await commit('Started')).toMatchObject({ ok: false });
   });
+});
+
+it("runs its checks from Husky's hooks, where a project has those, after what is there", async () => {
+  const project = join(home, 'husky');
+  mkdirSync(join(project, '.husky'), { recursive: true });
+  writeFileSync(join(project, 'package.json'), '{ "name": "husky", "private": true }\n');
+  writeFileSync(join(project, '.husky/pre-commit'), '#!/bin/sh\necho theirs', { mode: 0o755 });
+  await run(project, 'git', 'init', '-q');
+  await run(project, 'git', 'config', 'core.hooksPath', '.husky');
+  for (const packs of ['typescript', 'testing']) expect(await tenets(project, 'add', packs)).toMatchObject({ ok: true });
+  expect(readFileSync(join(project, '.husky/pre-commit'), 'utf8').match(/theirs|tenets check --quick/g)).toEqual(['theirs', 'tenets check --quick']);
+  await tenets(project, 'format');
+  await run(project, 'git', 'add', '-A');
+  const { ok, said } = await run(project, 'git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '--allow-empty', '-m', 'Started');
+  expect([ok, said]).toEqual([false, expect.stringContaining('git/conventional-commits')]);
 });

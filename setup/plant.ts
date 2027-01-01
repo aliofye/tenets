@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { writeGuides } from '../engine/guide';
 import { isUsed, loadProject, projectOf, withNeeds } from '../engine/project';
 import { diskOf } from '../engine/repo';
@@ -8,6 +8,7 @@ import type { Pack, Project, Repo } from '../engine/types';
 import { ALWAYS, PACKS } from '../packs/all';
 import { tellAgents } from './agents';
 import { addToConfig } from './configFile';
+import { addToHusky, hasHusky } from './husky';
 import { addScripts, install, run, startPackage } from './install';
 import { linkSkills } from './skills';
 import { withTables } from './tomlFile';
@@ -26,6 +27,10 @@ const copyMissing = (from: string, root: string, alike: string[][]): string[] =>
   return files.flatMap((file) => {
     const name = file.replace(/\.txt$/, '');
     const target = join(root, name);
+    if (name.startsWith('.githooks/') && hasHusky(root)) {
+      addToHusky(root, basename(name), readFileSync(join(from, file), 'utf8'));
+      return [];
+    }
     const there = [...(alike.find((names) => names.includes(name)) ?? []).filter((one) => one !== name), name].find((one) => existsSync(join(root, one)));
     if (there === name && name.endsWith('.toml')) {
       writeFileSync(target, withTables(readFileSync(target, 'utf8'), readFileSync(join(from, file), 'utf8')));
@@ -40,9 +45,11 @@ const copyMissing = (from: string, root: string, alike: string[][]): string[] =>
 
 /** Turns the hooks on, unless the project has its own somewhere else. */
 const hooksOn = (root: string) => {
+  if (hasHusky(root)) return console.log("The checks run from Husky's hooks, after what those run already");
   const set = spawnSync('git', ['config', 'core.hooksPath'], { cwd: root, encoding: 'utf8' }).stdout.trim();
   if (set && set !== '.githooks') console.log(`The git hooks stay in ${set}, which this project had already: call \`tenets check\` from there`);
   else run(['git', 'config', 'core.hooksPath', '.githooks'], root);
+  return undefined;
 };
 
 const configure = (project: Project): string[] => project.tools.flatMap((tool) => tool.configure?.(project) ?? []);

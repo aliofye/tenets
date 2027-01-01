@@ -23,6 +23,7 @@ that code is, under `folders` in `tenets.config.ts`.
 
 ### Fixed
 
+- `tenets add` adds its checks to the hooks of a project that has Husky, whose commits went unchecked. In one you have already, run `bunx tenets add git`.
 - After a baseline, a tenet that asks for something the project lacks no longer finds its own name in `tenets.baseline.json` and takes it for that.
 
 ## 0.10.0

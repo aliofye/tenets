@@ -4,6 +4,7 @@ import { basename, join } from 'node:path';
 import { fieldsIn, textsOf } from '../engine/json';
 import { runtime } from '../engine/runtime';
 import type { Tool } from '../engine/types';
+import { hasHusky } from './husky';
 
 type Package = {
   name?: string;
@@ -26,8 +27,9 @@ const SCRIPTS = {
   check: 'tenets check',
   format: 'tenets format',
   guide: 'tenets guide',
-  prepare: 'tenets link; git config core.hooksPath .githooks 2>/dev/null || true',
 };
+/** Points git at the hooks here, for whoever installs the project. Husky points it at its own. */
+const prepareOf = (root: string): string => (hasHusky(root) ? 'tenets link' : 'tenets link; git config core.hooksPath .githooks 2>/dev/null || true');
 
 const readPackage = (folder: string): Package => {
   const found = fieldsIn(readFileSync(join(folder, 'package.json'), 'utf8'));
@@ -52,7 +54,7 @@ export const startPackage = (root: string) => {
 export const addScripts = (root: string, tools: Tool[]) => {
   const found = readPackage(root);
   const theirs = Object.fromEntries(tools.flatMap(({ scripts = {} }) => Object.entries(scripts)));
-  writePackage(root, { ...found, scripts: { ...SCRIPTS, ...theirs, ...found.scripts } });
+  writePackage(root, { ...found, scripts: { ...SCRIPTS, prepare: prepareOf(root), ...theirs, ...found.scripts } });
 };
 
 /** A package's name without its version: `react@19` and `@types/node@26` are `react` and `@types/node`. */
