@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 import { runTool } from '../../engine/runTool';
 
 /** Copies without taking up space where the disk can. */
-const COPY = process.platform === 'darwin' ? ['cp', '-Rc'] : ['cp', '-R', '--reflink=auto'];
+const copying = (): string[] => (process.platform === 'darwin' ? ['cp', '-Rc'] : ['cp', '-R', '--reflink=auto']);
 
 /**
  * Copies the whole repo a project is in, packages too, and answers with where the project is in it. Links stay links, so those
@@ -14,6 +14,6 @@ export const copyOf = async (root: string, to: string, stop: AbortSignal): Promi
   const top = ok ? said : root;
   mkdirSync(to);
   const entries = readdirSync(top).filter((name) => name !== '.git');
-  await runTool([...COPY, ...entries.map((name) => join(top, name)), to], root, stop);
+  await runTool([...copying(), ...entries.map((name) => join(top, name)), to], root, stop);
   return join(to, relative(top, root));
 };
