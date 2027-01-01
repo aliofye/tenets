@@ -1,0 +1,24 @@
+import { fileIn } from './paths';
+import type { FilePattern, Project, Repo, Tenet } from './types';
+
+const namesIn = (files: FilePattern[]): string[] => files.flatMap((file) => [...file.matchAll(/\{([a-zA-Z]+)\}/g)].map(([, name = '']) => name));
+
+/** Whether files are asked for by a folder's name, and the project has none there: it has no such part, or keeps it somewhere else. */
+export const isNowhere = (repo: Repo, files: FilePattern[] = []): boolean => namesIn(files).length > 0 && !repo.files.some(fileIn(repo.where(files)));
+
+/** The tenets that have something to look at, and those whose every check looks in folders that are not there. */
+export const byPlace = ({ repo }: Project, tenets: Tenet[]): { here: Tenet[]; nowhere: Tenet[] } => {
+  const hasPlace = ({ check = [] }: Tenet) => [check].flat().some(({ files }) => !isNowhere(repo, files));
+  return { here: tenets.filter(hasPlace), nowhere: tenets.filter((tenet) => !hasPlace(tenet)) };
+};
+
+/** Which folders are not there, by the first each check asks for, so nobody takes what was never looked at for right. One the config says there is none of needs no word. */
+export const toldNowhere = ({ repo }: Project, nowhere: Tenet[]): string | undefined => {
+  const names = [...new Set(nowhere.flatMap(({ check = [] }) => [check].flat().flatMap(({ files = [] }) => namesIn(files).slice(0, 1))))];
+  const folders = names.flatMap((name) => repo.where([`{${name}}`]).map((path) => ({ name, path }))).filter(({ path }) => !repo.files.some(fileIn([path])));
+  // One inside another that is not there says nothing more.
+  const outer = folders.filter(({ path }) => !folders.some((other) => path.startsWith(`${other.path}/`)));
+  if (outer.length === 0) return undefined;
+  const count = `${nowhere.length} ${nowhere.length === 1 ? 'tenet' : 'tenets'}`;
+  return `Not checked: ${count}, for code in ${outer.map(({ name, path }) => `\`${path}\` (${name})`).join(', ')}, which is not here. If you keep it somewhere else, say where under \`folders\` in tenets.config.ts, or \`false\` if you have none`;
+};

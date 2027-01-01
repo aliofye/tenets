@@ -12,9 +12,11 @@ export type Requirement = {
   says: string;
 };
 
-/** Code and settings: what a document says, or a lockfile lists, is not what the project does. */
+/** Code and settings: what a document says, a lockfile lists or Tenets wrote down is not what the project does. */
 const isSource = (file: string): boolean =>
-  /\.(?:[cm]?[jt]sx?|css|html|jsonc?|ya?ml|toml)$/.test(file) && !/(?:^|\/)(?:package-lock|npm-shrinkwrap|pnpm-lock)\./.test(file);
+  /\.(?:[cm]?[jt]sx?|css|html|jsonc?|ya?ml|toml)$/.test(file) &&
+  !/(?:^|\/)(?:package-lock|npm-shrinkwrap|pnpm-lock)\./.test(file) &&
+  !/^tenets\.(?:config|baseline)\./.test(file);
 
 /** A test that speaks of it does not do it. */
 const sourcesIn = (repo: Repo, files: FilePattern[] = ['.']): string[] => {
@@ -29,6 +31,7 @@ const textOf = (repo: Repo, file: string): string => {
 
 /** A project that does one thing has another somewhere too, such as a server and what stops it. Named where the need first shows. */
 export const requires = ({ when, needs, says }: Requirement): Check => ({
+  ...(when.files && { files: when.files }),
   finds: (repo) => {
     const [shows, has] = [withoutPlace(when.pattern), withoutPlace(needs.pattern)];
     const own = new Set(repo.modules);

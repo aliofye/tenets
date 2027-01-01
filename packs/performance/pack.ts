@@ -10,7 +10,7 @@ const tenets: Tenet[] = [
     how: 'Find what grew. Raise one only for a cost the feature is worth, in the commit that adds it, with the reason',
     source: { name: 'MDN, Performance budgets', url: 'https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Performance_budgets' },
     check: requires({
-      when: { pattern: /\b(?:createRoot|hydrateRoot)\(/, files: ['{web}'] },
+      when: { pattern: /\b(?:createRoot|hydrateRoot)\(/ },
       needs: {
         pattern: /size-limit|bundlesize|\blimit\b|\bbudgets\b|\bassert\b/,
         files: ['**/package.json', '**/*budget*.json', '**/*lighthouse*', '**/.size-limit*'],
@@ -63,7 +63,7 @@ export const useTidyWidth = () => {
     how: 'Import it with `lazy`, and look at what a package weighs before adding it',
     source: { name: 'web.dev, Code splitting', url: 'https://web.dev/articles/reduce-javascript-payloads-with-code-splitting' },
     check: requires({
-      when: { pattern: /\bcreate(?:Browser|Hash)?Router\(|<Routes\b/, files: ['{web}'] },
+      when: { pattern: /\bcreate(?:Browser|Hash)?Router\(|<Routes\b/ },
       needs: { pattern: /\blazy\s*[:(]|\bimport\(|\blazy(?:RouteComponent|Route)\b|autoCodeSplitting/, files: ['.'] },
       says: 'every screen loads at the start',
     }),

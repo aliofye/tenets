@@ -108,7 +108,8 @@ export const owns = () => {
     why: 'Code flows one way, from shared to the app. Every side runs it, so it can depend on none of them',
     how: 'Pass in what it needs, or move it to the side it belongs to',
     source: FEATURES,
-    check: imports({ files: ['{shared}'], disallow: ['{server}', '{web}', '{mobile}'] }),
+    // A project without that folder shares nothing, so there is nothing to ask it about.
+    check: { finds: imports({ files: ['{shared}'], disallow: ['{server}', '{web}', '{mobile}'] }).finds },
     example: { '{shared}/limits.ts': "import { env } from '../server/env'; // ✗\nimport { units } from './units';\n" },
   },
   {

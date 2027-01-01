@@ -5,6 +5,7 @@ import { type Check, type Job, type LintRules, SLOW_TEST, SLOW_TEST_RUN } from '
 /** The linter finds no break of these rules. */
 export const lint = (rules: Record<string, unknown>, more: Omit<LintRules, 'rules'> = {}): Check => ({
   lint: { rules, ...more },
+  ...(more.files && { files: more.files }),
   finds: async (repo) => {
     // Another tenet may hold other files to the same rule.
     const [isMatch, isIgnored] = [fileIn(repo.where(more.files ?? ['.'])), fileIn(repo.where(more.ignores ?? []))];

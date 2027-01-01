@@ -38,6 +38,7 @@ const stopper = ({ where }: Repo, { disallow, allow = [], importNames, allowType
 
 /** Some modules never import others. */
 export const imports = (rule: ImportRule): Check => ({
+  ...(rule.files && { files: rule.files }),
   finds: (repo) => {
     const [isMatch, isIgnored] = [fileIn(repo.where(rule.files ?? ['.'])), fileIn(repo.where(rule.ignores ?? []))];
     const stops = stopper(repo, rule);

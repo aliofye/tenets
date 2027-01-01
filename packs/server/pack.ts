@@ -5,6 +5,9 @@ import { typescript } from '../typescript/pack';
 import { edgeTenets } from './edgeTenets';
 import { operationTenets } from './operationTenets';
 
+/** The code people run, and not what builds it. */
+const APP = ['{server}', '{web}', '{mobile}', '{shared}'];
+
 const tenets: Tenet[] = [
   {
     id: 'server/no-client-imports',
@@ -55,9 +58,9 @@ const tenets: Tenet[] = [
     how: 'Give each a folder there, with functions named for what the app wants',
     source: GATEWAY,
     check: [
-      imports({ disallow: ['node:child_process', 'child_process'], ignores: ['{integrations}', '{scripts}', '{desktop}', '*.config.ts'] }),
-      imports({ disallow: ['bun'], importNames: ['$', 'spawn', 'spawnSync'], ignores: ['{integrations}', '{scripts}', '{desktop}', '*.config.ts'] }),
-      lines({ pattern: /\bBun\.(?:spawn(?:Sync)?|\$)/, ignores: ['{integrations}', '{scripts}', '{desktop}', '*.config.ts'] }),
+      imports({ disallow: ['node:child_process', 'child_process'], files: APP, ignores: ['{integrations}'] }),
+      imports({ disallow: ['bun'], importNames: ['$', 'spawn', 'spawnSync'], files: APP, ignores: ['{integrations}'] }),
+      lines({ pattern: /\bBun\.(?:spawn(?:Sync)?|\$)/, files: APP, ignores: ['{integrations}'] }),
     ],
     example: {
       '{server}/orders/print.ts':

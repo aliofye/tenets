@@ -22,7 +22,7 @@ const sourced: Check = {
 export default defineTenets({
   // Its tests install real packages and start the real tools, as whoever uses it does.
   packs: [typescript(), style(), library(), security(), testing({ maxSeconds: 20 })],
-  folders: { shared: false },
+  folders: { server: false, shared: false },
   rules: {
     'testing/mutation-testing': {
       severity: 'off',

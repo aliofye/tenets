@@ -72,7 +72,7 @@ const tenets: Tenet[] = [
     source: PORTS_AND_ADAPTERS,
     check: [
       imports({ files: ['{server}'], ignores: ['{http}', '{serverStart}'], disallow: ['{http}'] }),
-      imports({ disallow: ['hono'], ignores: ['{http}', '{serverStart}', '{web}/api', '{mobile}/api'] }),
+      imports({ files: ['{server}', '{web}', '{mobile}', '{shared}'], disallow: ['hono'], ignores: ['{http}', '{serverStart}', '{web}/api', '{mobile}/api'] }),
     ],
     example: {
       '{server}/orders/ordersService.ts': "import { answer } from '../http/answers'; // ✗\nimport { HTTPException } from 'hono/http-exception'; // ✗\n",
@@ -87,7 +87,7 @@ const tenets: Tenet[] = [
     how: 'Build it in one place, with `onError`',
     source: { name: 'RFC 9457, Problem Details for HTTP APIs', url: 'https://www.rfc-editor.org/rfc/rfc9457.html' },
     check: requires({
-      when: { pattern: /\bnew (?:OpenAPI)?Hono\b/, files: ['{http}', '{serverStart}'] },
+      when: { pattern: /\bnew (?:OpenAPI)?Hono\b/ },
       needs: { pattern: /application\/problem\+json|problem-details/ },
       says: 'answers requests, and nothing here answers with `application/problem+json`',
     }),

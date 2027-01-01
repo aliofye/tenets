@@ -20,3 +20,10 @@ it('takes no comment, test or document for the thing itself', async () => {
   const told = { 'lib/a.ts': '// SIGTERM comes later', 'lib/a.test.ts': "emit('SIGTERM')", 'README.md': 'SIGTERM', 'pnpm-lock.yaml': 'SIGTERM: 1' };
   expect(await found({ 'server/a.ts': 'serve();', ...told })).toHaveLength(1);
 });
+
+it('does not take its own name in what Tenets wrote down for the thing it asks for', async () => {
+  const needs = requires({ when: { pattern: /serve\(/ }, needs: { pattern: /problem-details/ }, says: 'has none' });
+  const files = { 'src/main.ts': 'serve();\n', 'tenets.baseline.json': '{ "own/problem-details": { "src/main.ts": 1 } }\n' };
+  const { repo } = projectOf(madeUp(files), { packs: [] });
+  expect(await needs.finds(repo)).toEqual([{ file: 'src/main.ts', line: 1, says: 'has none' }]);
+});

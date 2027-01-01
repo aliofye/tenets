@@ -3,6 +3,28 @@
 What each version changes for a project that uses Tenets, and what to do about it. Earlier versions are in the
 [commits](https://github.com/aliofye/tenets/commits/main).
 
+## Unreleased
+
+Tenets no longer takes what it never looked at for right. Run `bun check`: when it says some tenets were not checked, tell it where
+that code is, under `folders` in `tenets.config.ts`.
+
+### Changed
+
+- **Breaking:** a tenet about a folder the project does not have, such as `server/`, is no longer counted as kept. The check says how many were not checked, and for which folders. `folders: { server: 'src' }` says where that code is, and `server: false` that there is none.
+- **Breaking:** tenets that know the code by what it says look everywhere, whatever its folder: how a server stops, its health checks, its trace ids, its security headers and its error format, a page's budget and its code splitting, and what an agent may do. They may find what they missed before.
+- `drizzle/repository`, `server/child-process-gateway` and `hono/http-is-an-adapter` ask only about the code of the app, in the folders it says it has.
+- A review asks about a changed line that puts a tenet in question, also when its file is not in the folder the tenet names.
+
+### Removed
+
+- **Breaking:** the pack `electrobun`, and the helpers `tied`, `terminalEnv` and `webkitFix`: they were what one team learned of one framework. Take the pack out of your config. A helper you copied is yours, and stays.
+- **Breaking:** `claude-agent/session-modules`, `claude-agent/agent-agnostic-tools` and `claude-agent/prompts-in-files`, which were an opinion, with the check `maxTextLength`. Take them out of `rules`.
+- **Breaking:** the folders `desktop`, `prompts`, `sessions`, `agentTools` and `claude`. When a tenet of your own names one, say where it is under `folders`.
+
+### Fixed
+
+- After a baseline, a tenet that asks for something the project lacks no longer finds its own name in `tenets.baseline.json` and takes it for that.
+
 ## 0.10.0
 
 Tenets checks commits, and stays out of the way in between. Run `bunx tenets update`, then `bun check`, and fix what it finds: the

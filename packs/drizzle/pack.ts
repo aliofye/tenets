@@ -38,7 +38,7 @@ const tenets: Tenet[] = [
     why: 'The rest asks for what it wants in its own words, so a query is written once, and a test needs no database',
     how: 'Give {store}/ a function named for what the app asks',
     source: { name: 'Fowler, Repository', url: 'https://martinfowler.com/eaaCatalog/repository.html' },
-    check: imports({ disallow: ['drizzle-orm', 'drizzle-kit'], ignores: ['{store}', '{scripts}', 'drizzle.config.*'] }),
+    check: imports({ files: ['{server}', '{web}', '{mobile}', '{shared}'], disallow: ['drizzle-orm', 'drizzle-kit'], ignores: ['{store}'] }),
     example: {
       '{server}/orders/ordersService.ts': "import { eq } from 'drizzle-orm'; // ✗\nimport { orderStore } from '../store/orderStore';\n",
       '{store}/orderStore.ts': "import { eq } from 'drizzle-orm';\n",

@@ -10,9 +10,6 @@ const KNOWN = [
   { name: 'domainError', folder: 'server/util', about: 'A request turned down on purpose, with a code that knows no HTTP' },
   { name: 'fill', folder: 'server/util', about: 'Puts values in a prompt or message kept in a Markdown file' },
   { name: 'exactly', folder: 'server/util', about: 'A Zod schema that must match its type, optional fields too' },
-  { name: 'tied', folder: 'desktop/src', about: 'Runs a command that never outlives the app, even one that is force quit' },
-  { name: 'terminalEnv', folder: 'desktop/src', about: "The variables a person's terminal has, which an app opened from Finder lacks" },
-  { name: 'webkitFix', folder: 'desktop/src', about: 'Keeps a Mac window from holding on to every panel that was scrolled' },
 ];
 
 export const helperList = (): string => KNOWN.map(({ name, folder, about }) => `  ${name.padEnd(14)} ${folder.padEnd(14)} ${about}`).join('\n');

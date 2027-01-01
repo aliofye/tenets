@@ -6,7 +6,7 @@ import { secretsInLogs } from './secretsInLogs';
 import { REPLACED_NAME } from './semanticConventions';
 
 /** What shows that there is a server here. */
-const SERVES = { pattern: /\bBun\.serve\(|\bcreateServer\(|\bnew (?:OpenAPI)?Hono\b/, files: ['{server}'] };
+const SERVES = { pattern: /\bBun\.serve\(|\bcreateServer\(|\bnew (?:OpenAPI)?Hono\b/ };
 
 const tenets: Tenet[] = [
   {

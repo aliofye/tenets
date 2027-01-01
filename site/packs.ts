@@ -34,7 +34,6 @@ const TITLES: Record<string, string> = {
   architecture: 'Architecture',
   'claude-agent': 'Claude agents',
   drizzle: 'Drizzle',
-  electrobun: 'Electrobun',
   git: 'Git',
   hono: 'Hono',
   performance: 'Performance',

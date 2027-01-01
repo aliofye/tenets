@@ -154,7 +154,7 @@ const accessTenets: Tenet[] = [
     how: "Set them in one place: Hono has `secureHeaders`. Start from `default-src 'self'`, and add what the page needs",
     source: owasp('HTTP Security Response Headers', 'HTTP_Headers'),
     check: requires({
-      when: { pattern: /content-type['"`]?\s*[:,]\s*['"`]text\/html|\bfrom ['"][^'"]+\.html['"]/i, files: ['{server}'] },
+      when: { pattern: /content-type['"`]?\s*[:,]\s*['"`]text\/html|\bfrom ['"][^'"]+\.html['"]/i },
       needs: { pattern: /Content-Security-Policy|\bcontentSecurityPolicy\b|\bhelmet\(/i },
       says: 'sends a page, and no Content Security Policy with it',
     }),

@@ -54,6 +54,8 @@ export type LintRules = {
 /** One way to see whether a tenet holds. */
 export type Check = {
   finds: (repo: Repo) => Finding[] | Promise<Finding[]>;
+  /** Where it looks, when not everywhere. With a folder's name in it, and no file there, the tenet is not checked rather than kept. */
+  files?: FilePattern[];
   /** Runs only once what is quick holds, and waits for a push instead of holding up every commit. */
   slow?: boolean;
   /** The job whose tool it asks. A slow one runs for a commit too, when that tool can look at only what a change affects. */

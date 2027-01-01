@@ -46,7 +46,6 @@ go down, so new code holds to every tenet from the first day, and old code gets 
 | `architecture` | The principles a codebase is split by, for people and agents (always included) |
 | `claude-agent` | Agents that run on the Claude Agent SDK |
 | `drizzle` | Drizzle behind a repository, with migrations that never change once applied |
-| `electrobun` | A desktop app with its own window, built with Electrobun: what one team learned (opinionated) |
 | `git` | Conventional Commits, and hooks that run the checks (always included) |
 | `hono` | The server's HTTP API, built with Hono |
 | `http-api` | An HTTP API that others build on, whatever framework it is made with |
@@ -97,7 +96,7 @@ export default defineTenets({
 });
 ```
 
-- **`folders`** says where you keep things. A tenet says `{routes}`, and the guides, checks and examples then all use your path. `false` says you have none.
+- **`folders`** says where you keep things. A tenet says `{routes}`, and the guides, checks and examples then all use your path. `false` says you have none. The check says which tenets it could not check, for lack of their folder.
 - **`rules`** sets a tenet to `off`, `warn` or `error`, with the reason, or lists the files it `ignores`. You hear when a file no longer needs it.
 - **`tools`** swaps the tool for a job, or takes it out with `false`. A project that has Vitest runs its tests with it: `tools: { test: bunTest }`, from `@aliofye/tenets/tools`, keeps them on Bun's.
 - **`include`** and **`ignores`** say which files are your code, and which no tenet looks at, such as what a tool wrote.
@@ -133,7 +132,6 @@ wrong and no other is, and `bunx tenets test` tries the check on it.
 | `pure` | Code that should only compute, and reads the clock, a file or chance |
 | `lines` | Lines that match a pattern |
 | `requires` | A project that does one thing, and lacks what goes with it: a server, and nothing that hears `SIGTERM` |
-| `maxTextLength` | Long texts inside the code |
 | `filenameCase`, `colocatedTests` | How files are named, and where tests are |
 | `lint` | Any rule `bun lint` has |
 | `slowTests` | Tests that take over a second |
@@ -202,9 +200,6 @@ your code from then on: change it as you like, and no update touches it.
 | `domainError` | `DomainError`: a request turned down on purpose, with a code that knows no HTTP |
 | `fill` | `fill`: puts values in a prompt or message kept in a Markdown file |
 | `exactly` | `exactly`: a Zod schema that must match its type, optional fields too |
-| `tied` | `startTied`: runs a command that never outlives the app, even one that is force quit |
-| `terminalEnv` | `terminalEnv`: the variables a person's terminal has, which an app opened from Finder lacks |
-| `webkitFix` | Keeps a Mac window from holding on to every panel that was scrolled |
 
 ## Work on Tenets
 

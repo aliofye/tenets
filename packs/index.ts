@@ -3,7 +3,6 @@ export { accessibility } from './accessibility/pack';
 export { architecture } from './architecture/pack';
 export { claudeAgent } from './claude-agent/pack';
 export { drizzle } from './drizzle/pack';
-export { electrobun } from './electrobun/pack';
 export { git } from './git/pack';
 export { hono } from './hono/pack';
 export { httpApi } from './http-api/pack';

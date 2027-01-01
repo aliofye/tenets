@@ -9,7 +9,6 @@ const folders = {
   server: 'server',
   web: 'web',
   mobile: 'mobile',
-  desktop: 'desktop',
   shared: 'shared',
   scripts: 'scripts',
   http: '{server}/http',
@@ -17,9 +16,8 @@ const folders = {
   integrations: '{server}/integrations',
   contracts: '{server}/contracts',
   util: '{server}/util',
-  // Modules that only compute, and folders of long texts: a project names its own.
+  // Modules that only compute: a project names its own.
   pure: false,
-  prompts: false,
 } as const;
 
 const layerTenets: Tenet[] = [

@@ -22,6 +22,7 @@ const linesWith = (find: RegExp, text: string): number[] => {
 
 /** No line says something. */
 export const lines = ({ pattern, files = ['.'], ignores = [], inTexts = false }: LineRule): Check => ({
+  files,
   finds: (repo) => {
     const [isMatch, isIgnored] = [fileIn(repo.where(files)), fileIn(repo.where(ignores))];
     // A project's own config names what it looks for.

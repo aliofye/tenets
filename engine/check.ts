@@ -1,4 +1,5 @@
 import { type Baseline, beyond, nextBaseline, readBaseline, writeBaseline } from './baseline';
+import { byPlace, toldNowhere } from './folders';
 import { fileIn } from './paths';
 import type { Check, Finding, Project, Tenet } from './types';
 
@@ -84,13 +85,16 @@ const report = (project: Project, results: Result[], baseline: Baseline | null):
 export const check = async (project: Project): Promise<boolean> => {
   const start = performance.now();
   const baseline = readBaseline(project.repo.root);
-  const quick = await resultsOf(project, tenetsToCheck(project, false));
+  const { here, nowhere } = byPlace(project, tenetsToCheck(project, false));
+  const quick = await resultsOf(project, here);
   const brokenQuick = report(project, quick, baseline);
   const waiting = slowOnes(project);
   const slow = brokenQuick > 0 ? [] : await resultsOf(project, waiting);
   if (slow.length < waiting.length) console.log(`Not run until these hold: ${waiting.map(({ id }) => id).join(', ')}`);
   const left = tenetsToCheck(project, true).filter((tenet) => !waiting.includes(tenet));
   if (left.length > 0) console.log(`Left for a push: ${left.map(({ id }) => id).join(', ')}`);
+  const unseen = toldNowhere(project, nowhere);
+  if (unseen !== undefined) console.log(unseen);
   const broken = brokenQuick + (slow.length > 0 ? report(project, slow, baseline) : 0);
   const took = `${((performance.now() - start) / 1000).toFixed(1)}s`;
   const all = quick.length + slow.length;

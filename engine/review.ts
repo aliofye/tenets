@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Change, changeOf } from './change';
+import { isNowhere } from './folders';
 import { MADE, needsReview, taught, writeMade } from './guide';
 import { fieldsIn } from './json';
 import { fileIn } from './paths';
@@ -37,7 +38,8 @@ export const questionsFor = ({ tenets, repo, config }: Project, lines: Change['l
   const isOwn = (file: string) => own.has(file) || (!here.has(file) && isModule(file));
   return tenets.filter(needsReview).flatMap((tenet) => {
     const { files, changes } = tenet.review ?? {};
-    const isAbout = files === undefined ? isOwn : fileIn(repo.where(files));
+    // Code that is not where the tenet looks for it is still known by what it says.
+    const isAbout = files === undefined || (changes !== undefined && isNowhere(repo, files)) ? isOwn : fileIn(repo.where(files));
     const isExempt = fileIn(repo.where(Object.keys(config.rules?.[tenet.id]?.ignores ?? {})));
     const says = changes && withoutPlace(changes);
     const found = Object.keys(lines).filter(

@@ -23,7 +23,6 @@ const ORDER = [
   'drizzle',
   'zod',
   'claude-agent',
-  'electrobun',
   'performance',
 ];
 const placeOf = (name: string): number => (ORDER.includes(name) ? ORDER.indexOf(name) : ORDER.length);
