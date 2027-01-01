@@ -129,10 +129,15 @@ export type RuleOn = {
 /** Tests that pass: the files, how long all of them take in seconds, and the command that runs them and stops at the first that fails. */
 export type AffectedTests = { files: string[]; seconds: number; command: string };
 
+/** What shows that a project uses something: packages in its package.json, and files. */
+type Detects = { packages?: string[]; files?: string[] };
+
 /** A tool that does one job. */
 export type Tool = {
   name: string;
   job: Job;
+  /** What shows that a project uses it. It then does the job there, and the one for every project does not. */
+  detects?: Detects;
   finds: (project: Project) => Promise<Finding[]>;
   /** It can look at only what a change affects, and does so when the project's `onlyAffected` says so. */
   incremental?: boolean;
@@ -170,7 +175,7 @@ export type Pack = {
   /** The folders it expects, by name. A project says where it keeps its own. */
   folders?: Folders;
   /** The packages and files that show a project uses it. */
-  detects?: { packages?: string[]; files?: string[] };
+  detects?: Detects;
   /** The folders its tool writes into, which no tenet looks at. */
   ignores?: (read: Repo['read']) => FilePattern[];
   tools?: Tool[];

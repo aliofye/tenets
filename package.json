@@ -25,6 +25,7 @@
     ".": "./index.ts",
     "./checks": "./checks/index.ts",
     "./packs": "./packs/index.ts",
+    "./tools": "./tools/index.ts",
     "./package.json": "./package.json"
   },
   "scripts": {

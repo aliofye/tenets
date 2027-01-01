@@ -99,7 +99,7 @@ export default defineTenets({
 
 - **`folders`** says where you keep things. A tenet says `{routes}`, and the guides, checks and examples then all use your path. `false` says you have none.
 - **`rules`** sets a tenet to `off`, `warn` or `error`, with the reason, or lists the files it `ignores`. You hear when a file no longer needs it.
-- **`tools`** swaps the tool for a job, or takes it out with `false`.
+- **`tools`** swaps the tool for a job, or takes it out with `false`. A project that has Vitest runs its tests with it: `tools: { test: bunTest }`, from `@aliofye/tenets/tools`, keeps them on Bun's.
 - **`include`** and **`ignores`** say which files are your code, and which no tenet looks at, such as what a tool wrote.
 
 ## Write a tenet

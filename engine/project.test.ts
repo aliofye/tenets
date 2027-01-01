@@ -31,6 +31,16 @@ describe('a project', () => {
     expect(fill('in {home}/')).toBe('in src/');
   });
 
+  it("is given the tool it uses already, by its packages and not its scripts, and a pack's own before that", async () => {
+    const saying = (name: string) => ({ name, job: 'test' as const, finds: () => Promise.resolve([{ says: name }]) });
+    const packs = [{ ...base, tools: [saying('ours'), { ...saying('theirs'), detects: { packages: ['theirs'] } }] }];
+    const asked = async (json: string, more: Pack[] = []) =>
+      (await project({ packs: [...more, ...packs] }, { 'package.json': json }).repo.ask('test'))[0]?.says;
+    expect(await asked('{ "devDependencies": { "theirs": "1" } }')).toBe('theirs');
+    expect(await asked('{ "scripts": { "theirs": "x" } }')).toBe('ours');
+    expect(await asked('{ "devDependencies": { "theirs": "1" } }', [{ ...top, needs: [], tools: [saying('own')] }])).toBe('own');
+  });
+
   it('can bring its own tool for a job, or have none', async () => {
     const linter = { name: 'own', job: 'lint' as const, finds: () => Promise.resolve([{ says: 'theirs' }]) };
     expect(await project({ tools: { lint: linter } }).repo.ask('lint')).toEqual([{ says: 'theirs' }]);

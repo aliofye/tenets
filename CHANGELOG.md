@@ -25,11 +25,11 @@ hooks you have stay as they are. When your tests take over 10 seconds together, 
 
 ### Added
 
+- A tool of your own can be picked by what a project uses, with `detects`.
 - `testing/mutation-testing`: `tenets review` puts small bugs in the lines that changed, one at a time, and names each one that no test noticed. It runs the tests that import what changed, in a copy of the repo, stops after a minute, and says when it saw only a part. It never runs at a commit or a push. The check `mutants` is there for tenets of your own. A test tool of your own takes part when it has `affectedSince`.
 - The pack `ui-design`: answering every press, undo or a question before what cannot be taken back, errors that help, design tokens, visual hierarchy and narrow windows.
 - `tenets review <commit>` starts from that commit, for work that is on the main branch already.
 - `testing/fast-tests` warns of each test that takes over a second, and the check `slowTests` is there for tenets of your own.
-- **Breaking:** `testing/fast-test-run` fails the check when the tests a commit or a push runs take over 10 seconds together, and names the slowest files. `testing({ maxSeconds: 20 })` sets another limit. CI does not judge it, since its computers are slower. The check `slowTestRun` is there for tenets of your own. A test tool of your own takes part when it names the rules `SLOW_TEST` and `SLOW_TEST_RUN` in what it finds.
 
 ### Fixed
 

@@ -16,10 +16,20 @@ export const withNeeds = (asked: Pack[]): Pack[] => {
 
 const foldersOf = (packs: Pack[], config: Config): Folders => Object.fromEntries([...packs, config].flatMap(({ folders = {} }) => Object.entries(folders)));
 
-/** The tool for each job: the project's own, or the one its packs bring. */
-const toolsOf = (packs: Pack[], { tools = {} }: Config): Tool[] => {
-  const brought = packs.flatMap((pack) => pack.tools ?? []).filter(({ job }) => tools[job] === undefined);
-  return [...brought, ...Object.values(tools).filter((tool) => tool !== false)];
+/** Whether the project has one of the files something is known by, or its package.json one of the packages. */
+const isThere = (read: Repo['read'], { packages = [], files = [] }: NonNullable<Pack['detects']>): boolean => {
+  // By its text, so one with a mistake in it is for the tool that reads it to speak of.
+  const needed = [...(read('package.json') ?? '').matchAll(/"(?:devD|peerD|d)ependencies"\s*:\s*\{([^}]*)\}/g)].map(([, names = '']) => names).join('\n');
+  return files.some((file) => read(file) !== null) || packages.some((name) => needed.includes(`"${name}":`));
+};
+
+/** The tool for each job: the project's own, or the one its packs bring. Of those one pack brings for a job, one the project uses already takes the place of the one for every project. */
+const toolsOf = (packs: Pack[], { tools = {} }: Config, read: Repo['read']): Tool[] => {
+  const brought = packs.flatMap(({ tools: all = [] }) => {
+    const used = all.filter(({ detects }) => detects !== undefined && isThere(read, detects));
+    return [...used, ...all.filter(({ job, detects }) => detects === undefined && !used.some((tool) => tool.job === job))];
+  });
+  return [...brought.filter(({ job }) => tools[job] === undefined), ...Object.values(tools).filter((tool) => tool !== false)];
 };
 
 /** The config is wrong when it speaks of a tenet nobody has, or two have one id. */
@@ -41,7 +51,7 @@ export const projectOf = (disk: Disk, config: Config, always: Pack[] = [], { onl
   checkIds(all, config);
   const folders = foldersOf(packs, config);
   const isOff = ({ id }: Tenet) => config.rules?.[id]?.severity === 'off';
-  const tools = toolsOf(packs, config);
+  const tools = toolsOf(packs, config, disk.read);
   const ignores: FilePattern[] = [...packs.flatMap((pack) => pack.ignores?.(disk.read) ?? []), ...(config.ignores ?? [])];
   const about: Omit<Project, 'repo'> = {
     onlyAffected,
@@ -66,12 +76,8 @@ export const ignoredIn = ({ packs, config, repo }: Project): FilePattern[] => [
   ...filledIn(foldersOf(packs, config), config.ignores ?? []),
 ];
 
-/** Whether the project has one of the files a pack is known by, or its package.json one of the packages. */
-export const isUsed = (read: Repo['read'], { detects = {}, ignores }: Pack): boolean => {
-  const { packages = [], files = [] } = detects;
-  const text = read('package.json') ?? '';
-  return files.some((file) => read(file) !== null) || packages.some((name) => text.includes(`"${name}":`)) || (ignores?.(read).length ?? 0) > 0;
-};
+/** Whether the project uses what a pack is about. */
+export const isUsed = (read: Repo['read'], { detects = {}, ignores }: Pack): boolean => isThere(read, detects) || (ignores?.(read).length ?? 0) > 0;
 
 /** The project in a folder, as its tenets.config.ts describes it. */
 export const loadProject = async (root: string, always: Pack[], asked: Asked = {}): Promise<Project> => {

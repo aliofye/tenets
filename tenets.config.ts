@@ -4,7 +4,7 @@ import { defineTenets } from './index';
 import { library, security, style, testing, typescript } from './packs';
 import { PACKS } from './packs/all';
 
-const TOOLS = ['bun', 'knip', 'stryker'];
+const TOOLS = ['bun', 'knip', 'stryker', 'vitest'];
 
 /** Each tenet names who says so, or says that it is an opinion. One in an opinionated pack may do both. */
 const sourced: Check = {

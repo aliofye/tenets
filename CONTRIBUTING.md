@@ -15,7 +15,7 @@ Tenets holds to its own tenets, and its tests plant real projects, which takes t
 | `engine/` | What a tenet, a pack and a tool are, and what checks, teaches and explains them. It knows none of them by name |
 | `checks/` | Ways to check, for any tenet to use |
 | `packs/` | The tenets, a folder for each pack |
-| `tools/` | The tools that do a job, a folder each, and the only place that says their name. Bun's own come first: another is here only for what Bun has no tool for |
+| `tools/` | The tools that do a job, a folder each, and the only place that says their name. Bun's own come first: another is here only for what Bun has no tool for, or cannot run, such as the tests of a project that has Vitest |
 | `setup/` | What `new`, `add`, `link` and `update` do to a project |
 | `helpers/` | Code a project can copy and own |
 | `site/` | The web page, made from the packs by `bun run site`, into `site/dist` |
