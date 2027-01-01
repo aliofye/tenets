@@ -1,6 +1,6 @@
-import { imports, lint, lintRest, TESTS, tool } from '../../checks';
+import { imports, lint, lintRest, strictTypes, TESTS, tool } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
-import { looseSettings, TOOLS } from '../../tools';
+import { TOOLS } from '../../tools';
 import { flowTenets } from './flowTenets';
 import { typeTenets } from './typeTenets';
 
@@ -58,7 +58,7 @@ const projectTenets: Tenet[] = [
     id: 'typescript/formatter',
     says: 'A formatter lays out every file',
     why: 'A change then shows what changed, and nobody discusses commas',
-    how: 'Run `bun run format`',
+    how: 'Run `bunx tenets format`',
     source: { name: 'Prettier, Why Prettier', url: 'https://prettier.io/docs/why-prettier' },
     check: tool('format'),
   },
@@ -86,14 +86,14 @@ const projectTenets: Tenet[] = [
 const tenets: Tenet[] = [
   {
     id: 'typescript/strict',
-    says: 'TypeScript runs with `strict`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `noImplicitOverride` and `noFallthroughCasesInSwitch`',
+    says: 'The types hold with `strict`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `noImplicitOverride` and `noFallthroughCasesInSwitch`',
     why: 'A list item that may be missing is then something you handle, and a branch that returns nothing is an error',
-    how: "Run `bunx tenets link`, which turns them on in the project's own tsconfig.json, since its build reads that",
+    how: 'The check turns them on by itself, whatever tsconfig.json says. Turn them on there too, and the editor shows the same as you type',
     source: { name: 'TypeScript, TSConfig Reference', url: 'https://www.typescriptlang.org/tsconfig/#strict' },
-    check: { finds: looseSettings },
+    check: strictTypes(),
     example: {
-      'tsconfig.json':
-        '{ "compilerOptions": { "strict": true, "noImplicitOverride": true, "noFallthroughCasesInSwitch": true, "noImplicitReturns": true } } // ✗ lets a missing item pass\n',
+      'tsconfig.json': '{ "compilerOptions": { "strict": true, "target": "ES2023", "module": "Preserve", "types": [], "noEmit": true } }\n',
+      'first.ts': 'export const first = (names: string[]): string => names[0]; // ✗\n',
     },
   },
   ...typeTenets,

@@ -1,3 +1,0 @@
-#!/bin/sh
-# Checks the commit message: `bun run guide` says how to write one.
-exec node_modules/.bin/tenets commit-msg "$1"

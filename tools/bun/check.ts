@@ -1,27 +1,31 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import type { Finding, Repo, Tool } from '../../engine/types';
-import { changeSettings } from '../../setup/settingsFile';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileIn } from '../../engine/paths';
+import { ignoredIn } from '../../engine/project';
+import { type Finding, type Repo, STRICTER, type Tool } from '../../engine/types';
 import { runBun } from './runBun';
 import { looseIn, madeStrict } from './strictSettings';
 
-/** The files a TypeScript config only points to, or none when it holds the settings itself. */
-const referencesIn = (tsconfig: string): string[] =>
-  [...(/"references"\s*:\s*\[([^\]]*)\]/.exec(tsconfig)?.[1] ?? '').matchAll(/"path"\s*:\s*"([^"]+)"/g)].map(([, path = '']) =>
-    path.endsWith('.json') ? path : `${path}/tsconfig.json`,
-  );
-
 type Read = Repo['read'];
 
-/** The files that hold the project's settings: its tsconfig.json, or those it only points to, as Vite's does. */
-const settingsIn = (read: Read): string[] => {
-  const parts = referencesIn(read('tsconfig.json') ?? '');
-  return parts.length > 0 ? parts : ['tsconfig.json'];
-};
+/** The configs a tsconfig.json points to. */
+const referencesIn = (file: string, text: string): string[] =>
+  [...(/"references"\s*:\s*\[([^\]]*)\]/.exec(text)?.[1] ?? '').matchAll(/"path"\s*:\s*"([^"]+)"/g)].map(([, path = '']) =>
+    join(dirname(file), path.endsWith('.json') ? path : `${path}/tsconfig.json`),
+  );
 
-/** The strict settings the project lacks. It holds them itself, since its build reads them and must not need Tenets. */
-export const looseSettings = ({ read }: Repo): Finding[] =>
-  settingsIn(read).flatMap((file) => (read(file) === null ? [] : looseIn(file, read).map((name) => ({ file, says: `lacks "${name}": true` }))));
+/** This config and every one it leads to, after those that were reached before. */
+const reached = (read: Read, seen: string[], file: string): string[] =>
+  seen.includes(file) ? seen : referencesIn(file, read(file) ?? '').reduce((found, next) => reached(read, found, next), [...seen, file]);
+
+/** The configs that hold files of their own, from the one at the top, or from each below when there is none. One that only points to others, as Vite's does, holds none. */
+const settingsIn = ({ files, read, where }: Repo, ignored: string[]): string[] => {
+  const isIgnored = fileIn(where(ignored));
+  const below = files.filter((file) => file.endsWith('/tsconfig.json') && !isIgnored(file));
+  const starts = read('tsconfig.json') === null && below.length > 0 ? below : ['tsconfig.json'];
+  const all = starts.reduce((found: string[], file) => reached(read, found, file), []);
+  return all.filter((file) => !/"files"\s*:\s*\[\s*\]/.test(read(file) ?? '') || referencesIn(file, read(file) ?? '').length === 0);
+};
 
 const errorIn = (text: string): Finding => {
   const [, file, line, says = text] = /^(\S[^(\n]*)\((\d+),\d+\): (?:error )?([\s\S]*)$/.exec(text) ?? [];
@@ -35,19 +39,44 @@ const errorsIn = (said: string): Finding[] => {
   return placed.length > 0 ? placed : found;
 };
 
+/** An error by its place and its number: under other settings it may be worded another way. */
+const placeOf = ({ file = '', line = 0, says }: Finding): string => `${file}:${line}:${/^TS\d+/.exec(says)?.[0] ?? says}`;
+
+/** In a package that is installed as it was written: its own settings are for its people to choose. */
+const isInstalled = ({ file = '' }: Finding): boolean => /(?:^|\/)node_modules\//.test(file);
+
+/** What Bun finds in the files of one config. It saves no results, since those would end up among the project's files. */
+const errorsWith = async (root: string, config: string[], flags: string[]): Promise<Finding[]> => {
+  const { ok, said } = await runBun(
+    ['check', '--no-script', '--no-pretty', '--all', '--composite', 'false', '--incremental', 'false', ...config, ...flags],
+    root,
+  );
+  return ok ? [] : errorsIn(said);
+};
+
 export const check: Tool = {
   name: 'bun check',
   job: 'types',
-  settings: ['tsconfig.json'],
-  finds: async ({ repo }) => {
-    const parts = referencesIn(repo.read('tsconfig.json') ?? '');
-    const { ok, said } = await runBun(['check', '--no-script', '--no-pretty', '--all', ...(parts.length > 0 ? ['-b'] : [])], repo.root);
-    return ok ? [] : errorsIn(said);
+  finds: async (project) => {
+    const { root, read } = project.repo;
+    const found: { own: Finding[]; strict: Finding[] }[] = [];
+    // One config after another, since each takes all the computer has.
+    for (const file of settingsIn(project.repo, ignoredIn(project))) {
+      const config = read(file) === null ? [] : ['--project', file];
+      const loose = looseIn(file, read).map((name) => `--${name}`);
+      // By the project's own settings, and by strict ones beside them: its files and its build stay as they are.
+      const [own, strict] = await Promise.all([errorsWith(root, config, []), loose.length > 0 ? errorsWith(root, config, loose) : []]);
+      // A comment that expects an error only strict settings find is of use all the same.
+      const isExpected = (error: Finding) => loose.length > 0 && error.says.startsWith('TS2578') && !strict.some((one) => placeOf(one) === placeOf(error));
+      found.push({ own: own.filter((error) => !isExpected(error)), strict });
+    }
+    const own = found.flatMap((one) => one.own);
+    const known = new Set(own.map(placeOf));
+    const strict = found.flatMap((one) => one.strict).filter((error) => !isInstalled(error) && !known.has(placeOf(error)));
+    return [...own, ...strict.map((error) => ({ ...error, rule: STRICTER }))];
   },
-  configure: ({ repo: { root } }) => {
-    const read = (file: string) => (existsSync(join(root, file)) ? readFileSync(join(root, file), 'utf8') : null);
-    return settingsIn(read)
-      .filter((file) => looseIn(file, read).length > 0)
-      .flatMap((file) => changeSettings({ root, file }, {}, madeStrict));
+  begin: (root) => {
+    const file = join(root, 'tsconfig.json');
+    if (existsSync(file)) writeFileSync(file, madeStrict(readFileSync(file, 'utf8')));
   },
 };

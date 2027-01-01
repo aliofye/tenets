@@ -4,9 +4,10 @@ import { dirname, join } from 'node:path';
 import { readBaseline, writeBaseline } from '../engine/baseline';
 import { runtime } from '../engine/runtime';
 import { withPacks } from './configFile';
-import { readPackage, version, writePackage } from './install';
-import { changed, dropOption, dropPack, dropRules, renameRules } from './migrateConfig';
-import { MIGRATIONS } from './migrations';
+import { changePackage, PREPARE, readPackage, version } from './install';
+import { changed, dropIgnores, dropOption, dropPack, dropRules, renameRules } from './migrateConfig';
+import { MIGRATIONS, OLD_PREPARES } from './migrations';
+import { withEntry, withoutEntry } from './packageFile';
 
 const CONFIG = 'tenets.config.ts';
 /** Says which update was done here, so what the project then takes back out stays out. */
@@ -20,9 +21,10 @@ const readFile = (root: string, file: string): string => (existsSync(join(root, 
 const withoutGone = (text: string): string =>
   changed(
     text,
-    MIGRATIONS.flatMap(({ packs = [], tenets = [], options = [], renamed = {} }) => [
+    MIGRATIONS.flatMap(({ packs = [], tenets = [], unchecked = [], options = [], renamed = {} }) => [
       ...packs.map(dropPack),
       dropRules(tenets),
+      dropIgnores(unchecked),
       ...options.map(dropOption),
       renameRules(renamed),
     ]),
@@ -37,14 +39,16 @@ const renameBaseline = (root: string, names: Record<string, string>): string[] =
   return ['tenets.baseline.json'];
 };
 
-/** Takes out the scripts that only call a command that is gone. */
-const dropScripts = (root: string): string[] => {
+/** Takes out the scripts that only call a command that is gone, and has an install go on when Tenets is not there. */
+const updateScripts = (root: string): string[] => {
   const commands = new Set(MIGRATIONS.flatMap(({ commands: gone = [] }) => gone));
-  const found = readPackage(root);
-  const { scripts = {} } = found;
-  const kept = Object.entries(scripts).filter(([, command]) => !commands.has(command.replace(/^(?:bunx|npx) /, '').trim()));
-  if (kept.length === Object.keys(scripts).length) return [];
-  writePackage(root, { ...found, scripts: Object.fromEntries(kept) });
+  const gone = Object.entries(readPackage(root).scripts ?? {}).filter(([, command]) => commands.has(command.replace(/^(?:bunx|npx) /, '').trim()));
+  const isOld = OLD_PREPARES.includes(readPackage(root).scripts?.prepare ?? '');
+  const change = (text: string) => {
+    const kept = gone.reduce((found, [name]) => withoutEntry(found, 'scripts', name), text);
+    return isOld ? withEntry(kept, 'scripts', ['prepare', PREPARE]) : kept;
+  };
+  if (!changePackage(root, change)) return [];
   return ['package.json'];
 };
 
@@ -82,5 +86,5 @@ export const migrate = (root: string): string[] => {
   const held = changed(withoutGone(text), [renameRules(moved)]);
   const now = added.length > 0 ? withAdded(held, added) : held;
   if (now !== text) writeFileSync(join(root, CONFIG), now);
-  return [...(now === text ? [] : [CONFIG]), ...renameBaseline(root, { ...renamed, ...moved }), ...dropScripts(root)];
+  return [...(now === text ? [] : [CONFIG]), ...renameBaseline(root, { ...renamed, ...moved }), ...updateScripts(root)];
 };

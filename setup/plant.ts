@@ -1,17 +1,16 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { writeGuides } from '../engine/guide';
 import { isUsed, loadProject, projectOf, withNeeds } from '../engine/project';
 import { diskOf } from '../engine/repo';
 import type { Pack, Project, Repo } from '../engine/types';
 import { ALWAYS, PACKS } from '../packs/all';
-import { tellAgents } from './agents';
+import { tellAgents, tellClaude } from './agents';
 import { addToConfig } from './configFile';
-import { addToHusky, hasHusky } from './husky';
-import { addScripts, install, run, startPackage } from './install';
+import { addHooks, refreshHooks } from './hooks';
+import { addScripts, install, installerOf, run, startPackage } from './install';
 import { linkSkills } from './skills';
-import { withTables } from './tomlFile';
 
 /** Makes the folder a git repo of its own, as the hooks and the checks need. */
 const inGit = (root: string) => {
@@ -20,46 +19,31 @@ const inGit = (root: string) => {
   else if (top.stdout.trim() !== realpathSync(root)) throw new Error(`${root} is inside another git repo: run this at its top`);
 };
 
-/** Copies a folder of `.txt` files in, without that ending, and answers with the ones the project has already, by any of the names in `alike`, which stay as they are. */
-const copyMissing = (from: string, root: string, alike: string[][]): string[] => {
-  if (!existsSync(from)) return [];
-  const files = readdirSync(from, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.txt'));
-  return files.flatMap((file) => {
-    const name = file.replace(/\.txt$/, '');
-    const target = join(root, name);
-    if (name.startsWith('.githooks/') && hasHusky(root)) {
-      addToHusky(root, basename(name), readFileSync(join(from, file), 'utf8'));
-      return [];
-    }
-    const there = [...(alike.find((names) => names.includes(name)) ?? []).filter((one) => one !== name), name].find((one) => existsSync(join(root, one)));
-    if (there === name && name.endsWith('.toml')) {
-      writeFileSync(target, withTables(readFileSync(target, 'utf8'), readFileSync(join(from, file), 'utf8')));
-      return [];
-    }
-    if (there) return [there];
+/** Copies a folder of `.txt` files into a new project, without that ending, unless it has one by that name. */
+const copyMissing = (from: string, root: string) => {
+  if (!existsSync(from)) return;
+  for (const file of readdirSync(from, { recursive: true, encoding: 'utf8' }).filter((one) => one.endsWith('.txt'))) {
+    const target = join(root, file.replace(/\.txt$/, ''));
+    if (existsSync(target)) continue;
     mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, readFileSync(join(from, file)), { mode: name.startsWith('.githooks/') ? 0o755 : 0o644 });
-    return [];
-  });
+    writeFileSync(target, readFileSync(join(from, file)));
+  }
 };
 
-/** Turns the hooks on, unless the project has its own somewhere else. */
-const hooksOn = (root: string) => {
-  if (hasHusky(root)) return console.log("The checks run from Husky's hooks, after what those run already");
-  const set = spawnSync('git', ['config', 'core.hooksPath'], { cwd: root, encoding: 'utf8' }).stdout.trim();
-  if (set && set !== '.githooks') console.log(`The git hooks stay in ${set}, which this project had already: call \`tenets check\` from there`);
-  else run(['git', 'config', 'core.hooksPath', '.githooks'], root);
-  return undefined;
+/** What only a new project gets: files to begin with, and the settings and packages of its tools. */
+const begin = ({ packs, tools, repo: { root } }: Project) => {
+  for (const { directory } of packs) if (directory !== undefined) copyMissing(join(directory, 'files'), root);
+  startPackage(root);
+  for (const tool of tools) tool.begin?.(root);
 };
 
-const configure = (project: Project): string[] => project.tools.flatMap((tool) => tool.configure?.(project) ?? []);
-
-/** Points the project's settings, its agents and their skills at the ones here. Answers with the settings files that changed. */
+/** Brings everything Tenets has in a project up to this version: guides, skills, hooks, and the settings its tools run by. Answers with the files where someone changed its part, which stay as they are. */
 export const link = (project: Project): string[] => {
+  const { root } = project.repo;
   writeGuides(project);
-  tellAgents(project);
-  linkSkills(project.repo.root, project.packs);
-  return configure(project);
+  linkSkills(root, project.packs);
+  for (const tool of project.tools) tool.configure?.(project);
+  return [...tellAgents(project), ...refreshHooks(root)];
 };
 
 /** The name a pack is imported by: `react-web`, or `reactWeb`. */
@@ -88,14 +72,16 @@ export const unlisted = (read: Repo['read'], packs: Pack[]): Pack[] =>
 const plannedProject = (root: string, packs: Pack[]) => projectOf(diskOf(root), { packs }, ALWAYS);
 
 /**
- * Gives the project in `root` what these packs bring. Files that are there stay, but for settings, which are linked to
- * Tenets'. Answers with the files it left as they were.
+ * Gives the project in `root` what these packs bring. In one that is there already, no file or setting of its own changes, but
+ * for its package.json, which names Tenets, and AGENTS.md, which gets a part. Answers with the hooks it has of its own.
  */
 export const plant = async (root: string, asked: string[], fresh: boolean): Promise<string[]> => {
   const named = packsNamed(asked);
   mkdirSync(root, { recursive: true });
   if (fresh && readdirSync(root).some((file) => file !== '.git'))
     throw new Error(`${root} has files in it already: go there and run \`tenets add ${asked.join(' ')}\``);
+  if (!fresh && !existsSync(join(root, 'package.json'))) throw new Error(`${root} has no package.json: make one first, as \`bun init\` does`);
+  installerOf(root);
   inGit(root);
   const found = fresh ? [] : unlisted(diskOf(root).read, withNeeds(named));
   if (found.length > 0) console.log(`This project uses ${found.map(({ name }) => name).join(' and ')} too, so those come along`);
@@ -105,16 +91,12 @@ export const plant = async (root: string, asked: string[], fresh: boolean): Prom
     packs.map(({ name }) => importName(name)),
   );
   const planned = plannedProject(root, packs);
-  const { packs: all, tools } = planned;
-  const alike = tools.map(({ settings = [] }) => settings);
-  const kept = all.flatMap(({ directory }) => (directory === undefined ? [] : copyMissing(join(directory, 'files'), root, alike)));
-  startPackage(root);
+  if (fresh) begin(planned);
+  const tools = fresh ? planned.tools : [];
   addScripts(root, tools);
-  // Before installing, which links the settings by itself and would leave nothing to tell of.
-  const linked = configure(planned);
+  const kept = addHooks(root);
   install(root, tools);
-  hooksOn(root);
   link(await loadProject(root, ALWAYS));
-  if (linked.length > 0) console.log(`Now use Tenets' settings under their own: ${linked.join(', ')}`);
+  tellClaude(root);
   return kept;
 };

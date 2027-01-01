@@ -1,17 +1,48 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { MADE, writeMade } from '../../engine/guide';
+import { fieldsOf } from '../../engine/json';
 import { ignoredIn } from '../../engine/project';
 import { runTool } from '../../engine/runTool';
-import type { Finding, Tool } from '../../engine/types';
-import { leaveOut } from '../../setup/leaveOut';
-import { startSettings } from '../../setup/settingsFile';
+import { parseLoose } from '../../engine/source';
+import type { Finding, Project, Tool } from '../../engine/types';
 
 const SETTINGS = ['knip.jsonc', 'knip.json', 'knip.ts', 'knip.js', 'knip.config.ts', 'knip.config.js', '.knip.json', '.knip.jsonc'];
-/** A program also starts at a page, whose scripts Bun follows. */
-const START = '{\n  "$schema": "https://unpkg.com/knip@6/schema.json",\n  "entry": ["*.config.ts", "**/*.html"],\n}\n';
-
+/** Where a project without settings starts, beside what its package.json says. A program also starts at a page, whose scripts Bun follows. */
+const START = ['*.config.ts', '**/*.html'];
 /** Where Knip starts when its settings don't say, which a list of one's own takes the place of. */
 const DEFAULT = ['', 'src/'].map((folder) => `${folder}{index,cli,main}.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!`);
+/** The settings Knip runs by: the project's own, with what Tenets knows of besides. */
+const MERGED = 'knip.ts';
+
+/** The project's own settings, as code that gives them: what a file says, or what it exports. */
+const ownSettings = ({ read }: Project['repo']): string | undefined => {
+  const name = SETTINGS.find((file) => read(file) !== null);
+  if (name?.includes('.json') === true) return `const own = ${JSON.stringify(parseLoose(read(name) ?? ''))};`;
+  if (name !== undefined) return `import given from '../../${name}';\nconst own = typeof given === 'function' ? await given({}) : given;`;
+  const said = fieldsOf(parseLoose(read('package.json') ?? '{}'))['knip'];
+  return said === undefined ? undefined : `const own = ${JSON.stringify(said)};`;
+};
+
+const mergedSettings = (project: Project): string => {
+  const own = ownSettings(project.repo);
+  const folders = ignoredIn(project).map((folder) => `**/${folder}/**`);
+  const config = ['tenets.config.ts', ...SETTINGS.filter((name) => !name.includes('.json') && project.repo.read(name) !== null)];
+  // What is in a folder nobody looks at still uses what it imports.
+  const more = JSON.stringify({ config, folders, start: own === undefined ? START : DEFAULT });
+  return `${own ?? 'const own = {};'}
+const { config, folders, start } = ${more};
+const withMore = (entry, more) => [entry ?? start, more].flat();
+// With workspaces, Knip reads entries only there.
+const spaces = own.workspaces && { '.': {}, ...own.workspaces };
+const withFolders = ([name, said]) => [name, name === '.' || (folders.length > 0 && said.entry) ? { ...said, entry: withMore(said.entry, name === '.' ? [...config, ...folders] : folders) } : said];
+export default {
+  ...own,
+  ...(spaces ? { workspaces: Object.fromEntries(Object.entries(spaces).map(withFolders)) } : { entry: withMore(own.entry, [...config, ...folders]) }),
+  ignore: [own.ignore ?? [], folders].flat(),
+  // What Tenets adds may be more than it needs.
+  treatConfigHintsAsErrors: false,
+};
+`;
+};
 
 /** What Knip's words for a kind of thing mean. The rest are kinds of what a file exports. */
 const SAID: Record<string, (name: string) => string> = {
@@ -53,23 +84,11 @@ export const knip: Tool = {
   name: 'knip',
   job: 'unused',
   runs: ['knip'],
-  settings: SETTINGS,
-  finds: async ({ repo }) => {
-    const { ok, said } = await runTool(['knip', '--no-progress', '--reporter', 'json'], repo.root);
+  finds: async (project) => {
+    writeMade(project.repo.root, MERGED, mergedSettings(project));
+    const { ok, said } = await runTool(['knip', '--no-progress', '--reporter', 'json', '--config', `${MADE}/${MERGED}`], project.repo.root);
     const findings = reportIn(said);
     // It also fails over its own settings, and says so in words.
     return ok || findings.length > 0 ? findings : [{ says: said }];
-  },
-  configure: (project) => {
-    const { root } = project.repo;
-    const isTheirs = SETTINGS.some((name) => existsSync(join(root, name)));
-    startSettings(root, SETTINGS, START);
-    const folders = ignoredIn(project);
-    const changed = [
-      ...leaveOut(root, { files: SETTINGS, key: 'ignore' }, folders),
-      // What they import is used, though nobody looks at them.
-      ...leaveOut(root, { files: SETTINGS, key: 'entry', otherwise: DEFAULT }, folders),
-    ];
-    return isTheirs ? [...new Set(changed)] : [];
   },
 };

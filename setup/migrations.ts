@@ -8,6 +8,8 @@ type Migration = {
   packs?: string[];
   /** Tenets that are gone. */
   tenets?: string[];
+  /** Tenets that are there without a check, so there is nothing to let a file past. */
+  unchecked?: string[];
   /** Options of the config that are gone. */
   options?: string[];
   /** Commands that are gone. */
@@ -19,6 +21,9 @@ type Migration = {
   /** Packs that now hold what every project held to before. */
   added?: string[];
 };
+
+/** What an older version had an install run. */
+export const OLD_PREPARES = ['tenets link', 'tenets link; git config core.hooksPath .githooks 2>/dev/null || true'];
 
 /** From the oldest to the newest. */
 export const MIGRATIONS: Migration[] = [
@@ -34,4 +39,5 @@ export const MIGRATIONS: Migration[] = [
     },
     added: ['structure'],
   },
+  { version: '0.13.0', unchecked: ['performance/performance-budget'] },
 ];

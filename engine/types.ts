@@ -124,6 +124,8 @@ export type Tenet = {
 export const SLOW_TEST = 'slow-test';
 /** The rule it names when all of them together take longer than a check's `maxSeconds`. */
 export const SLOW_TEST_RUN = 'slow-test-run';
+/** The rule a tool names for what is only wrong by settings stricter than the project's own. */
+export const STRICTER = 'stricter';
 
 /** Work a tool does for the project, which another tool could take over. */
 export type Job = 'lint' | 'format' | 'unused' | 'test' | 'types' | 'mutation';
@@ -158,13 +160,13 @@ export type Tool = {
   fix?: (project: Project, files?: string[]) => string[];
   /** The packages of Tenets' own that it runs, which `bun run fresh` keeps current together. */
   runs?: string[];
-  /** Packages the project needs for it. */
+  /** Packages and scripts a new project gets for it. */
   packages?: string[];
   scripts?: Record<string, string>;
-  /** The names its settings file goes by, so a project that has one gets no second. */
-  settings?: string[];
-  /** Writes or links its settings, and answers with the files it changed. */
-  configure?: (project: Project) => string[];
+  /** Writes the settings it runs by, built on the project's own, where Tenets keeps what it makes. It changes no file of the project. */
+  configure?: (project: Project) => void;
+  /** Gives a new project settings to begin with, which are the project's from then on. */
+  begin?: (root: string) => void;
 };
 
 /** Tenets that belong together, with what a project needs to follow them. */
@@ -173,7 +175,7 @@ export type Pack = {
   about: string;
   /**
    * Its directory, which may hold `guide.md`, for what is no tenet, such as where things go; `setup.md`, which tool makes it and
-   * what to change after; `skills/`, for agents; and `files/`, for every project that lacks them.
+   * what to change after; `skills/`, for agents; and `files/`, for a new project to begin with.
    */
   directory?: string;
   /** The packs it builds on. */

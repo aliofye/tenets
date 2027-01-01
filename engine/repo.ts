@@ -15,9 +15,17 @@ export const isModule = (file: string): boolean => isCode(file) && !isTest(file)
 type About = { folders: Folders; ignores: FilePattern[]; include?: FilePattern[] | undefined; ask: (job: Job, repo: Repo) => Promise<Finding[]> };
 type Disk = Pick<Repo, 'root' | 'files' | 'read'>;
 
+/** Has git leave installed packages out, also where a project forgot to ignore them: nobody here wrote those. */
+export const NOT_INSTALLED = ['--', ':(exclude,glob)**/node_modules/**'];
+
 /** What is on disk in a git repo. A file deleted but not committed is still in git's list, and is left out. */
 export const diskOf = (root: string): Disk => {
-  const listed = execFileSync('git', ['ls-files', '-z', '-co', '--exclude-standard'], { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 28, stdio: 'pipe' });
+  const listed = execFileSync('git', ['ls-files', '-z', '-co', '--exclude-standard', ...NOT_INSTALLED], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 2 ** 28,
+    stdio: 'pipe',
+  });
   // A link to a folder, or a repo within this one, is listed as a file and has no text.
   const read = (file: string) => (statSync(join(root, file), { throwIfNoEntry: false })?.isFile() === true ? readFileSync(join(root, file), 'utf8') : null);
   return { root, files: listed.split('\0').filter((file) => file && existsSync(join(root, file))), read };

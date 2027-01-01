@@ -50,4 +50,15 @@ describe('looseIn', () => {
   it('finds a setting missing when nothing sets it', () => {
     expect(looseIn('alone/tsconfig.json', read)).toContain('strict');
   });
+
+  it('reads no comment as a setting, and sees a part of strict that is turned off again', () => {
+    const said = '{ "compilerOptions": { /* all */ "strict": true, // "noImplicitReturns": true,\n "strictNullChecks": false, } }';
+    expect(looseIn('a.json', () => said)).toEqual([
+      'noImplicitOverride',
+      'noFallthroughCasesInSwitch',
+      'noImplicitReturns',
+      'noUncheckedIndexedAccess',
+      'strictNullChecks',
+    ]);
+  });
 });

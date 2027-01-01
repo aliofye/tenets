@@ -1,5 +1,5 @@
 import { afterAll, expect, it } from 'bun:test';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fieldsIn } from '../engine/json';
@@ -62,4 +62,18 @@ it('takes out what is gone wherever a project comes from, and adds nothing to on
   migrate(root);
   expect(read('tenets.config.ts')).not.toContain('electrobun');
   expect(read('tenets.config.ts')).not.toContain('structure()');
+});
+
+it('takes out what was let past a check that is gone, and has an install go on without Tenets', () => {
+  const { root, read } = projectAt('0.12.0');
+  mkdirSync(join(root, '.husky'));
+  writeFileSync(join(root, 'package.json'), '{ "scripts": { "prepare": "tenets link" } }\n');
+  const rule = (said: string) => `export default { packs: [], rules: { 'performance/performance-budget': { ${said} } } };\n`;
+  writeFileSync(join(root, 'tenets.config.ts'), rule("severity: 'off', reason: 'ours', ignores: { 'web/main.ts': 'small' }"));
+  expect(migrate(root)).toEqual(['tenets.config.ts', 'tenets.baseline.json', 'package.json']);
+  expect(read('tenets.config.ts')).toMatch(/severity: 'off', reason: 'ours',? ?\} \}/);
+  expect(read('package.json')).toBe('{ "scripts": { "prepare": "tenets link || true" } }\n');
+  writeFileSync(join(root, 'tenets.config.ts'), rule("ignores: { 'web/main.ts': 'small' }"));
+  migrate(root);
+  expect(read('tenets.config.ts')).not.toContain('performance-budget');
 });

@@ -16,17 +16,44 @@
     "packs",
     "setup",
     "helpers",
+    "types",
     "!**/*.test.ts",
     "!**/*.test.js",
     "!setup/tests"
   ],
   "type": "module",
   "exports": {
-    ".": "./index.ts",
-    "./checks": "./checks/index.ts",
-    "./packs": "./packs/index.ts",
-    "./tools": "./tools/index.ts",
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./index.ts"
+    },
+    "./checks": {
+      "types": "./types/checks/index.d.ts",
+      "default": "./checks/index.ts"
+    },
+    "./packs": {
+      "types": "./types/packs/index.d.ts",
+      "default": "./packs/index.ts"
+    },
+    "./tools": {
+      "types": "./types/tools/index.d.ts",
+      "default": "./tools/index.ts"
+    },
     "./package.json": "./package.json"
+  },
+  "types": "./types/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "checks": [
+        "./types/checks/index.d.ts"
+      ],
+      "packs": [
+        "./types/packs/index.d.ts"
+      ],
+      "tools": [
+        "./types/tools/index.d.ts"
+      ]
+    }
   },
   "scripts": {
     "check": "bun cli.ts check",
@@ -34,16 +61,17 @@
     "guide": "bun cli.ts guide",
     "fresh": "bun scripts/fresh.ts",
     "site": "bun site/build.ts",
+    "types": "bun scripts/types.ts",
     "test": "bun test --parallel"
   },
   "dependencies": {
     "@stryker-mutator/core": "10.3.0",
-    "@types/node": "^26.6.12",
     "knip": "6.59.0",
     "oxc-parser": "0.162.0"
   },
   "devDependencies": {
-    "@types/bun": "^1.5.0"
+    "@types/bun": "^1.5.0",
+    "@types/node": "^26.6.12"
   },
   "engines": {
     "bun": ">=1.5.0"

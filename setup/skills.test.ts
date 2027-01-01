@@ -1,9 +1,9 @@
 import { expect, it } from 'bun:test';
-import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { architecture } from '../packs';
-import { linkSkills } from './skills';
+import { linkSkills, unlinkSkills } from './skills';
 
 const project = () => {
   const root = mkdtempSync(join(tmpdir(), 'tenets-skills-'));
@@ -26,4 +26,16 @@ it("keeps a skill of the project's own by the same name", () => {
   writeFileSync(join(root, '.agents/skills/prototype/SKILL.md'), 'Theirs');
   linkSkills(root, [architecture()]);
   expect(read('.claude/skills/prototype/SKILL.md')).toBe('Theirs');
+});
+
+it('takes out its own links and no other, also where the folder is a link to somewhere else', () => {
+  const { root, read } = project();
+  for (const folder of ['skills', '.claude']) mkdirSync(join(root, folder));
+  symlinkSync('../skills', join(root, '.claude/skills'));
+  // One that leads to a skill nobody wrote yet.
+  symlinkSync('../.agents/skills/later', join(root, 'skills/later'));
+  linkSkills(root, [architecture()]);
+  expect(read('.claude/skills/architect/SKILL.md')).toContain('name: architect');
+  unlinkSkills(root);
+  expect([readdirSync(join(root, 'skills')), existsSync(join(root, '.agents'))]).toEqual([['later'], false]);
 });

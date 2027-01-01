@@ -1,3 +1,0 @@
-# AGENTS.md
-
-Guidance for anyone working in this repo, people and agents alike.

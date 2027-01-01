@@ -53,7 +53,7 @@ export const exampleProblems = async (tenet: Tenet, packs: Pack[], folders: Fold
   // Nothing but this tenet, so what another finds in the example is no matter.
   const alone = withNeeds(packs).map((pack) => ({ ...pack, tenets: [], needs: [] }));
   const config = { packs: alone, folders, tenets: [tenet] };
-  if (!checks.some(({ lint }) => lint)) return difference(tenet, projectOf(madeUp(files), config), files);
+  if (!checks.some(({ lint, job }) => lint !== undefined || job === 'types')) return difference(tenet, projectOf(madeUp(files), config), files);
   const all = { 'tsconfig.json': TSCONFIG, ...files };
   return onDisk(all, (root) => difference(tenet, projectOf({ ...madeUp(all), root }, config), files));
 };

@@ -1,3 +1,0 @@
-#!/bin/sh
-# Runs every check, the tests too, before anything is pushed.
-exec node_modules/.bin/tenets check

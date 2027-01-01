@@ -5,20 +5,11 @@ import { typescript } from '../typescript/pack';
 const tenets: Tenet[] = [
   {
     id: 'performance/performance-budget',
-    says: 'A performance budget holds, and is not raised to pass',
-    why: 'A budget raised to pass is a budget gone',
-    how: 'Find what grew. Raise one only for a cost the feature is worth, in the commit that adds it, with the reason',
+    says: 'A web app has a performance budget, which is not raised to pass',
+    why: 'Each change makes it a little slower, and nobody sees which one made it slow',
+    how: 'Hold what a page loads, and how soon it is ready, to a limit that a check knows, as size-limit, Lighthouse CI or a test of your own does. When it fails, find what grew. Raise it only for a cost the feature is worth, with the reason in that commit',
     source: { name: 'MDN, Performance budgets', url: 'https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Performance_budgets' },
-    check: requires({
-      when: { pattern: /\b(?:createRoot|hydrateRoot)\(/ },
-      needs: {
-        pattern: /size-limit|bundlesize|\blimit\b|\bbudgets\b|\bassert\b/,
-        files: ['**/package.json', '**/*budget*.json', '**/*lighthouse*', '**/.size-limit*'],
-      },
-      says: 'this app has no budget: give it one with size-limit or Lighthouse CI, which `bunx tenets setup performance` shows',
-    }),
-    review: { files: ['**/package.json', '**/*budget*.json', '**/*lighthouse*', '**/.size-limit*'], changes: /\d/ },
-    example: { 'src/main.tsx': 'createRoot(page).render(<App />); // ✗\n' },
+    review: { changes: /\b(?:createRoot|hydrateRoot)\(|budget|size-limit|lighthouse/i },
   },
   {
     id: 'performance/no-memory-leaks',

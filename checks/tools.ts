@@ -1,6 +1,6 @@
 import { fileIn } from '../engine/paths';
 import { runTool } from '../engine/runTool';
-import { type Check, type Job, type LintRules, SLOW_TEST, SLOW_TEST_RUN } from '../engine/types';
+import { type Check, type Job, type LintRules, SLOW_TEST, SLOW_TEST_RUN, STRICTER } from '../engine/types';
 
 /** The linter finds no break of these rules. */
 export const lint = (rules: Record<string, unknown>, more: Omit<LintRules, 'rules'> = {}): Check => ({
@@ -17,11 +17,19 @@ export const lint = (rules: Record<string, unknown>, more: Omit<LintRules, 'rule
 /** The linter finds nothing else: what it is sure of by itself, and the project's own rules. */
 export const lintRest = (): Check => ({ finds: async (repo) => (await repo.ask('lint')).filter(({ rule }) => rule === undefined) });
 
-/** The tool for a job finds nothing wrong. How long tests take is for `slowTests` and `slowTestRun`. */
+const ELSEWHERE = new Set<string | undefined>([SLOW_TEST, SLOW_TEST_RUN, STRICTER]);
+
+/** The tool for a job finds nothing wrong. How long tests take is for `slowTests` and `slowTestRun`, and what only strict settings find for `strictTypes`. */
 export const tool = (job: Job, more: { slow?: boolean } = {}): Check => ({
   ...more,
   job,
-  finds: async (repo) => (await repo.ask(job)).filter(({ rule }) => rule !== SLOW_TEST && rule !== SLOW_TEST_RUN),
+  finds: async (repo) => (await repo.ask(job)).filter(({ rule }) => !ELSEWHERE.has(rule)),
+});
+
+/** The types hold by strict settings too, whatever the project's own say. */
+export const strictTypes = (): Check => ({
+  job: 'types',
+  finds: async (repo) => (await Promise.all([repo.ask('types'), repo.ask('lint')])).flat().filter(({ rule }) => rule === STRICTER),
 });
 
 /** No test takes longer than the tool for tests lets one. */

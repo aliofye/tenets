@@ -1,18 +1,22 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { guidesOf, MADE } from '../engine/guide';
 import type { Project } from '../engine/types';
+import { MARKDOWN, withoutPart, withPart } from './part';
 
-const START = '<!-- tenets: `tenets add` writes this part -->';
-const END = '<!-- /tenets -->';
+const AGENTS = 'AGENTS.md';
+const CLAUDE = 'CLAUDE.md';
+/** What an AGENTS.md says that Tenets starts. */
+const START = '# AGENTS.md\n\nGuidance for anyone working in this repo, people and agents alike.\n';
+/** Claude Code reads only its own file, and follows this to the other. */
+const POINTER = `@${AGENTS}`;
 
 /** What agents read first. The `@` has Claude Code load each guide by itself; others are told to open them. */
 export const agentsSection = (project: Project): string =>
   [
-    START,
     '## How code is written here',
     '',
-    '**Read these guides before you plan or write code** (`bun install` makes them, and `bun run guide` prints them). They say where code goes and what it holds to, and checks hold you to each tenet marked ✓. The rest, and those marked ✓ (in part), are read for in review:',
+    '**Read these guides before you plan or write code** (an install makes them, and `bunx tenets guide` prints them). They say where code goes and what it holds to, and checks hold you to each tenet marked ✓. The rest, and those marked ✓ (in part), are read for in review:',
     '',
     ...guidesOf(project).map(({ name }) => `- ${name}: @${MADE}/guide/${name}.md`),
     '',
@@ -22,25 +26,43 @@ export const agentsSection = (project: Project): string =>
     '',
     '**To start an app, or take on a new part of the stack,** run `bunx tenets setup` and follow what it prints: it names the tool that makes the files, and what to change after.',
     '',
-    '**Tenets checks a commit, and stays out of the way until then.** Write the code, try it with the test you are working on, and commit: no need to run `bun check` yourself. The commit checks the code, and runs the tests that import what changed. Run `bun run format` before it. When it stops you, fix the code (`bunx tenets explain <tenet>` shows an example): change a tenet only when the person asks, or the tenet is wrong, and say so.',
+    '**Tenets checks a commit, and stays out of the way until then.** Write the code, try it with the test you are working on, and commit: no need to run `bunx tenets check` yourself. The commit checks the code, and runs the tests that import what changed. Run `bunx tenets format` before it. When it stops you, fix the code (`bunx tenets explain <tenet>` shows an example): change a tenet only when the person asks, or the tenet is wrong, and say so.',
     '',
     '**When the whole work is finished,** and not at each commit, run `bunx tenets review` once and do what it says, before you push. It lists the tenets that no check can tell whether your diff keeps.',
     '',
     '**If you are not to commit,** run `bunx tenets check --quick` once at the end instead: it is what a commit runs.',
-    END,
   ].join('\n');
 
-/** The text with Tenets' section in it: in place of the one there, or at the end. The rest stays as it was. */
-export const withSection = (text: string, section: string): string => {
-  const [start, end] = [text.indexOf(START), text.indexOf(END)];
-  if (start === -1 || end === -1) return `${text.trimEnd()}\n\n${section}\n`;
-  return `${text.slice(0, start)}${section}${text.slice(end + END.length)}`;
+const read = (root: string, name: string): string | undefined => (existsSync(join(root, name)) ? readFileSync(join(root, name), 'utf8') : undefined);
+
+/** Points the project's agents at its guides, in AGENTS.md. Answers with that name when someone changed the part that does, which then stays as it is. */
+export const tellAgents = (project: Project): string[] => {
+  const { root } = project.repo;
+  const text = read(root, AGENTS);
+  const told = withPart(text ?? START, agentsSection(project), MARKDOWN);
+  if (told === undefined) return [AGENTS];
+  if (told !== text) writeFileSync(join(root, AGENTS), told);
+  return [];
 };
 
-/** Points the project's agents at its guides, in AGENTS.md. */
-export const tellAgents = (project: Project) => {
-  const file = join(project.repo.root, 'AGENTS.md');
-  const text = readFileSync(file, 'utf8');
-  const told = withSection(text, agentsSection(project));
-  if (told !== text) writeFileSync(file, told);
+/** Has Claude Code read AGENTS.md too, in a project that tells it nothing yet. */
+export const tellClaude = (root: string) => {
+  if (read(root, CLAUDE) === undefined) writeFileSync(join(root, CLAUDE), withPart('', POINTER, MARKDOWN) ?? '');
+};
+
+/** Takes Tenets' part out of a file, and the file with it when nothing of the project's is left. Answers with its name when someone changed the part. */
+const removePart = (root: string, name: string, isEmpty: (text: string) => boolean): string[] => {
+  const text = read(root, name);
+  const now = text === undefined ? undefined : withoutPart(text, MARKDOWN);
+  if (now === undefined) return text === undefined ? [] : [name];
+  if (isEmpty(now)) rmSync(join(root, name));
+  else if (now !== text) writeFileSync(join(root, name), now);
+  return [];
+};
+
+/** Takes out what agents were told. Answers with the files where someone changed that, which stay as they are. */
+export const untellAgents = (root: string): string[] => {
+  const kept = removePart(root, AGENTS, (text) => text.replace(/\s+/g, ' ').trim() === START.replace(/\s+/g, ' ').trim());
+  const isAlone = (text: string) => text.trim() === '' || (text.trim() === POINTER && read(root, AGENTS) === undefined);
+  return [...kept, ...removePart(root, CLAUDE, isAlone)];
 };

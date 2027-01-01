@@ -6,7 +6,7 @@ export { type Case, colocatedTests, filenameCase } from './names';
 export { pure } from './pure';
 export { type Import, importsIn } from './readImports';
 export { type Requirement, requires } from './requires';
-export { command, lint, lintRest, mutants, slowTestRun, slowTests, tool } from './tools';
+export { command, lint, lintRest, mutants, slowTestRun, slowTests, strictTypes, tool } from './tools';
 export { baseOf } from '../engine/change';
 export { type Call, callsTo } from '../engine/calls';
 export { withoutComments } from '../engine/source';

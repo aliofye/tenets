@@ -83,6 +83,19 @@ export const dropRules =
       rulesOf(source, (id) => ids.includes(id)),
     );
 
+/** Takes out which files are let past these tenets, and the rule when that is all it says. */
+export const dropIgnores =
+  (ids: string[]): Change =>
+  (source) => {
+    const parts = rulesOf(source, (id) => ids.includes(id)).flatMap((rule) => {
+      const said = rule.type === 'Property' && rule.value.type === 'ObjectExpression' ? propertiesOf(rule.value) : [];
+      const ignores = said.find((one) => keyOf(one) === 'ignores');
+      if (!ignores) return [];
+      return said.length === 1 ? [rule] : [ignores];
+    });
+    return without(source, parts);
+  };
+
 export const dropOption =
   (name: string): Change =>
   (source) => {

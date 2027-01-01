@@ -1,3 +1,0 @@
-#!/bin/sh
-# Checks the code, and runs the tests that import what changed, so what breaks a rule never lands.
-exec node_modules/.bin/tenets check --quick

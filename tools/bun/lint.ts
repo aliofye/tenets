@@ -1,6 +1,6 @@
 import { MADE, writeMade } from '../../engine/guide';
 import { ignoredIn } from '../../engine/project';
-import type { Finding, Project, Tool } from '../../engine/types';
+import { type Finding, type Project, STRICTER, type Tool } from '../../engine/types';
 import { lintOf, ruleSettings } from './ruleSettings';
 import { rulesOn } from './rulesOn';
 import { runBun } from './runBun';
@@ -30,18 +30,32 @@ const hasEslint = ({ read }: Project['repo']): boolean => /"(?:eslint|xo)"\s*:/.
 /** What follows from a type that is wrong or missing, which the type check says once, where it is. */
 const isEcho = ({ message }: Diagnostic): boolean => /`?error`? type(?:d\b|\b)/.test(message);
 
+/** A rule that cannot work here, since types do not say what may be missing. */
+const needsStrict = ({ message }: Diagnostic): boolean => message.includes('`strictNullChecks`');
+
+/** One word for all the rules that cannot work, and not one for each file. */
+const withoutStrict = (diagnostics: Diagnostic[]): Finding[] => {
+  const rules = new Set(diagnostics.filter(needsStrict).map(({ code = '' }) => code));
+  const says = `\`strictNullChecks\` is off, so ${rules.size} lint ${rules.size === 1 ? 'rule' : 'rules'} that ask what may be missing cannot work`;
+  return rules.size === 0 ? [] : [{ file: 'tsconfig.json', says, rule: STRICTER }];
+};
+
 const finds = async (project: Project): Promise<Finding[]> => {
   const { root } = project.repo;
   writeMade(root, RULES, ruleSettings(project));
-  const ignored = [...ignoredIn(project).map((folder) => `**/${folder}/**`), 'dist/**', 'build/**'].flatMap((pattern) => ['--ignore-pattern', pattern]);
+  const ignored = [...ignoredIn(project).map((folder) => `**/${folder}/**`), '**/node_modules/**', 'dist/**', 'build/**'].flatMap((pattern) => [
+    '--ignore-pattern',
+    pattern,
+  ]);
   const unused = hasEslint(project.repo) ? [] : ['--report-unused-disable-directives-severity=error'];
   const { said } = await runBun([...LINT, '--type-aware', ...unused, '--format', 'json', ...ignored], root);
   // By its whole name first: two plugins may have a rule of one name, as those for tests do.
   const named = new Map(
     lintOf(project.tenets).flatMap(({ rules }) => Object.keys(rules).flatMap((rule) => [[bare(rule), rule] as const, [rule, rule] as const])),
   );
-  return diagnosticsIn(said)
-    .filter((diagnostic) => !isEcho(diagnostic))
+  const all = diagnosticsIn(said);
+  const found = all
+    .filter((diagnostic) => !isEcho(diagnostic) && !needsStrict(diagnostic))
     .map(({ message, code = '', filename, labels }) => {
       const [, plugin = '', name = ''] = /^(.*)\(([^)]+)\)$/.exec(code) ?? [];
       const rule = named.get(`${plugin}/${name}`) ?? named.get(name);
@@ -53,6 +67,7 @@ const finds = async (project: Project): Promise<Finding[]> => {
         ...(rule === undefined ? {} : { rule }),
       };
     });
+  return [...found, ...withoutStrict(all)];
 };
 
 export const lint: Tool = {
@@ -62,6 +77,5 @@ export const lint: Tool = {
   rules: rulesOn,
   configure: (project) => {
     writeMade(project.repo.root, RULES, ruleSettings(project));
-    return [];
   },
 };

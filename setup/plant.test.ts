@@ -27,6 +27,7 @@ it("runs its checks from Husky's hooks, where a project has those, after what is
   mkdirSync(join(project, '.husky'), { recursive: true });
   writeFileSync(join(project, 'package.json'), '{ "name": "husky", "private": true }\n');
   writeFileSync(join(project, '.husky/pre-commit'), '#!/bin/sh\necho theirs', { mode: 0o755 });
+  writeFileSync(join(project, '.gitignore'), 'node_modules\n');
   await run(project, 'git', 'init', '-q');
   await run(project, 'git', 'config', 'core.hooksPath', '.husky');
   for (const packs of ['typescript', 'testing']) expect(await tenets(project, 'add', packs)).toMatchObject({ ok: true });

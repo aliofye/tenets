@@ -22,6 +22,8 @@ const sourced: Check = {
 export default defineTenets({
   // Its tests install real packages and start the real tools, as whoever uses it does.
   packs: [typescript(), style(), library(), security(), testing({ maxSeconds: 20 })],
+  // `bun run types` writes those.
+  ignores: ['types'],
   rules: {
     'testing/mutation-testing': {
       severity: 'off',

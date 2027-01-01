@@ -1,12 +1,17 @@
-import { describe, expect, it } from 'bun:test';
+import { afterAll, describe, expect, it } from 'bun:test';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { projectOf } from '../engine/project';
 import { madeUp } from '../engine/repo';
-import { reactWeb, server } from '../packs';
+import type { Files } from '../engine/types';
+import { reactWeb } from '../packs';
 import { ALWAYS } from '../packs/all';
-import { agentsSection, withSection } from './agents';
+import { agentsSection, tellAgents, tellClaude, untellAgents } from './agents';
 
-const sectionOf = (...packs: ReturnType<typeof server>[]) => agentsSection(projectOf(madeUp({}), { packs }, ALWAYS));
-const section = sectionOf(reactWeb());
+const section = agentsSection(projectOf(madeUp({}), { packs: [reactWeb()] }, ALWAYS));
+const home = mkdtempSync(join(tmpdir(), 'tenets-agents-'));
+afterAll(() => rmSync(home, { recursive: true, force: true }));
 
 describe("Tenets' section of AGENTS.md", () => {
   it('points at the guide of each pack', () => {
@@ -15,10 +20,21 @@ describe("Tenets' section of AGENTS.md", () => {
     expect(section).not.toContain('- server:');
   });
 
-  it("goes after a project's own words, and is replaced when the project grows", () => {
-    const first = withSection('# Ours\n\nBe kind.\n', section);
-    expect(first).toBe(`# Ours\n\nBe kind.\n\n${section}\n`);
-    const grown = sectionOf(reactWeb(), server());
-    expect(withSection(`${first}\nMore of ours.\n`, grown)).toBe(`# Ours\n\nBe kind.\n\n${grown}\n\nMore of ours.\n`);
+  it('comes and goes without a trace, in a project with words of its own and in one without', () => {
+    const rooted = (files: Files) => {
+      const root = mkdtempSync(join(home, 'project-'));
+      for (const [name, text] of Object.entries(files)) writeFileSync(join(root, name), text);
+      const project = projectOf({ ...madeUp(files), root }, { packs: [reactWeb()] }, ALWAYS);
+      return { root, project, filesNow: () => Object.fromEntries(readdirSync(root).map((name) => [name, readFileSync(join(root, name), 'utf8')])) };
+    };
+    for (const files of [{}, { 'AGENTS.md': '# Ours\n\nBe kind.\n' }, { 'AGENTS.md': '# Ours\n', 'CLAUDE.md': '@AGENTS.md\n' }] as Files[]) {
+      const { root, project, filesNow } = rooted(files);
+      tellAgents(project);
+      tellClaude(root);
+      expect(filesNow()['AGENTS.md']).toContain('guide/react-web.md');
+      expect(filesNow()['CLAUDE.md']).toContain('@AGENTS.md');
+      expect(untellAgents(root)).toEqual([]);
+      expect(filesNow()).toEqual(files);
+    }
   });
 });

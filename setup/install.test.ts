@@ -1,10 +1,11 @@
 import { beforeAll, describe, expect, it } from 'bun:test';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { home, packsTenets, run, tenets } from './tests/planting';
 
 packsTenets();
 
+const TSCONFIG = '{\n  // Theirs\n  "include": ["src"]\n}\n';
 const UGLY = 'export function AspectRatio() { return null }\n';
 
 describe('tenets add', () => {
@@ -12,11 +13,12 @@ describe('tenets add', () => {
 
   /** What `tenets add` said. Each test has the project as it left it, whichever comes first. */
   const added = { said: '' };
+  const files = { before: [''], after: [''] };
 
   beforeAll(async () => {
     await run(home, 'mkdir', '-p', 'theirs/src');
     writeFileSync(join(project, 'package.json'), '{ "name": "theirs", "type": "module", "scripts": { "check": "their own" } }\n');
-    writeFileSync(join(project, 'tsconfig.json'), '{\n  // Theirs\n  "include": ["src"]\n}\n');
+    writeFileSync(join(project, 'tsconfig.json'), TSCONFIG);
     writeFileSync(join(project, '.gitignore'), 'node_modules\n');
     writeFileSync(join(project, 'AGENTS.md'), '# Theirs\n');
     writeFileSync(join(project, 'src/one.ts'), "import { two } from './two';\n\nexport const one = (): number => two();\n");
@@ -29,17 +31,18 @@ describe('tenets add', () => {
     await run(project, 'mkdir', '-p', 'src/components/ui', 'db');
     writeFileSync(join(project, 'src/components/ui/aspect-ratio.tsx'), UGLY);
     writeFileSync(join(project, 'db/snapshot.json'), '{"a":\n1}');
+    files.before = readdirSync(project);
     added.said = (await tenets(project, 'add', 'style')).said;
+    files.after = readdirSync(project);
   });
 
-  it("keeps a project's own files, and has its settings use Tenets'", async () => {
-    expect(added.said).toContain("Now use Tenets' settings under their own: tsconfig.json");
-    expect(readFileSync(join(project, 'tsconfig.json'), 'utf8')).toContain('// Theirs');
+  it("leaves a project's own files and settings as they are", async () => {
+    const fromTenets = ['.agents', '.claude', '.git', '.githooks', 'CLAUDE.md', 'bun.lock', 'node_modules', 'tenets.config.ts'];
+    expect(files.after.filter((name) => !files.before.includes(name)).toSorted()).toEqual(fromTenets.toSorted());
+    expect(readFileSync(join(project, 'tsconfig.json'), 'utf8')).toBe(TSCONFIG);
     expect(readFileSync(join(project, '.gitignore'), 'utf8')).toBe('node_modules\n');
     expect(readFileSync(join(project, 'package.json'), 'utf8')).toContain('"check": "their own"');
     expect(readFileSync(join(project, 'AGENTS.md'), 'utf8')).toMatch(/^# Theirs\n[^]*\.tenets\/guide\/architecture\.md/);
-    // A second formatter config would stop the formatter.
-    expect(existsSync(join(project, 'bunfig.toml'))).toBe(false);
     expect((await run(project, 'node_modules/.bin/tenets', 'format')).said).toBe('');
     expect(readFileSync(join(project, 'src/components/ui/aspect-ratio.tsx'), 'utf8')).toBe(UGLY);
     expect(readFileSync(join(project, 'db/snapshot.json'), 'utf8')).toBe('{"a":\n1}');
@@ -65,18 +68,18 @@ describe('tenets add', () => {
     expect((await own('check', '--quick')).said).toContain('src/three.ts:1');
   });
 
-  it('lays out the settings a link changed, and leaves unfinished work alone', async () => {
-    const [settings, unfinished] = [join(project, 'knip.jsonc'), join(project, 'src/unfinished.ts')];
-    const before = readFileSync(settings, 'utf8');
-    writeFileSync(settings, '{"entry": [ "src/one.ts" ],\n      "ignore": [ ]}\n');
+  it('lays out the config an update changed, and leaves unfinished work alone', async () => {
+    const [config, unfinished] = [join(project, 'tenets.config.ts'), join(project, 'src/unfinished.ts')];
+    const text = readFileSync(config, 'utf8');
+    writeFileSync(config, text.replace('packs:', "perf: 1,   rules: {  'style/filename-case': { severity: 'off', reason: 'ours' } },\n  packs:"));
     writeFileSync(unfinished, 'export   const half = {');
     try {
       const { ok, said } = await run(project, 'node_modules/.bin/tenets', 'link');
-      expect([ok, said.trim()]).toEqual([true, 'Changed: knip.jsonc']);
-      expect(readFileSync(settings, 'utf8')).toMatch(/^\{\n  "entry": \["src\/one\.ts", "/);
+      expect([ok, said.trim()]).toEqual([true, 'Changed: tenets.config.ts']);
+      expect(readFileSync(config, 'utf8')).toContain('  rules: { "style/filename-case": { severity: "off", reason: "ours" } },\n');
       expect(readFileSync(unfinished, 'utf8')).toBe('export   const half = {');
     } finally {
-      writeFileSync(settings, before);
+      writeFileSync(config, text);
       rmSync(unfinished);
     }
   });

@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { NOT_INSTALLED } from './repo';
 import type { Span } from './types';
 
 /** What someone changed and has not pushed to the main branch, committed or not. */
@@ -69,7 +70,9 @@ export const changeOf = (root: string, since?: string): Change | null => {
       ? null
       : git(root, 'diff', '--relative', '--unified=0', '--no-color', '--no-ext-diff', '--no-renames', '--src-prefix=a/', '--dst-prefix=b/', base);
   if (base === null || diff === null) return null;
-  const added = (git(root, 'ls-files', '-z', '-o', '--exclude-standard') ?? '').split('\0').filter((file) => file && isReadable(join(root, file)));
+  const added = (git(root, 'ls-files', '-z', '-o', '--exclude-standard', ...NOT_INSTALLED) ?? '')
+    .split('\0')
+    .filter((file) => file && isReadable(join(root, file)));
   const whole = added.map((file) => [file, readFileSync(join(root, file), 'utf8').split('\n')] as const);
   const spans = [...spansIn(diff), ...whole.map(([file, { length }]) => ({ file, from: 1, to: length }))];
   return { base, lines: { ...linesIn(diff), ...Object.fromEntries(whole) }, spans };

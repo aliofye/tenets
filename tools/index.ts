@@ -7,7 +7,6 @@ import { knip } from './knip/tool';
 import { stryker } from './stryker/tool';
 import { vitest } from './vitest/tool';
 
-export { looseSettings } from './bun/check';
 export { test as bunTest } from './bun/test';
 export { vitest } from './vitest/tool';
 

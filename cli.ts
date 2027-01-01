@@ -15,6 +15,7 @@ import { forgetRepo } from './setup/forgetRepo';
 import { update } from './setup/install';
 import { migrate } from './setup/migrate';
 import { link, packsNamed, plant, unlisted } from './setup/plant';
+import { remove } from './setup/remove';
 
 const root = process.cwd();
 const project = (asked: Parameters<typeof loadProject>[2] = {}) => loadProject(root, ALWAYS, asked);
@@ -38,8 +39,9 @@ const help = () => {
   tenets format                  Lay out every file
   tenets setup [pack…]           Which tools make the app, and what to change after
   tenets copy [name] [folder]    Give the project a helper, as code of its own
-  tenets link                    Point its settings, agents and skills here again
+  tenets link                    Bring its guides, skills and hooks up to date again
   tenets update                  Move to the newest version, bring tenets.config.ts up to it, and see what it finds
+  tenets remove                  Take Tenets out again, and leave what is yours
 
 Packs:
 ${packs.map(({ name, about }) => `  ${name.padEnd(14)} ${about}`).join('\n')}`);
@@ -56,7 +58,7 @@ const format = async () => {
 const layOut = async (own: Project, files: string[]) => {
   const fixes = own.tools.flatMap(({ job, fix }) => (job === 'format' && fix ? [fix(own, files)] : []));
   for (const { ok, said } of await Promise.all(fixes.map((fix) => runTool(fix, root))))
-    if (!ok) console.log(`Not laid out, so run \`bun run format\`: ${said}`);
+    if (!ok) console.log(`Not laid out, so run \`bunx tenets format\`: ${said}`);
 };
 
 const start = async ([folder, ...packs]: string[]) => {
@@ -70,18 +72,19 @@ const start = async ([folder, ...packs]: string[]) => {
     packs.length > 0
       ? ''
       : ' For a web app, a server and the rest, bring their packs in first: `bunx tenets add react-web hono` (`bunx tenets help` lists them all).';
-  return console.log(`\n${target} has its tenets and checks.${more} To make the app, open your agent there and say: Run \`bunx tenets setup\` and follow it`);
+  return console.log(`\n${target} has its tenets and checks.${more} To make the app, run \`bunx tenets setup\` there and follow what it says`);
 };
 
 const add = async (packs: string[]) => {
   if (packs.length === 0) return help();
   const kept = await plant(root, packs, false);
   if (kept.length > 0) {
-    console.log(`Already there, so left as they were: ${kept.join(', ')}`);
-    console.log('AGENTS.md has one new section, which points at the guides. Hooks of your own can run `tenets check --quick` and `tenets commit-msg`.');
+    console.log(
+      `These git hooks are your own, so they stay as they are: ${kept.join(', ')}. To have Tenets check each commit, run \`tenets check --quick\` and \`tenets commit-msg\` from them`,
+    );
   }
   return console.log(
-    `\nLay the files out with \`bun run format\`, and see what is broken with \`bun check\`. Too much at once? \`bunx tenets baseline\` lets it past, and from then on it may only get better. For a part the project doesn't have yet: bunx tenets setup ${packs.join(' ')}`,
+    `\nLay the files out with \`bunx tenets format\`, and see what is broken with \`bunx tenets check\`. Too much at once? \`bunx tenets baseline\` lets it past, and from then on it may only get better. When your build compiles every file, leave tenets.config.ts out of it. For a part the project doesn't have yet: bunx tenets setup ${packs.join(' ')}`,
   );
 };
 
@@ -192,13 +195,14 @@ const COMMANDS: Record<string, (args: string[]) => unknown> = {
     // First, since a config that speaks of what is gone cannot be read.
     const migrated = migrate(root);
     const here = await project();
-    const changed = [...migrated, ...link(here)];
-    if (changed.length === 0) return;
-    console.log(`Changed: ${changed.join(', ')}`);
+    for (const file of link(here)) console.log(`${file}: Tenets' part was changed by hand, so it stays as it is, and no update reaches it`);
+    if (migrated.length === 0) return;
+    console.log(`Changed: ${migrated.join(', ')}`);
     // What was added there is not laid out yet, which the check would stop at.
-    await layOut(here, changed);
+    await layOut(here, migrated);
   },
   update: () => update(root),
+  remove: (args) => remove(root, args.includes('--force')),
   'commit-msg': commitMessage,
 };
 

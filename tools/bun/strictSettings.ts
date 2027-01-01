@@ -1,7 +1,20 @@
 import { dirname, join } from 'node:path';
+import { fieldsOf } from '../../engine/json';
+import { parseLoose } from '../../engine/source';
 
 /** What makes TypeScript strict. A project's own tsconfig.json holds these: its build reads that file, and must not need Tenets. */
 const STRICT = ['strict', 'noImplicitOverride', 'noFallthroughCasesInSwitch', 'noImplicitReturns', 'noUncheckedIndexedAccess'];
+
+/** What `strict` turns on, each of which can be turned off again by itself. */
+const PARTS = [
+  'strictNullChecks',
+  'noImplicitAny',
+  'strictFunctionTypes',
+  'strictBindCallApply',
+  'strictPropertyInitialization',
+  'noImplicitThis',
+  'useUnknownInCatchVariables',
+];
 
 const settingOf = (name: string): RegExp => new RegExp(`"${name}"\\s*:\\s*(true|false)`);
 
@@ -13,32 +26,37 @@ type Read = (file: string) => string | null;
 /** The folder and those it is in, up to the top of the project. */
 const above = (folder: string): string[] => (folder === '.' ? ['.'] : [folder, ...above(dirname(folder))]);
 
+/** What a tsconfig.json says, comments left out. One that cannot be read says nothing here, and the type check says why. */
+const fieldsIn = (text: string): Record<string, unknown> => {
+  try {
+    return fieldsOf(parseLoose(text));
+  } catch {
+    // Dropped: Bun reads the same file next, and names what is wrong with it.
+    return {};
+  }
+};
+
 /** The files a tsconfig.json builds on, the first of them first. A package's is found in node_modules. */
-const extendedBy = (file: string, text: string, read: Read): string[] => {
-  const said = /"extends"\s*:\s*(\[[^\]]*\]|"[^"]*")/.exec(text)?.[1] ?? '';
-  return [...said.matchAll(/"([^"]+)"/g)].flatMap(([, name = '']) => {
+const extendedBy = (file: string, said: unknown, read: Read): string[] =>
+  [said].flat().flatMap((name) => {
+    if (typeof name !== 'string') return [];
     const places = name.startsWith('.') ? [join(dirname(file), name)] : above(dirname(file)).map((folder) => join(folder, 'node_modules', name));
     const paths = places.flatMap((place) => [place, `${place}.json`, `${place}/tsconfig.json`]);
     return paths.find((path) => path.endsWith('.json') && read(path) !== null) ?? [];
   });
-};
 
-/** What a tsconfig.json says of each strict setting: itself, or else the last of those it builds on that says anything. */
-const saidOf = (file: string, read: Read, seen: string[] = []): Record<string, string> => {
+/** The options that hold for a tsconfig.json: its own, over those of the last it builds on, and so on down. */
+const optionsOf = (file: string, read: Read, seen: string[] = []): Record<string, unknown> => {
   if (seen.includes(file)) return {};
-  const text = read(file) ?? '';
-  const own = STRICT.flatMap((name) => {
-    const said = settingOf(name).exec(text)?.[1];
-    return said === undefined ? [] : [[name, said] as const];
-  });
-  const under = extendedBy(file, text, read).flatMap((base) => Object.entries(saidOf(base, read, [...seen, file])));
-  return Object.fromEntries([...under, ...own]);
+  const { extends: bases, compilerOptions } = fieldsIn(read(file) ?? '{}');
+  const under = extendedBy(file, bases, read).map((base) => optionsOf(base, read, [...seen, file]));
+  return Object.assign({}, ...under, fieldsOf(compilerOptions)) as Record<string, unknown>;
 };
 
 /** The strict settings that are off for a tsconfig.json, once what it builds on is counted. */
 export const looseIn = (file: string, read: Read): string[] => {
-  const said = saidOf(file, read);
-  return STRICT.filter((name) => said[name] !== 'true');
+  const options = optionsOf(file, read);
+  return [...STRICT.filter((name) => options[name] !== true), ...PARTS.filter((name) => options[name] === false)];
 };
 
 /** A tsconfig.json's text made strict by settings of its own, the rest and its comments left as they were. */

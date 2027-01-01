@@ -1,9 +1,10 @@
 import { afterAll, describe, expect, it, setDefaultTimeout } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { projectOf } from '../engine/project';
-import { madeUp } from '../engine/repo';
+import { diskOf, madeUp } from '../engine/repo';
 import { rulesOf } from '../engine/ruleList';
 import { runTool } from '../engine/runTool';
 import type { Files, Job, Pack } from '../engine/types';
@@ -16,7 +17,7 @@ setDefaultTimeout(60_000);
 afterAll(() => rmSync(HOME, { recursive: true, force: true }));
 
 /** A project that holds these files, with every tool set up as `tenets add` would, without installing a thing. */
-const projectWith = (files: Files, more: Pack[] = []) => {
+const projectWith = (files: Files, more: Pack[] = [], isNew = false) => {
   const root = realpathSync(mkdtempSync(join(HOME, 'project-')));
   mkdirSync(join(root, 'node_modules/@aliofye'), { recursive: true });
   symlinkSync(PACKAGE, join(root, 'node_modules/@aliofye/tenets'));
@@ -27,7 +28,10 @@ const projectWith = (files: Files, more: Pack[] = []) => {
     writeFileSync(join(root, name), text);
   }
   const project = projectOf({ ...madeUp(all), root }, { packs: [style(), ...more] });
-  for (const { configure } of project.tools) configure?.(project);
+  for (const { configure, begin } of project.tools) {
+    configure?.(project);
+    if (isNew) begin?.(root);
+  }
   return { root, project, ask: (job: Job) => project.repo.ask(job) };
 };
 
@@ -127,10 +131,46 @@ describe.concurrent('the tool for', () => {
     expect(await said()).not.toContain('one.test.ts');
   });
 
-  it('types says where one is wrong, by strict settings it gave the project', async () => {
-    const { root, ask } = projectWith({ 'tsconfig.json': '{\n  // Theirs\n  "include": ["*.ts"]\n}\n', 'one.ts': "export const one: number = 'one';\n" });
-    expect(readFileSync(join(root, 'tsconfig.json'), 'utf8')).toMatch(/noUncheckedIndexedAccess[^]*Theirs/);
-    expect(await ask('types')).toMatchObject([{ file: 'one.ts', line: 1 }]);
+  it('types says where one is wrong, and what strict settings find besides, in a project that lacks those', async () => {
+    const settings = '{\n  // Theirs\n  "compilerOptions": { "noEmit": true },\n  "include": ["*.ts"]\n}\n';
+    const wrong = "export const one: number = 'one';\nexport const first = (names: string[]): string => names[0];\n";
+    for (const files of [
+      { 'tsconfig.json': settings, 'one.ts': wrong },
+      { 'tsconfig.json': '{ "files": [], "references": [{ "path": "./part.json" }] }\n', 'part.json': settings, 'one.ts': wrong },
+      {
+        'tsconfig.json': '{ "files": [], "references": [{ "path": "./part.json" }] }\n',
+        'part.json': '{ "compilerOptions": { "composite": true }, "include": ["*.ts"], "references": [{ "path": "./lib" }] }\n',
+        'lib/tsconfig.json': '{ "compilerOptions": { "composite": true }, "include": ["*.ts"] }\n',
+        'lib/two.ts': 'export const two = 2;\n',
+        'one.ts': wrong,
+      },
+    ] as Files[]) {
+      const { root, ask } = projectWith(files);
+      expect(await ask('types')).toMatchObject([
+        { file: 'one.ts', line: 1 },
+        { file: 'one.ts', line: 2, rule: 'stricter' },
+      ]);
+      expect(readFileSync(join(root, 'tsconfig.json'), 'utf8')).toBe(files['tsconfig.json'] ?? '');
+      expect(readdirSync(root).filter((name) => name.endsWith('.tsbuildinfo'))).toEqual([]);
+    }
+    const fresh = projectWith({ 'tsconfig.json': settings, 'one.ts': wrong }, [], true);
+    expect(readFileSync(join(fresh.root, 'tsconfig.json'), 'utf8')).toMatch(/noUncheckedIndexedAccess/);
+    expect((await fresh.ask('types')).map(({ rule }) => rule)).toEqual([undefined, undefined]);
+  });
+
+  it('linting says once that some of its rules need strict types', async () => {
+    const files = { 'tsconfig.json': '{ "compilerOptions": { "strict": false } }\n', 'one.ts': 'export const one = 1;\n', 'two.ts': 'export const two = 2;\n' };
+    expect(await projectWith(files).ask('lint')).toMatchObject([{ file: 'tsconfig.json', rule: 'stricter', says: expect.stringContaining('cannot work') }]);
+  });
+
+  it('unused code goes by the settings a project has for Knip, in any kind of file, and leaves them as they are', async () => {
+    const code = { 'one.ts': 'export const one = 1;\n', 'two.ts': 'export const two = 2;\n' };
+    const own: Files[] = [
+      { 'knip.json': '{ "entry": "one.ts" } // ours\n' },
+      { 'knip.ts': "export default () => ({ entry: ['one.ts'] });\n" },
+      { 'package.json': '{ "name": "samples", "type": "module", "knip": { "entry": ["one.ts"] } }\n' },
+    ];
+    for (const files of own) expect((await projectWith({ ...code, ...files }).ask('unused')).map(({ file }) => file)).toEqual(['two.ts']);
   });
 
   it('linting leaves out what a missing type brings with it, and comments for a linter of the project itself', async () => {
@@ -158,9 +198,61 @@ describe.concurrent('the tool for', () => {
     expect(await projectWith({ 'tsconfig.json': JSON.stringify({ compilerOptions, files }) }).ask('types')).toEqual([]);
   });
 
-  it('a job keeps to the settings file a project has', () => {
-    const { root } = projectWith({ '.prettierrc.json': '{ "singleQuote": false }\n' });
-    expect(existsSync(join(root, 'bunfig.toml'))).toBe(false);
+  it('unused code finds the config of Tenets in use in a project of workspaces, and takes no hint for an error', async () => {
+    const files = {
+      'package.json': '{ "name": "samples", "type": "module", "workspaces": ["packages/*"] }\n',
+      'packages/a/package.json': '{ "name": "a", "type": "module", "main": "one.ts" }\n',
+      'packages/a/one.ts': 'export const one = 1;\n',
+      'packages/a/two.ts': 'export const two = 2;\n',
+      'tenets.config.ts': 'export default {};\n',
+    };
+    for (const own of [
+      '{ "workspaces": { "packages/a": {} } }\n',
+      '{ "workspaces": { ".": {}, "packages/a": { "entry": "one.ts" } }, "treatConfigHintsAsErrors": true }\n',
+    ])
+      expect((await projectWith({ ...files, 'knip.json': own }).ask('unused')).map(({ file }) => file)).toEqual(['packages/a/two.ts']);
+  });
+
+  it('types are checked in each part of a project with no config at the top, and with none at all', async () => {
+    const wrong = 'export const first = (names: string[]): string => names[0];\n';
+    const parts = { 'packages/a/tsconfig.json': '{ "compilerOptions": { "noEmit": true } }\n', 'packages/a/one.ts': wrong };
+    expect(await projectWith(parts).ask('types')).toMatchObject([{ file: 'packages/a/one.ts', line: 1, rule: 'stricter' }]);
+    const ignores: Pack = { name: 'theirs', about: 'theirs', ignores: () => ['packages/a'] };
+    expect(await projectWith({ ...parts, 'packages/b/tsconfig.json': '{}\n', 'packages/b/one.ts': 'export const one = 1;\n' }, [ignores]).ask('types')).toEqual(
+      [],
+    );
+    expect(await projectWith({ 'one.ts': wrong }).ask('types')).toMatchObject([{ file: 'one.ts', line: 1, rule: 'stricter' }]);
+  });
+
+  it('types take a comment that expects what only strict settings find, and no other', async () => {
+    const line = (body: string) => `// @ts-expect-error the list is never empty\n${body}\n`;
+    const files = {
+      'tsconfig.json': '{ "compilerOptions": { "strict": true } }\n',
+      'one.ts': line('export const first = (names: string[]): string => names[0];'),
+    };
+    expect(await projectWith(files).ask('types')).toEqual([]);
+    expect(await projectWith({ ...files, 'one.ts': line('export const one = 1;') }).ask('types')).toMatchObject([{ file: 'one.ts', line: 1 }]);
+  });
+
+  it('no job looks at an installed package, also where git does not ignore it', async () => {
+    const { root, ask } = projectWith({ '.gitignore': '', 'lib/node_modules/theirs/one.ts': 'export   let one: any = 1;debugger;\n' });
+    const found = await Promise.all((['lint', 'format', 'unused'] as const).map(ask));
+    expect(found.flat().filter(({ file = '' }) => file !== 'package.json')).toEqual([]);
+    spawnSync('git', ['init', '-q'], { cwd: root });
+    expect(diskOf(root).files.toSorted()).toEqual(['.gitignore', 'package.json']);
+  });
+
+  it('every job leaves the files of a project as they are', async () => {
+    const files: Files = {
+      'tsconfig.json': '{ "compilerOptions": {} }\n',
+      'knip.json': '{}\n',
+      'bunfig.toml': '[install]\nexact = true\n',
+      'one.ts': 'export const one = 1;\n',
+    };
+    const { root, ask } = projectWith(files);
+    await Promise.all((['lint', 'format', 'unused', 'types'] as const).map(ask));
+    for (const [name, text] of Object.entries(files)) expect(readFileSync(join(root, name), 'utf8')).toBe(text);
+    expect(readdirSync(root).toSorted()).toEqual([...Object.keys(files), '.gitignore', 'package.json', 'node_modules'].toSorted());
   });
 });
 

@@ -3,6 +3,31 @@
 What each version changes for a project that uses Tenets, and what to do about it. Earlier versions are in the
 [commits](https://github.com/aliofye/tenets/commits/main).
 
+## 0.13.0
+
+Tenets no longer changes the settings of your tools, and can be taken out without a trace. Run `bunx tenets update`, look at the
+diff, and commit it.
+
+### Added
+
+- `bunx tenets remove` takes Tenets out: its config and baseline, its part of `AGENTS.md`, its hooks, skills and scripts, and the package. A part you changed stays, and it names that and whatever else still mentions Tenets. It stops first when `tenets.config.ts` or `tenets.baseline.json` is not committed, or when a script of an install calls Tenets among other things.
+- An update brings the hooks up to date too, and no longer only the guides and skills. Each part Tenets writes in a file is marked, and one that you changed stays as it is.
+
+### Changed
+
+- **Breaking:** `tenets add` and `tenets update` no longer write to `tsconfig.json`, `knip.json`, `bunfig.toml` or `.gitignore`, and add no packages but Tenets. The checks build on your settings, and hold the code to strict types whatever your `tsconfig.json` says. What an earlier version wrote there stays, since nothing says what was there before: it is yours to keep or take out.
+- **Breaking:** `typescript/strict` now says where the code is not right by strict settings, in place of which settings are off. In a project that had them off it can find new things. `bunx tenets baseline` lets those past.
+- **Breaking:** for whoever writes a tool: `configure` may not change files of the project and answers nothing, `begin` gives a new project its first settings, and `settings` is gone.
+- `performance/performance-budget` is read for in review, and no check looks for a budget any more: it could not tell one from another. The update takes its `ignores` out of your config.
+- `tenets add` leaves git hooks you have already in charge, wherever they are, and says what to run from them. Before, it pointed git at its own, and yours no longer ran.
+- Types are checked in each part of a project that has no `tsconfig.json` at the top. A `@ts-expect-error` for what only strict settings find is allowed.
+- `prepare` is now `tenets link || true`, so an install goes on without Tenets. The update changes it.
+- Once only the package is removed, a hook says that nothing was checked and lets the commit through.
+- A check of types no longer leaves `.tsbuildinfo` files behind.
+- Tenets brings declaration files. Your own `tsc` no longer checks the code of Tenets by your settings, and you no longer get `@types/node` from it: add that yourself if your code uses Node's types and only Tenets brought them.
+- Packages in `node_modules` are never checked, also where a project forgot to ignore that folder.
+- `package.json` keeps its layout when Tenets adds something to it.
+
 ## 0.12.0
 
 `bunx tenets update` now does what a new version asks of your settings. Run it, look at the diff, and fix what the check finds.
