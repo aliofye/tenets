@@ -16,7 +16,7 @@ import { update } from './setup/install';
 import { link, packsNamed, plant, unlisted } from './setup/plant';
 
 const root = process.cwd();
-const project = () => loadProject(root, ALWAYS);
+const project = (onlyAffected = false) => loadProject(root, ALWAYS, onlyAffected);
 
 const help = () => {
   const packs = Object.values(PACKS).map((make) => make());
@@ -25,13 +25,13 @@ const help = () => {
   tenets new <folder> [pack…]    Start a project: in plain TypeScript, unless you name packs
   tenets add <pack…>             Bring packs into the project here, whose own files stay as they are
 
-  tenets check [--quick]         Check what the project holds to, or only what is quick
+  tenets check [--quick]         Check what the project holds to. --quick is for a commit: the code, and the tests that import what changed
   tenets baseline [tenet…]       Let past what the project breaks today: from then on it may only get better
   tenets list                    Every tenet here, checked, only taught, or off
   tenets rules                   Every lint rule that is on, and the tenet or preset it comes from
   tenets explain <tenet>         One tenet: why, how, and an example
   tenets guide                   How code is written here
-  tenets review [--all|--done]   What to read your change for, where no check can tell. --done: it was reviewed
+  tenets review [commit]         What to read your change for, where no check can tell. --done: it was reviewed. --all: every tenet
   tenets test                    Try the examples of the project's own tenets
 
   tenets format                  Lay out every file
@@ -78,33 +78,31 @@ const add = async (packs: string[]) => {
   );
 };
 
-/** Hands over what no check can tell, for the change at hand. Code that is about to be mended is not worth reading yet. */
-const handOver = (here: Project, isQuick: boolean) => {
-  const open = openReview(here);
-  if (!open || open.questions.length === 0) return;
-  const { base, questions } = open;
-  if (isQuick) console.log(`Your change is not reviewed yet for ${questions.length} tenets no check can tell: \`bunx tenets review\` says what to do`);
-  else console.log(`\n${briefOf(here, base, questions)}`);
+/** Names what no check can tell, for the change at hand. */
+const handOver = (here: Project) => {
+  const count = openReview(here)?.questions.length ?? 0;
+  if (count > 0) console.log(`Once the whole work is finished, have it reviewed: \`bunx tenets review\` says how (${count} tenets that no check can tell)`);
 };
 
 const review = async (args: string[]) => {
   const here = await project();
+  const since = args.find((arg) => !arg.startsWith('--'));
   if (args.includes('--all')) return console.log(allToReview(here));
-  if (args.includes('--done')) return console.log(`Reviewed as they are now: ${markReviewed(here)} files`);
-  const open = openReview(here);
-  if (!open) throw new Error('Git cannot say what your change starts from: there is no commit yet, or this is a clone without its history');
+  if (args.includes('--done')) return console.log(`Reviewed as they are now: ${markReviewed(here, since)} files`);
+  const open = openReview(here, since);
+  if (!open) throw new Error('Git cannot say what your change starts from: there is no such commit, none yet, or this is a clone without its history');
   return console.log(
     open.questions.length > 0
-      ? briefOf(here, open.base, open.questions)
-      : 'Nothing to review: no change here puts a tenet in question that a check cannot tell',
+      ? briefOf(here, open.base, open.questions, since)
+      : `Nothing to review since ${open.base.slice(0, 12)}. If your work is in commits on the main branch already, name the one before it: \`bunx tenets review <commit>\``,
   );
 };
 
 const checkAll = async (args: string[]) => {
-  const here = await project();
-  writeGuides(here);
   const isQuick = args.includes('--quick');
-  if (await check(here, isQuick)) handOver(here, isQuick);
+  const here = await project(isQuick);
+  writeGuides(here);
+  if (await check(here)) handOver(here);
   else process.exitCode = 1;
   const found = unlisted(here.repo.read, here.packs).map(({ name }) => name);
   if (found.length > 0) console.log(`This project uses ${found.join(' and ')}, which its packs don't cover yet: bunx tenets add ${found.join(' ')}`);

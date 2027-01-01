@@ -48,9 +48,9 @@ const isReadable = (path: string): boolean => {
   return found?.isFile() === true && found.size <= LARGEST;
 };
 
-/** The change in a repo, or null when git cannot say what it starts from, as in a clone without its history. */
-export const changeOf = (root: string): Change | null => {
-  const base = baseOf(root);
+/** The change in a repo since a commit, or since it left the main branch. Null when git cannot say what it starts from, as in a clone without its history. */
+export const changeOf = (root: string, since?: string): Change | null => {
+  const base = since === undefined ? baseOf(root) : (git(root, 'rev-parse', '--verify', '-q', `${since}^{commit}`)?.trim() ?? null);
   const diff =
     base === null
       ? null

@@ -36,6 +36,7 @@ export default defineTenets({
         'site/client/rotator.ts': 'it turns for as long as the page is open',
       },
     },
+    'testing/fast-tests': { severity: 'off', reason: 'the tests of a check start the real linter, and those of `tenets new` install real packages' },
     'security/password-storage': { ignores: { 'packs/security/pack.ts': 'it is the example of that very tenet' } },
     'security/server-side-request-forgery': { ignores: { 'packs/security/pack.ts': 'it is the example of that very tenet' } },
     'architecture/no-swallowed-errors': {

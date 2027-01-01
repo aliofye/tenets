@@ -1,4 +1,4 @@
-import { lines, lint, TESTS } from '../../checks';
+import { lines, lint, slowTests, TESTS } from '../../checks';
 import type { Pack, Source, Tenet } from '../../engine/types';
 import { typescript } from '../typescript/pack';
 import { pyramid, regression, sharedState } from './suite';
@@ -67,6 +67,16 @@ const tenets: Tenet[] = [
       ].join('\n'),
       'server/jobs.ts': 'await Bun.sleep(100);\n',
     },
+  },
+  {
+    id: 'testing/fast-tests',
+    says: 'A test takes under a second',
+    why: 'Slow tests are run less, so a mistake is found later, and everyone waits at every commit',
+    how: 'Look at what it waits for, and hand that in: a page that looks again every few seconds does so every few milliseconds in a test, a password is hashed with the least work, and a database is in memory. One that tests what happens between two looks keeps a slower one',
+    source: { name: 'Fowler, Unit Test: Speed', url: 'https://martinfowler.com/bliki/UnitTest.html' },
+    // How long one takes differs from computer to computer.
+    severity: 'warn',
+    check: slowTests(),
   },
   {
     id: 'testing/no-focused-tests',

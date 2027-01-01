@@ -51,8 +51,10 @@ export type LintRules = {
 /** One way to see whether a tenet holds. */
 export type Check = {
   finds: (repo: Repo) => Finding[] | Promise<Finding[]>;
-  /** Waits for a push, instead of holding up every commit. */
+  /** Runs only once what is quick holds, and waits for a push instead of holding up every commit. */
   slow?: boolean;
+  /** The job whose tool it asks. A slow one runs for a commit too, when that tool can look at only what a change affects. */
+  job?: Job;
   /** Looks at a commit's message, in the file `COMMIT_MSG`, as the commit is made. */
   onCommit?: boolean;
   /** For the linter, which needs every tenet's rules before it runs. */
@@ -102,6 +104,9 @@ export type Tenet = {
   severity?: 'warn' | 'error';
 };
 
+/** The rule a tool for tests names for one that takes over a second. */
+export const SLOW_TEST = 'slow-test';
+
 /** Work a tool does for the project, which another tool could take over. */
 export type Job = 'lint' | 'format' | 'unused' | 'test' | 'types';
 
@@ -117,6 +122,8 @@ export type Tool = {
   name: string;
   job: Job;
   finds: (project: Project) => Promise<Finding[]>;
+  /** It can look at only what a change affects, and does so when the project's `onlyAffected` says so. */
+  incremental?: boolean;
   /** The rules it has on, for `tenets rules`. */
   rules?: (project: Project) => Promise<RuleOn[]>;
   /** The command that puts right what it finds, for `tenets format`. */
@@ -186,6 +193,8 @@ export type Config = {
 /** A project with everything its config leaves out worked out. */
 export type Project = {
   repo: Repo;
+  /** Only what changed since the last commit is asked about, as for a commit. */
+  onlyAffected: boolean;
   config: Config;
   packs: Pack[];
   /** What it holds to. */

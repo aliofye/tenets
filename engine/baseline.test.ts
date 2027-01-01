@@ -11,6 +11,7 @@ describe('a baseline', () => {
 
   it('asks to be lowered once a file is better, or gone', () => {
     expect(beyond(breaks('a.ts'), { 'a.ts': 2, 'gone.ts': 1 }).map(({ file }) => file)).toEqual(['a.ts', 'gone.ts']);
+    expect(beyond([], { 'gone.ts': 1 }, true)).toEqual([]);
   });
 
   it('takes all there is the first time, and only goes down after, but for what is asked for', () => {

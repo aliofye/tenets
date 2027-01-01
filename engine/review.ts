@@ -52,16 +52,16 @@ const SHOWN = 6;
 const named = (files: string[]): string => [...files.slice(0, SHOWN), ...(files.length > SHOWN ? [`and ${files.length - SHOWN} more`] : [])].join(', ');
 
 /** What to tell the agent that made the change, and the reviewer it starts. */
-export const briefOf = ({ fill }: Project, base: string, questions: Question[]): string => {
+export const briefOf = ({ fill }: Project, base: string, questions: Question[], since = ''): string => {
   const files = new Set(questions.flatMap((question) => question.files));
   return [
-    `REVIEW YOUR CHANGE. No check can tell whether it keeps ${questions.length === 1 ? 'this tenet' : `these ${questions.length} tenets`}. Do this now, before you say that you are done:`,
+    `REVIEW YOUR CHANGE. No check can tell whether it keeps ${questions.length === 1 ? 'this tenet' : `these ${questions.length} tenets`}. Do this once, now that the work is finished:`,
     '',
     '1. Start a new agent that may only read, and give it steps 2 and 3 with the list below. It did not write the code, so it reads what is there. If you cannot start one, do it yourself and say so.',
-    `2. Read the change: \`git diff ${base.slice(0, 12)}\`, and the files git does not know yet (\`git ls-files -o --exclude-standard\`). Read the code around it where that is needed to judge.`,
+    `2. Read the change: \`git diff ${base.slice(0, 12)}\`, and the files git does not know yet (\`git ls-files -o --exclude-standard\`). Read beyond it only what the change calls, or what calls it, and run no checks or whole test suites: a commit and a push do that.`,
     '3. Go through every tenet below, one by one. Answer each by its id: "holds", or the file and line that break it, with what goes wrong there. Judge only what the change adds or makes worse.',
-    '4. A finding is a claim: confirm each in the code, fix the real ones, and run the checks again.',
-    '5. Run `bunx tenets review --done`. From then on you are asked only about files that change again. Tell the person what was found, and what you did about it.',
+    '4. A finding is a claim: confirm each in the code, and fix the real ones.',
+    `5. Run \`${`bunx tenets review --done ${since}`.trim()}\`. From then on you are asked only about files that change again. Tell the person what was found, and what you did about it.`,
     '',
     `Files in question: ${files.size}`,
     '',
@@ -70,9 +70,9 @@ export const briefOf = ({ fill }: Project, base: string, questions: Question[]):
 };
 
 /** The questions a change still raises: a file that was reviewed raises none until it changes again. */
-export const openReview = (project: Project): { base: string; questions: Question[] } | null => {
+export const openReview = (project: Project, since?: string): { base: string; questions: Question[] } | null => {
   const { root } = project.repo;
-  const change = changeOf(root);
+  const change = changeOf(root, since);
   if (!change) return null;
   const reviewed = reviewedIn(root);
   const open = Object.entries(change.lines).filter(([file]) => reviewed[file] !== hashOf(project, file));
@@ -80,9 +80,9 @@ export const openReview = (project: Project): { base: string; questions: Questio
 };
 
 /** Writes down that the change was reviewed as it is now; answers with how many files that is. */
-export const markReviewed = (project: Project): number => {
+export const markReviewed = (project: Project, since?: string): number => {
   const { root } = project.repo;
-  const files = Object.keys(changeOf(root)?.lines ?? {});
+  const files = Object.keys(changeOf(root, since)?.lines ?? {});
   writeMade(root, RECORD, `${JSON.stringify(Object.fromEntries(files.map((file) => [file, hashOf(project, file)])), null, 2)}\n`);
   return files.length;
 };

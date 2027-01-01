@@ -70,6 +70,12 @@ it('asks no more about a file that was reviewed, until it changes again', () => 
   git('add', '.');
   git('commit', '-qm', 'two');
   expect(open()).toEqual([]);
+  // On the main branch itself a commit takes the change out of sight, unless the one before it is named.
+  write('b.ts', 'committed');
+  git('commit', '-qam', 'three');
+  expect(open()).toEqual([]);
+  expect(openReview(projectOf(diskOf(root), config), 'HEAD~1')?.questions.flatMap(({ files }) => files)).toEqual(['b.ts']);
+  expect(openReview(projectOf(diskOf(root), config), 'no-such-commit')).toBeNull();
   write('b.ts', 'other');
   expect(open()).toEqual(['b.ts']);
   write('node_modules/.tenets/reviewed.json', '{ broken');

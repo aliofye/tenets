@@ -28,11 +28,11 @@ const counted = (findings: Finding[]): Record<string, number> => {
   return inOrder(Object.fromEntries([...new Set(files)].map((file) => [file, files.filter((one) => one === file).length])));
 };
 
-/** What is left once a tenet's old breaks are let past: each file that broke it more often, and each count that can go down. */
-export const beyond = (findings: Finding[], allowed: Record<string, number> = {}): Finding[] => {
+/** What is left once a tenet's old breaks are let past: each file that broke it more often, and each count that can go down. When only a part was looked at, a lower count says nothing. */
+export const beyond = (findings: Finding[], allowed: Record<string, number> = {}, isPart = false): Finding[] => {
   const now = counted(findings);
   const over = findings.filter(({ file }) => file === undefined || (now[file] ?? 0) > (allowed[file] ?? 0));
-  const better = Object.entries(allowed).filter(([file, count]) => (now[file] ?? 0) < count);
+  const better = isPart ? [] : Object.entries(allowed).filter(([file, count]) => (now[file] ?? 0) < count);
   return [
     ...over,
     ...better.map(([file, count]) => ({ file, says: `breaks it ${now[file] ?? 0} times now, not ${count}: \`tenets baseline\` keeps it that way` })),

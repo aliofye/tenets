@@ -1,3 +1,5 @@
 #!/bin/sh
-# Runs the quick checks, so code that breaks a rule never lands.
-exec node_modules/.bin/tenets check --quick
+# Checks the code, and runs the tests that import what changed, so what breaks a rule never lands.
+# Git tells a hook which repo it is in, which would send any git command of the tests to this one: forget it first.
+unset $(git rev-parse --local-env-vars)
+exec node_modules/.bin/tenets check --quick </dev/null

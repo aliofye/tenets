@@ -69,6 +69,30 @@ describe.concurrent('the tool for', () => {
     expect(await projectWith({}).ask('test')).toEqual([]);
     expect(await projectWith(testing(2)).ask('test')).toEqual([]);
     expect(await projectWith(testing(3)).ask('test')).toHaveLength(1);
+    const slow = "import { expect, it } from 'bun:test';\n\nit('a \"late\" one', () => {\n  Bun.sleepSync(1100);\n  expect(1).toBe(1);\n});\n";
+    expect(await projectWith({ 'late.test.ts': slow }).ask('test')).toMatchObject([
+      { file: 'late.test.ts', rule: 'slow-test', says: expect.stringContaining('a "late" one') },
+    ]);
+  });
+
+  it('tests runs only those a change affects, when that is all that is asked', async () => {
+    const failing = (name: string) =>
+      `import { expect, it } from 'bun:test';\nimport { ${name} } from './${name}';\n\nit('${name}', () => expect(${name}).toBe(0));\n`;
+    const files = { 'one.ts': 'export const one = 1;\n', 'two.ts': 'export const two = 2;\n', 'one.test.ts': failing('one'), 'two.test.ts': failing('two') };
+    const { root, project } = projectWith(files);
+    const git = (...args: string[]) => runTool(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], root);
+    const commits = { ...project, onlyAffected: true };
+    const said = async () => (await project.tools.find(({ job }) => job === 'test')?.finds(commits))?.map(({ says }) => says).join('\n');
+    await git('init', '-q');
+    // Before the first commit there is nothing to compare with, so all of them run.
+    const all = await said();
+    for (const file of ['one.test.ts', 'two.test.ts']) expect(all).toContain(file);
+    await git('add', '.');
+    await git('commit', '-qm', 'one');
+    expect(await said()).toBe('');
+    writeFileSync(join(root, 'two.ts'), 'export const two = 3;\n');
+    expect(await said()).toContain('two.test.ts');
+    expect(await said()).not.toContain('one.test.ts');
   });
 
   it('types says where one is wrong, by strict settings it gave the project', async () => {

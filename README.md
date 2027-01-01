@@ -135,10 +135,11 @@ wrong and no other is, and `bunx tenets test` tries the check on it.
 | `maxTextLength` | Long texts inside the code |
 | `filenameCase`, `colocatedTests` | How files are named, and where tests are |
 | `lint` | Any rule `bun lint` has |
+| `slowTests` | Tests that take over a second |
 | `command` | Any command that fails when something is wrong |
 
-**What a check can't tell** is read for. `bun run check` ends by telling the agent to have its diff reviewed, with only the tenets
-that diff puts in question. A tenet narrows when with `review`: the `files` it is about, and what a line that `changes` says. One
+**What a check can't tell** is read for. Once the work is finished, `bunx tenets review` tells the agent to have its diff reviewed,
+with only the tenets that diff puts in question. A tenet narrows when with `review`: the `files` it is about, and what a line that `changes` says. One
 with a check has it too when the check sees only a part.
 
 To let only one folder import something, disallow it everywhere and ignore that folder: `imports({ disallow: ['stripe'], ignores: ['{integrations}/payments'] })`.
@@ -157,8 +158,8 @@ skills for agents. Anyone can make one with `definePack`, in a package of their 
 ## What agents get
 
 `AGENTS.md` gets a section that points at the guides of your packs. Claude Code loads them by itself, and other agents are told
-to open them. A tenet marked ✓ is also a check, so an agent that misses it can't commit. For the rest, `bun run check`
-tells it to have its diff reviewed before it is done, and about what. What only your project knows goes in
+to open them. A tenet marked ✓ is also a check, so an agent that misses it can't commit. For the rest, `bunx tenets review`
+has its diff reviewed once the work is finished, and says about what. What only your project knows goes in
 its own `docs/architecture.md`. Agents also get three skills, in `.agents/skills`:
 
 | Skill | What it does |
@@ -171,10 +172,10 @@ its own `docs/architecture.md`. Agents also get three skills, in `.agents/skills
 
 | Command | What it does |
 |---|---|
-| `bun run check` | Checks what the project holds to. A commit runs the quick checks, and a push all of them |
+| `bun run check` | Checks what the project holds to. A commit checks the code and runs the tests that import what changed. A push and CI run everything |
 | `bun run format` | Lays out every file |
 | `bun run guide` | Prints how code is written here |
-| `bunx tenets review` | Tells the agent to review its diff, for the tenets the diff puts in question and no check can tell. `--done` writes down that it was, `--all` prints every one |
+| `bunx tenets review` | Tells the agent to review its diff, for the tenets the diff puts in question and no check can tell. Name a commit to start from that one. `--done` writes down that it was, `--all` prints every one |
 | `bunx tenets rules` | Lists every lint rule that is on, and the tenet or preset it comes from |
 | `bunx tenets explain <tenet>` | One tenet: why, how, and an example |
 | `bunx tenets baseline` | Lets past what the project breaks today |

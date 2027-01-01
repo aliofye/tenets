@@ -27,7 +27,9 @@ Guidance for anyone working in this repo, people and agents alike. `README.md` s
 
 **To start an app, or take on a new part of the stack,** run `bunx tenets setup` and follow what it prints: it names the tool that makes the files, and what to change after.
 
-**Before you say you are done,** run `bun run format` and `bun run check`. When a check fails, fix the code (`bunx tenets explain <tenet>` shows an example): change a tenet only when the person asks, or the tenet is wrong, and say so.
+**Tenets checks a commit, and stays out of the way until then.** Write the code, try it with the test you are working on, and commit: no need to run `bun run check` yourself. The commit checks the code, and runs the tests that import what changed. Run `bun run format` before it. When it stops you, fix the code (`bunx tenets explain <tenet>` shows an example): change a tenet only when the person asks, or the tenet is wrong, and say so.
 
-**When the check ends in `REVIEW YOUR CHANGE`,** do that review then, as it says, before you say you are done. It lists the tenets no check can tell whether your diff keeps, so a green check alone is not enough.
+**When the whole work is finished,** and not at each commit, run `bunx tenets review` once and do what it says, before you push. It lists the tenets that no check can tell whether your diff keeps.
+
+**If you are not to commit,** run `bunx tenets check --quick` once at the end instead: it is what a commit runs.
 <!-- /tenets -->

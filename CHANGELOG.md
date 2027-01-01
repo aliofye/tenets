@@ -3,6 +3,25 @@
 What each version changes for a project that uses Tenets, and what to do about it. Earlier versions are in the
 [commits](https://github.com/aliofye/tenets/commits/main).
 
+## Unreleased
+
+Tenets checks commits, and stays out of the way in between. Run `bunx tenets link` for the new text in `AGENTS.md`, and put the
+lines of [`pre-commit`](packs/git/files/.githooks/pre-commit.txt) in your own hook.
+
+### Changed
+
+- **Breaking:** a commit also runs the tests, but only the ones that import what changed. A test that reads another file some other way runs at the push. `tenets check --quick` does so too. A push and CI still run everything.
+- The tests run only once every quick check holds, so a mistake the linter sees is told in under a second.
+- `AGENTS.md` no longer asks for `bun run check` before an agent is done: the commit does that. The review is asked for once, when the whole work is finished.
+- `tenets check` no longer prints the whole text for the review, only that there is one to do.
+- A reviewer reads the diff and what it calls, or what calls it, and runs no checks.
+- **Breaking:** for a tool of your own, `incremental` says that it can look at only what a change affects, as `onlyAffected` of the project asks. Without it, a commit leaves that tool for the push, and says so.
+
+### Added
+
+- `tenets review <commit>` starts from that commit, for work that is on the main branch already.
+- `testing/fast-tests` warns of each test that takes over a second, and the check `slowTests` is there for tenets of your own.
+
 ## 0.9.0
 
 An update may turn a green check red. `bunx tenets baseline` lets past what is there today.

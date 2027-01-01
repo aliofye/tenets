@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { check, messageProblems } from './check';
 import { projectOf } from './project';
 import { madeUp } from './repo';
-import type { Config, Tenet } from './types';
+import type { Config, Tenet, Tool } from './types';
 
 const tenet: Tenet = {
   id: 'own/no-bad',
@@ -16,7 +16,7 @@ const FILES = { 'src/one.ts': 'bad', 'src/two.ts': 'bad', 'src/fine.ts': 'good' 
 const said = async (config: Partial<Config>, files: Record<string, string> = FILES) => {
   const log = vi.spyOn(console, 'log').mockReturnValue();
   const project = projectOf(madeUp(files), { packs: [{ name: 'app', about: '', folders: { server: 'src' } }], tenets: [tenet], ...config });
-  const ok = await check(project, true);
+  const ok = await check(project);
   return { ok, text: log.mock.calls.flat().join('\n') };
 };
 
@@ -49,6 +49,32 @@ describe('check', () => {
     const { ok, text } = await said({ tenets: [broken] });
     expect(ok).toBe(false);
     expect(text).toContain('no linter');
+  });
+});
+
+describe('a slow check', () => {
+  const ran = async (files: Record<string, string>, { incremental = false, onlyAffected = false }) => {
+    vi.spyOn(console, 'log').mockReturnValue();
+    const asked: string[] = [];
+    const tests: Tool = { name: 'tests', job: 'test', incremental, finds: async () => [asked.push('tests')].flatMap(() => []) };
+    const slow: Tenet[] = [
+      { id: 'own/tests', says: 'x', why: 'x', check: { slow: true, job: 'test', finds: ({ ask }) => ask('test') } },
+      { id: 'own/network', says: 'x', why: 'x', check: { slow: true, finds: () => [asked.push('network')].flatMap(() => []) } },
+    ];
+    await check(projectOf(madeUp(files), { packs: [], tenets: [tenet, ...slow], tools: { test: tests } }, [], onlyAffected));
+    return asked.toSorted();
+  };
+
+  it('runs once the quick ones hold, and not before', async () => {
+    expect(await ran({ 'src/one.ts': 'good' }, {})).toEqual(['network', 'tests']);
+    expect(await ran(FILES, {})).toEqual([]);
+  });
+
+  it('runs for a commit only when its tool can look at just what changed', async () => {
+    const files = { 'src/one.ts': 'good' };
+    expect(await ran(files, { onlyAffected: true, incremental: true })).toEqual(['tests']);
+    expect(await ran(files, { onlyAffected: true })).toEqual([]);
+    expect(vi.mocked(console.log).mock.calls.flat().join('\n')).toContain('Left for a push: own/tests, own/network');
   });
 });
 
