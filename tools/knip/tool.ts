@@ -8,6 +8,9 @@ const SETTINGS = ['knip.jsonc', 'knip.json', 'knip.ts', 'knip.js', 'knip.config.
 /** A program also starts at a page, whose scripts Bun follows. */
 const START = '{\n  "$schema": "https://unpkg.com/knip@6/schema.json",\n  "entry": ["*.config.ts", "**/*.html"],\n}\n';
 
+/** Where Knip starts when its settings don't say, which a list of one's own takes the place of. */
+const DEFAULT = ['', 'src/'].map((folder) => `${folder}{index,cli,main}.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!`);
+
 /** What Knip's words for a kind of thing mean. The rest are kinds of what a file exports. */
 const SAID: Record<string, (name: string) => string> = {
   files: () => 'nothing uses this file',
@@ -48,7 +51,7 @@ export const knip: Tool = {
     startSettings(project.repo.root, SETTINGS, START);
     leaveOut(project.repo.root, { files: SETTINGS, key: 'ignore' }, ignoredIn(project));
     // What they import is used, though nobody looks at them.
-    leaveOut(project.repo.root, { files: SETTINGS, key: 'entry' }, ignoredIn(project));
+    leaveOut(project.repo.root, { files: SETTINGS, key: 'entry', otherwise: DEFAULT }, ignoredIn(project));
     return [];
   },
 };

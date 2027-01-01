@@ -17,8 +17,19 @@ export const addToList = (text: string, key: string, folders: string[]): string 
   return text.replace(/(^\s*|export default [^{]*)\{/, (start) => `${start}\n  ${name}: [${added.join(', ')}],`);
 };
 
+/** A config's text in which `key` is a list: of the one text that stood there, or of what the tool takes when nothing does. */
+export const withList = (text: string, key: string, otherwise: string[]): string => {
+  if (new RegExp(`\\b${key}\\b["']?\\s*:\\s*\\[`).test(text)) return text;
+  const one = new RegExp(`(\\b${key}\\b["']?\\s*:\\s*)("[^"]*"|'[^']*')`);
+  if (one.test(text)) return text.replace(one, (_, name: string, only: string) => `${name}[${only}]`);
+  const isJson = /^\s*(?:\/\/.*\s*)*\{/.test(text);
+  return text.replace(/(^\s*(?:\/\/.*\s*)*|export default [^{]*)\{/, (start) => `${start}\n  ${isJson ? `"${key}"` : key}: ${JSON.stringify(otherwise)},`);
+};
+
 /** Has a tool leave these folders alone, by the list named `key` in its config, which goes by any of these names. */
-export const leaveOut = (root: string, { files, key }: { files: string[]; key: string }, folders: string[]) => {
+export const leaveOut = (root: string, { files, key, otherwise }: { files: string[]; key: string; otherwise?: string[] }, folders: string[]) => {
   const file = files.map((name) => join(root, name)).find((path) => existsSync(path));
-  if (file) writeFileSync(file, addToList(readFileSync(file, 'utf8'), key, folders));
+  if (!file || folders.length === 0) return;
+  const text = readFileSync(file, 'utf8');
+  writeFileSync(file, addToList(otherwise ? withList(text, key, otherwise) : text, key, folders));
 };
