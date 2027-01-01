@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { ignoredIn } from '../../engine/project';
 import { runTool } from '../../engine/runTool';
 import type { Finding, Tool } from '../../engine/types';
@@ -48,10 +50,15 @@ export const knip: Tool = {
     return ok || findings.length > 0 ? findings : [{ says: said }];
   },
   configure: (project) => {
-    startSettings(project.repo.root, SETTINGS, START);
-    leaveOut(project.repo.root, { files: SETTINGS, key: 'ignore' }, ignoredIn(project));
-    // What they import is used, though nobody looks at them.
-    leaveOut(project.repo.root, { files: SETTINGS, key: 'entry', otherwise: DEFAULT }, ignoredIn(project));
-    return [];
+    const { root } = project.repo;
+    const isTheirs = SETTINGS.some((name) => existsSync(join(root, name)));
+    startSettings(root, SETTINGS, START);
+    const folders = ignoredIn(project);
+    const changed = [
+      ...leaveOut(root, { files: SETTINGS, key: 'ignore' }, folders),
+      // What they import is used, though nobody looks at them.
+      ...leaveOut(root, { files: SETTINGS, key: 'entry', otherwise: DEFAULT }, folders),
+    ];
+    return isTheirs ? [...new Set(changed)] : [];
   },
 };

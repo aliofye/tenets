@@ -12,6 +12,7 @@ import type { Project } from './engine/types';
 import { ALWAYS, PACKS } from './packs/all';
 import { perf } from './perf/perf';
 import { copyHelper, helperList } from './setup/copy';
+import { forgetRepo } from './setup/forgetRepo';
 import { update } from './setup/install';
 import { link, packsNamed, plant, unlisted } from './setup/plant';
 
@@ -39,18 +40,19 @@ const help = () => {
   tenets setup [pack…]           Which tools make the app, and what to change after
   tenets copy [name] [folder]    Give the project a helper, as code of its own
   tenets link                    Point its settings, agents and skills here again
-  tenets update                  Move to the newest version
+  tenets update                  Move to the newest version, and see what it finds
 
 Packs:
 ${packs.map(({ name, about }) => `  ${name.padEnd(14)} ${about}`).join('\n')}`);
 };
 
-const format = async () => {
-  const own = await project();
+const layOut = async (own: Project) => {
   const results = await Promise.all(own.tools.flatMap(({ fix }) => (fix ? [runTool(fix(own), root)] : [])));
   for (const { said } of results.filter(({ ok }) => !ok)) console.error(said);
   if (results.some(({ ok }) => !ok)) process.exitCode = 1;
 };
+
+const format = async () => layOut(await project());
 
 const start = async ([folder, ...packs]: string[]) => {
   if (!folder) return help();
@@ -177,8 +179,12 @@ const COMMANDS: Record<string, (args: string[]) => unknown> = {
   setup,
   copy,
   link: async () => {
-    const changed = link(await project());
-    if (changed.length > 0) console.log(`Changed: ${changed.join(', ')}`);
+    const here = await project();
+    const changed = link(here);
+    if (changed.length === 0) return;
+    console.log(`Changed: ${changed.join(', ')}`);
+    // What was added there is not laid out yet, which the check would stop at.
+    await layOut(here);
   },
   update: () => update(root),
   'commit-msg': commitMessage,
@@ -186,6 +192,7 @@ const COMMANDS: Record<string, (args: string[]) => unknown> = {
 
 const [name = '', ...args] = process.argv.slice(2);
 try {
+  forgetRepo();
   await (COMMANDS[name] ?? help)(args);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

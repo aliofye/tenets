@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fieldsIn, textsOf } from '../engine/json';
@@ -78,7 +78,7 @@ export const install = (root: string, tools: Tool[]) => {
   addPackages(root, [...own, ...tools.flatMap(({ packages = [] }) => packages)]);
 };
 
-/** Moves the project to the newest version of Tenets. */
+/** Moves the project to the newest version of Tenets, and shows what its tenets find there now. */
 export const update = (root: string) => {
   const tags = run(['git', 'ls-remote', '--tags', '--refs', '--sort=-v:refname', `https://github.com/${REPO}.git`, 'v*'], root);
   const newest = /refs\/tags\/(v\S+)/.exec(tags)?.[1];
@@ -88,6 +88,10 @@ export const update = (root: string) => {
   if (newest === before) return console.log(`Tenets is up to date, at ${newest}`);
   addPackages(root, [ownSpec(newest)]);
   // By the version just installed, which may bring guides, skills and settings this one doesn't know.
-  run(['node_modules/.bin/tenets', 'link'], root);
-  return console.log(`Tenets went from ${before} to ${newest}. See what its rules find now: bun check`);
+  const own = 'node_modules/.bin/tenets';
+  run([own, 'link'], root);
+  console.log(`Tenets went from ${before} to ${newest}. What changed: https://github.com/${REPO}/blob/${newest}/CHANGELOG.md\n\nWhat it finds here now:\n`);
+  const { status } = spawnSync(own, ['check'], { cwd: root, stdio: 'inherit' });
+  if (status === 0) return;
+  console.log('\nHave your agent fix these. Too much at once? `bunx tenets baseline` lets them past, and from then on it may only get better');
 };

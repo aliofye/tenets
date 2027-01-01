@@ -26,10 +26,13 @@ export const withList = (text: string, key: string, otherwise: string[]): string
   return text.replace(/(^\s*(?:\/\/.*\s*)*|export default [^{]*)\{/, (start) => `${start}\n  ${isJson ? `"${key}"` : key}: ${JSON.stringify(otherwise)},`);
 };
 
-/** Has a tool leave these folders alone, by the list named `key` in its config, which goes by any of these names. */
-export const leaveOut = (root: string, { files, key, otherwise }: { files: string[]; key: string; otherwise?: string[] }, folders: string[]) => {
-  const file = files.map((name) => join(root, name)).find((path) => existsSync(path));
-  if (!file || folders.length === 0) return;
-  const text = readFileSync(file, 'utf8');
-  writeFileSync(file, addToList(otherwise ? withList(text, key, otherwise) : text, key, folders));
+/** Has a tool leave these folders alone, by the list named `key` in its config, which goes by any of these names. Answers with the name of the config when that changed it. */
+export const leaveOut = (root: string, { files, key, otherwise }: { files: string[]; key: string; otherwise?: string[] }, folders: string[]): string[] => {
+  const name = files.find((one) => existsSync(join(root, one)));
+  if (name === undefined || folders.length === 0) return [];
+  const text = readFileSync(join(root, name), 'utf8');
+  const changed = addToList(otherwise ? withList(text, key, otherwise) : text, key, folders);
+  if (changed === text) return [];
+  writeFileSync(join(root, name), changed);
+  return [name];
 };

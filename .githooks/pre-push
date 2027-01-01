@@ -1,5 +1,3 @@
 #!/bin/sh
 # Runs every check, the tests too, before anything is pushed.
-# Git tells a hook which repo it is in, which would send any git command of the tests to this one: forget it first.
-unset $(git rev-parse --local-env-vars)
-exec bun cli.ts check </dev/null
+exec bun cli.ts check

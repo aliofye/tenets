@@ -3,10 +3,11 @@
 What each version changes for a project that uses Tenets, and what to do about it. Earlier versions are in the
 [commits](https://github.com/aliofye/tenets/commits/main).
 
-## Unreleased
+## 0.10.0
 
-Tenets checks commits, and stays out of the way in between. Run `bunx tenets link` for the new text in `AGENTS.md`, and put the
-lines of [`pre-commit`](packs/git/files/.githooks/pre-commit.txt) in your own hook.
+Tenets checks commits, and stays out of the way in between. Run `bunx tenets update`, then `bun check`, and fix what it finds: the
+hooks you have stay as they are. When your tests take over 10 seconds together, the check now fails. Make them faster, or set
+`testing({ maxSeconds: 20 })`.
 
 ### Changed
 
@@ -16,6 +17,8 @@ lines of [`pre-commit`](packs/git/files/.githooks/pre-commit.txt) in your own ho
 - `tenets check` no longer prints the whole text for the review, only that there is one to do.
 - A reviewer reads the diff and what it calls, or what calls it, and runs no checks.
 - **Breaking:** for a tool of your own, `incremental` says that it can look at only what a change affects, as `onlyAffected` of the project asks. Without it, a commit leaves that tool for the push, and says so.
+- `tenets update` shows what the new version finds, and where to read what changed.
+- `tenets link` lays the files out when it changed one of your settings, so the check has nothing to say of it.
 
 ### Added
 
@@ -27,6 +30,7 @@ lines of [`pre-commit`](packs/git/files/.githooks/pre-commit.txt) in your own ho
 
 ### Fixed
 
+- A commit never points the git commands of your tests at the repo it is made in, whatever your hook says. Git tells a hook which repo that is, and a test that makes a repo of its own could have added to your commit.
 - `typescript/no-unused-code` follows a page to its scripts, as Bun does, so a React app that a server imports as HTML is no longer called unused. What shadcn wrote uses its packages. In a project you have already, add `"**/*.html"` to `entry` in `knip.jsonc`. Settings without a list of entries get Knip's own, so none of them is lost.
 
 ## 0.9.0
