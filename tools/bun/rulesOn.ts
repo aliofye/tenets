@@ -1,4 +1,5 @@
 import { MADE, writeMade } from '../../engine/guide';
+import { runtime } from '../../engine/runtime';
 import type { Project, RuleOn } from '../../engine/types';
 import { lintOf, ruleSettings } from './ruleSettings';
 import { runBun } from './runBun';
@@ -25,7 +26,7 @@ const settingsIn = (text: string): Settings => {
 
 /** What the project sets for itself, which comes on top. */
 const ownRules = ({ repo }: Project): Rules => {
-  const { lint } = Bun.TOML.parse(repo.read('bunfig.toml') ?? '') as { lint?: Settings };
+  const { lint } = runtime.TOML.parse(repo.read('bunfig.toml') ?? '') as { lint?: Settings };
   return lint?.rules ?? {};
 };
 

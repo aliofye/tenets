@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from '
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runTool } from '../../engine/runTool';
+import { runtime } from '../../engine/runtime';
 import type { AffectedTests, Finding, Project, Repo, Span, Tool } from '../../engine/types';
 import { copyOf } from './copyOf';
 import { patternsFor, readMutants, sampled } from './mutants';
@@ -25,7 +26,7 @@ const deadline = (seconds: number): { stop: AbortSignal; done: () => void } => {
   return { stop: AbortSignal.any([AbortSignal.timeout(seconds * 1000), person.signal]), done };
 };
 
-const settingsFor = (folder: string, more: { command: string; mutate: string[]; concurrency: number }): string => {
+const settingsFor = (folder: string, more: { command: string; mutate: string[]; concurrency: number; timeoutMS: number }): string => {
   const file = join(folder, 'stryker.json');
   const { command, ...rest } = more;
   const config = {
@@ -33,7 +34,6 @@ const settingsFor = (folder: string, more: { command: string; mutate: string[]; 
     testRunner: 'command',
     commandRunner: { command },
     mutator: { excludedMutations: QUIET },
-    timeoutMS: 2000,
     reporters: ['event-recorder'],
     eventReporter: { baseDir: join(folder, 'events') },
     tempDirName: join(folder, 'originals'),
@@ -55,6 +55,9 @@ const workersFor = async ({ command, workers }: { command: string; workers: numb
   return 1;
 };
 
+/** How much longer than on a quiet computer the tests may take, many runs side by side, before a bug counts as one that never ends. */
+const patienceFor = (seconds: number): number => Math.ceil(2000 + seconds * 10_000);
+
 type Limits = { seconds: number; workers: number };
 type Work = { root: string; spans: Span[]; tests: AffectedTests; limits: Limits };
 
@@ -63,16 +66,18 @@ const mutate = async ({ root, spans, tests: { command, seconds }, limits }: Work
   const copy = await copyOf(root, join(folder, 'copy'), stop);
   const concurrency = await workersFor({ command, workers: limits.workers }, copy, stop);
   const some = sampled(spans, Math.max(1, Math.floor((limits.seconds * concurrency) / (seconds + 0.3))));
-  const { ok, said } = await runTool(['stryker', 'run', settingsFor(folder, { command, mutate: patternsFor(some), concurrency })], copy, stop);
+  const settings = settingsFor(folder, { command, mutate: patternsFor(some), concurrency, timeoutMS: patienceFor(seconds) });
+  const { ok, said } = await runTool(['stryker', 'run', settings], copy, stop);
   if (!ok && !stop.aborted) throw new Error(`Stryker did not finish, so nothing is known of the tests:\n${said.slice(-1500)}`);
-  const { tried, unnoticed } = readMutants(join(folder, 'events'), { copy, root, spans });
+  const { tried, unnoticed, unknown } = readMutants(join(folder, 'events'), { copy, root, spans });
   const isPart = stop.aborted || some !== spans;
-  return [...unnoticed, ...(isPart ? [{ says: `there was time for ${tried} bugs, in only a part of the change` }] : [])];
+  const late = unknown > 0 ? [{ says: `${unknown} bugs ran out of time, so nothing is known of them` }] : [];
+  return [...unnoticed, ...late, ...(isPart ? [{ says: `there was time for ${tried} bugs, in only a part of the change` }] : [])];
 };
 
 /** Whether a file has code that runs, and not only types. */
 const isCode = ({ root }: Repo, file: string): boolean =>
-  new Bun.Transpiler({ loader: 'tsx' })
+  new runtime.Transpiler({ loader: file.endsWith('x') ? 'tsx' : 'ts' })
     .transformSync(readFileSync(join(root, file), 'utf8'))
     .replace(/export \{\s*\};?/g, '')
     .trim() !== '';

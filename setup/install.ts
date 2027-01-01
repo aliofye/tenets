@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fieldsIn, textsOf } from '../engine/json';
+import { runtime } from '../engine/runtime';
 import type { Tool } from '../engine/types';
 
 type Package = {
@@ -63,6 +64,11 @@ const addPackages = (root: string, packages: string[]) => {
   if (missing.length === 0) return;
   const [, add] = MANAGERS.find(([lock]) => existsSync(join(root, lock))) ?? ['', ['bun', 'add']];
   console.log(`Installing ${missing.join(', ')}`);
+  const [manager = ''] = add;
+  if (runtime.which(manager) === null)
+    throw new Error(
+      `This project installs its packages with ${manager}, by its lock file, and ${manager} is not on this computer: install it, and run this again`,
+    );
   run([...add, '-D', ...missing], root);
 };
 
@@ -89,7 +95,8 @@ export const update = (root: string) => {
   addPackages(root, [ownSpec(newest)]);
   // By the version just installed, which may bring guides, skills and settings this one doesn't know.
   const own = 'node_modules/.bin/tenets';
-  run([own, 'link'], root);
+  const linked = run([own, 'link'], root);
+  if (linked) console.log(linked);
   console.log(`Tenets went from ${before} to ${newest}. What changed: https://github.com/${REPO}/blob/${newest}/CHANGELOG.md\n\nWhat it finds here now:\n`);
   const { status } = spawnSync(own, ['check'], { cwd: root, stdio: 'inherit' });
   if (status === 0) return;

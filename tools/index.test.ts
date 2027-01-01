@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it, setDefaultTimeout } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { projectOf } from '../engine/project';
@@ -67,6 +67,24 @@ describe.concurrent('the tool for', () => {
     expect(await projectWith(files, [shadcn()]).ask('unused')).toEqual([]);
   });
 
+  it('unused code reads the report of an older Knip that the project has', async () => {
+    const report = { files: ['orphan.ts'], issues: [{ file: 'package.json', optionalPeerDependencies: [{ name: 'left' }], enumMembers: {}, exports: [] }] };
+    // Its own `.bin` is looked in first, as for a Knip of its own.
+    const { root, ask } = projectWith({});
+    unlinkSync(join(root, 'node_modules/.bin'));
+    mkdirSync(join(root, 'node_modules/.bin'));
+    writeFileSync(join(root, 'node_modules/.bin/knip'), `#!/bin/sh\necho '${JSON.stringify(report)}'\nexit 1\n`, { mode: 0o755 });
+    expect(await ask('unused')).toEqual([
+      { file: 'orphan.ts', says: 'nothing uses this file' },
+      { file: 'package.json', says: 'uses left, which package.json names only as an optional peer' },
+    ]);
+  });
+
+  it('formatting leaves the file of old breaks alone, whose layout is its own', async () => {
+    const { ask } = projectWith({ 'tenets.baseline.json': '{\n      "own/one": { "a.ts": 1 } }\n' });
+    expect((await ask('format')).map(({ file }) => file)).not.toContain('tenets.baseline.json');
+  });
+
   it('linting names every rule that is on, and what turned it on', async () => {
     const { project } = projectWith({ 'bunfig.toml': '[lint.rules]\nno-debugger = "off"\nno-alert = "error"\n' });
     const on = new Map((await rulesOf(project)).map(({ name, from }) => [name, from]));
@@ -123,6 +141,21 @@ describe.concurrent('the tool for', () => {
     const besides = projectWith({ ...files, 'package.json': '{ "name": "samples", "type": "module", "devDependencies": { "eslint": "9.0.0" } }\n' });
     expect(await besides.ask('lint')).toEqual([]);
     expect((await projectWith(files).ask('lint')).map(({ file }) => file)).toEqual(['two.ts']);
+  });
+
+  it('types finds nothing wrong in Tenets for a project without the types of Bun', async () => {
+    const ours = join(import.meta.dirname, '..');
+    const files = ['index.ts', 'packs/index.ts', 'checks/index.ts', 'tools/index.ts'].map((file) => join(ours, file));
+    const compilerOptions = {
+      module: 'Preserve',
+      target: 'ES2023',
+      skipLibCheck: true,
+      noEmit: true,
+      allowImportingTsExtensions: true,
+      types: ['node'],
+      typeRoots: [join(ours, 'node_modules/@types')],
+    };
+    expect(await projectWith({ 'tsconfig.json': JSON.stringify({ compilerOptions, files }) }).ask('types')).toEqual([]);
   });
 
   it('a job keeps to the settings file a project has', () => {

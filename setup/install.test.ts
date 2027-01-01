@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'bun:test';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { home, packsTenets, run, tenets } from './tests/planting';
 
@@ -63,6 +63,22 @@ describe('tenets add', () => {
     expect((await own('check', '--quick')).ok).toBe(true);
     writeFileSync(join(project, 'src/three.ts'), 'export let three = 3;\n');
     expect((await own('check', '--quick')).said).toContain('src/three.ts:1');
+  });
+
+  it('lays out the settings a link changed, and leaves unfinished work alone', async () => {
+    const [settings, unfinished] = [join(project, 'knip.jsonc'), join(project, 'src/unfinished.ts')];
+    const before = readFileSync(settings, 'utf8');
+    writeFileSync(settings, '{"entry": [ "src/one.ts" ],\n      "ignore": [ ]}\n');
+    writeFileSync(unfinished, 'export   const half = {');
+    try {
+      const { ok, said } = await run(project, 'node_modules/.bin/tenets', 'link');
+      expect([ok, said.trim()]).toEqual([true, 'Changed: knip.jsonc']);
+      expect(readFileSync(settings, 'utf8')).toMatch(/^\{\n  "entry": \["src\/one\.ts", "/);
+      expect(readFileSync(unfinished, 'utf8')).toBe('export   const half = {');
+    } finally {
+      writeFileSync(settings, before);
+      rmSync(unfinished);
+    }
   });
 
   it('says how to make a part the project takes on later', async () => {

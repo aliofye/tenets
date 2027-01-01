@@ -21,7 +21,7 @@ hooks you have stay as they are. When your tests take over 10 seconds together, 
 - A reviewer reads the diff and what it calls, or what calls it, and runs no checks.
 - **Breaking:** for a tool of your own, `incremental` says that it can look at only what a change affects, as `onlyAffected` of the project asks. Without it, a commit leaves that tool for the push, and says so.
 - `tenets update` shows what the new version finds, and where to read what changed.
-- `tenets link` lays the files out when it changed one of your settings, so the check has nothing to say of it.
+- `tenets link` lays out a settings file of yours that it changed, and no other.
 
 ### Added
 

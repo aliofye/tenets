@@ -5,6 +5,8 @@ import { typescript } from '../typescript/pack';
 
 const nielsen = (name: string, page: string): Source => ({ name: `Nielsen Norman Group, ${name}`, url: `https://www.nngroup.com/articles/${page}/` });
 const SCREENS = ['**/*.tsx', '**/*.jsx'];
+/** A component shown by itself, to whoever builds the app. */
+const STORIES = ['**/*.stories.tsx', '**/*.stories.jsx'];
 
 /** A colour by its looks instead of by what it is for: `bg-red-500`, `text-white`, `border-[#eee]`. */
 const RAW_COLOUR =
@@ -28,7 +30,7 @@ const tenets: Tenet[] = [
     why: 'Everyone presses the wrong button one day. Who is asked every time stops reading the question',
     how: 'Offer undo where you can. Otherwise ask in a dialog of the app itself that names what goes, with a button that says what it does, such as "Delete link". `confirm()` and `alert()` of the browser say neither',
     source: [nielsen('Confirmation Dialogs', 'confirmation-dialog'), eslint('no-alert')],
-    check: lint({ 'no-alert': 'error' }, { files: SCREENS, ignoreTests: true }),
+    check: lint({ 'no-alert': 'error' }, { files: SCREENS, ignores: STORIES, ignoreTests: true }),
     review: { files: SCREENS, changes: /delete|remove|discard|reset|cancel/i },
     example: {
       'web/Remove.tsx':

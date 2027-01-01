@@ -18,22 +18,36 @@ const SAID: Record<string, (name: string) => string> = {
   files: () => 'nothing uses this file',
   dependencies: (name) => `nothing uses the package ${name}`,
   devDependencies: (name) => `nothing uses the package ${name}`,
+  optionalPeerDependencies: (name) => `uses ${name}, which package.json names only as an optional peer`,
   unlisted: (name) => `uses ${name}, which package.json lacks`,
   binaries: (name) => `runs ${name}, which no package here brings`,
   unresolved: (name) => `imports ${name}, which is not there`,
 };
 
 type Item = { name: string; line?: number };
-type Issue = { file: string } & Record<string, Item[] | string>;
+/** Knip 5 gives the enums as an object, and the files nobody uses beside the issues. A project with its own Knip has that one run. */
+type Kind = (Item | Item[])[] | Record<string, Item[]>;
+type Issue = { file: string } & Record<string, Kind | string>;
+type Report = { files?: string[]; issues: Issue[] };
+
+const itemsOf = (items: Kind | string): Item[] => (typeof items === 'string' ? [] : Object.values(items).flat());
 
 const findingsOf = ({ file, ...kinds }: Issue): Finding[] =>
   Object.entries(kinds).flatMap(([kind, items]) =>
     // One thing exported by two names comes as a list of them.
-    (typeof items === 'string' ? [] : items).flat().map(({ name, line }) => {
+    itemsOf(items).map(({ name, line }) => {
       const says = SAID[kind]?.(name) ?? `nothing else uses ${name}`;
       return { file, ...(line === undefined ? {} : { line }), says };
     }),
   );
+
+const reportIn = (said: string): Finding[] => {
+  const line = said.split('\n').find((one) => /^\{"(?:files|issues)"/.test(one));
+  if (line === undefined) return [];
+  // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the part of Knip's report that is read.
+  const { files = [], issues } = JSON.parse(line) as Report;
+  return [...files.map((file) => ({ file, says: 'nothing uses this file' })), ...issues.flatMap(findingsOf)];
+};
 
 export const knip: Tool = {
   name: 'knip',
@@ -42,10 +56,7 @@ export const knip: Tool = {
   settings: SETTINGS,
   finds: async ({ repo }) => {
     const { ok, said } = await runTool(['knip', '--no-progress', '--reporter', 'json'], repo.root);
-    const report = said.split('\n').find((line) => line.startsWith('{"issues"'));
-    // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the part of Knip's report that is read.
-    const issues = report === undefined ? [] : (JSON.parse(report) as { issues: Issue[] }).issues;
-    const findings = issues.flatMap(findingsOf);
+    const findings = reportIn(said);
     // It also fails over its own settings, and says so in words.
     return ok || findings.length > 0 ? findings : [{ says: said }];
   },

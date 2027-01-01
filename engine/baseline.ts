@@ -9,10 +9,11 @@ import type { Finding } from './types';
  */
 export type Baseline = Record<string, Record<string, number>>;
 
-const FILE = 'tenets.baseline.json';
+/** The file it is kept in, which only Tenets writes. */
+export const BASELINE = 'tenets.baseline.json';
 
 export const readBaseline = (root: string): Baseline | null => {
-  const file = join(root, FILE);
+  const file = join(root, BASELINE);
   if (!existsSync(file)) return null;
   return Object.fromEntries(Object.entries(fieldsIn(readFileSync(file, 'utf8'))).map(([id, files]) => [id, countsOf(files)]));
 };
@@ -20,7 +21,7 @@ export const readBaseline = (root: string): Baseline | null => {
 const inOrder = <Value>(record: Record<string, Value>): Record<string, Value> =>
   Object.fromEntries(Object.entries(record).toSorted(([one], [two]) => (one < two ? -1 : 1)));
 
-export const writeBaseline = (root: string, baseline: Baseline) => writeFileSync(join(root, FILE), `${JSON.stringify(inOrder(baseline), null, 2)}\n`);
+export const writeBaseline = (root: string, baseline: Baseline) => writeFileSync(join(root, BASELINE), `${JSON.stringify(inOrder(baseline), null, 2)}\n`);
 
 /** How often each file breaks a tenet. */
 const counted = (findings: Finding[]): Record<string, number> => {

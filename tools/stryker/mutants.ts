@@ -45,8 +45,11 @@ const triedIn = (events: string): Mutant[] => {
   });
 };
 
-/** How many bugs were tried in these lines, and those no test noticed: one for a line, since a second there says nothing new. */
-export const readMutants = (events: string, { copy, root, spans }: { copy: string; root: string; spans: Span[] }): { tried: number; unnoticed: Finding[] } => {
+/** How many bugs were tried in these lines, how many ran out of time, which a busy computer does too, and those no test noticed: one for a line, since a second there says nothing new. */
+export const readMutants = (
+  events: string,
+  { copy, root, spans }: { copy: string; root: string; spans: Span[] },
+): { tried: number; unknown: number; unnoticed: Finding[] } => {
   const all = triedIn(events).map((mutant) => ({ ...mutant, file: relative(copy, mutant.fileName), line: mutant.location.start.line }));
   const own = all.filter(({ file, line }) => spans.some((span) => span.file === file && span.from <= line && line <= span.to));
   const alive = own.filter(({ status }) => status === 'Survived' || status === 'NoCoverage');
@@ -57,5 +60,6 @@ export const readMutants = (events: string, { copy, root, spans }: { copy: strin
       const was = textAt(readFileSync(join(root, file), 'utf8'), location);
       return { file, line, says: `no test failed with \`${shortened(replacement)}\` instead of \`${shortened(was)}\`` };
     });
-  return { tried: own.length, unnoticed };
+  const unknown = own.filter(({ status }) => status === 'Timeout').length;
+  return { tried: own.length - unknown, unknown, unnoticed };
 };

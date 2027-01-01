@@ -104,7 +104,10 @@ describe.concurrent('a review', () => {
   }, 60_000);
 
   it('names the code no test imports, and asks for no test of types', async () => {
-    const found = await reviewed({}, { 'types.ts': 'export type Price = { total: number };\n', 'price.ts': 'export const free = 50;\n' });
+    const found = await reviewed(
+      {},
+      { 'types.ts': 'export type Price = { total: number };\n', 'price.ts': 'export const same = <T>(value: unknown): T => <T>value;\n' },
+    );
     expect(found).toEqual([{ file: 'price.ts', says: 'no test imports it' }]);
   }, 60_000);
 });

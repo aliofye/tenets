@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { BASELINE } from '../../engine/baseline';
 import { ignoredIn } from '../../engine/project';
 import type { Project, Tool } from '../../engine/types';
 import { addToTable, withTables } from '../../setup/tomlFile';
@@ -12,14 +13,14 @@ const START = '[fmt]\nignorePatterns = ["**/*.md", "**/*.css"]\n';
 
 const FMT = ['fmt', '--no-script'];
 
-/** Everything but what a tool wrote, whichever settings the project has. */
-const filesOf = (project: Project): string[] => ['.', ...ignoredIn(project).map((folder) => `!**/${folder}/**`)];
+/** Everything but what a tool or Tenets itself wrote, whichever settings the project has. */
+const filesOf = (project: Project): string[] => ['.', `!${BASELINE}`, ...ignoredIn(project).map((folder) => `!**/${folder}/**`)];
 
 export const fmt: Tool = {
   name: 'bun fmt',
   job: 'format',
   settings: [CONFIG, ...OTHERS],
-  fix: (project) => ['bun', ...FMT, ...filesOf(project)],
+  fix: (project, files) => ['bun', ...FMT, ...(files ?? filesOf(project))],
   finds: async (project) => {
     const { ok, said } = await runBun([...FMT, '--list-different', ...filesOf(project)], project.repo.root);
     if (ok) return [];

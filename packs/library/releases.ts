@@ -18,8 +18,12 @@ export const changelogMissing = (): Check => ({
   },
 });
 
-/** The lines that hand a token of npm's to a workflow that publishes. One that only installs may need it to read. */
+/** The lines that hand a token of npm's to a workflow that publishes. One that only installs may need it to read, and an empty one hands over nothing. */
 export const publishTokens = (source: string): number[] =>
   /\bpublish\b/.test(source)
-    ? source.split('\n').flatMap((line, index) => (/^(?!\s*#).*\b(?:NPM_TOKEN|NODE_AUTH_TOKEN|_authToken)\b(?!.*GITHUB_TOKEN)/.test(line) ? [index + 1] : []))
+    ? source
+        .split('\n')
+        .flatMap((line, index) =>
+          /^(?!\s*#).*\b(?:NPM_TOKEN|NODE_AUTH_TOKEN|_authToken)\b(?!.*GITHUB_TOKEN)(?!\s*[:=]\s*(?:""|'')(?:\s|$))/.test(line) ? [index + 1] : [],
+        )
     : [];

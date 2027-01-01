@@ -83,7 +83,10 @@ const tenets: Tenet[] = [
     ],
     check: lines({ pattern: publishTokens, files: ['.github'], inTexts: true }),
     review: { files: ['.github'], changes: /publish/ },
-    example: { '.github/workflows/release.yml': 'run: npm publish\nenv:\n  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} # ✗\npermissions:\n  id-token: write\n' },
+    example: {
+      '.github/workflows/release.yml': 'run: npm publish\nenv:\n  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} # ✗\npermissions:\n  id-token: write\n',
+      '.github/workflows/other.yml': 'run: NODE_AUTH_TOKEN="" npm publish --provenance\npermissions:\n  id-token: write\n',
+    },
   },
 ];
 

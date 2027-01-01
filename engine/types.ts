@@ -140,8 +140,8 @@ export type Tool = {
   affectedSince?: (root: string, base: string, stop: AbortSignal) => Promise<AffectedTests>;
   /** The rules it has on, for `tenets rules`. */
   rules?: (project: Project) => Promise<RuleOn[]>;
-  /** The command that puts right what it finds, for `tenets format`. */
-  fix?: (project: Project) => string[];
+  /** The command that puts right what it finds, for `tenets format`: everywhere, or only in these files. */
+  fix?: (project: Project, files?: string[]) => string[];
   /** The packages of Tenets' own that it runs, which `bun run fresh` keeps current together. */
   runs?: string[];
   /** Packages the project needs for it. */

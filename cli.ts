@@ -44,13 +44,19 @@ Packs:
 ${packs.map(({ name, about }) => `  ${name.padEnd(14)} ${about}`).join('\n')}`);
 };
 
-const layOut = async (own: Project) => {
+const format = async () => {
+  const own = await project();
   const results = await Promise.all(own.tools.flatMap(({ fix }) => (fix ? [runTool(fix(own), root)] : [])));
   for (const { said } of results.filter(({ ok }) => !ok)) console.error(said);
   if (results.some(({ ok }) => !ok)) process.exitCode = 1;
 };
 
-const format = async () => layOut(await project());
+/** Lays out the settings a link changed, and nothing else, since someone may be at work on the rest. An install goes on when it cannot. */
+const layOut = async (own: Project, files: string[]) => {
+  const fixes = own.tools.flatMap(({ job, fix }) => (job === 'format' && fix ? [fix(own, files)] : []));
+  for (const { ok, said } of await Promise.all(fixes.map((fix) => runTool(fix, root))))
+    if (!ok) console.log(`Not laid out, so run \`bun run format\`: ${said}`);
+};
 
 const start = async ([folder, ...packs]: string[]) => {
   if (!folder) return help();
@@ -179,7 +185,7 @@ const COMMANDS: Record<string, (args: string[]) => unknown> = {
     if (changed.length === 0) return;
     console.log(`Changed: ${changed.join(', ')}`);
     // What was added there is not laid out yet, which the check would stop at.
-    await layOut(here);
+    await layOut(here, changed);
   },
   update: () => update(root),
   'commit-msg': commitMessage,
