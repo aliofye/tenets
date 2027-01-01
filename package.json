@@ -18,7 +18,8 @@
     "perf",
     "helpers",
     "!**/*.test.ts",
-    "!**/*.test.js"
+    "!**/*.test.js",
+    "!setup/tests"
   ],
   "type": "module",
   "exports": {
