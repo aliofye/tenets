@@ -20,7 +20,8 @@ const sourced: Check = {
 
 /** Tenets holds to its own tenets. */
 export default defineTenets({
-  packs: [typescript(), style(), library(), security(), testing()],
+  // Its tests install real packages and start the real tools, as whoever uses it does.
+  packs: [typescript(), style(), library(), security(), testing({ maxSeconds: 20 })],
   folders: { shared: false },
   rules: {
     'architecture/parse-dont-validate': {

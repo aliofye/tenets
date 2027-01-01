@@ -1,4 +1,4 @@
-import { lines, lint, slowTests, TESTS } from '../../checks';
+import { lines, lint, slowTestRun, slowTests, TESTS } from '../../checks';
 import type { Pack, Source, Tenet } from '../../engine/types';
 import { typescript } from '../typescript/pack';
 import { pyramid, regression, sharedState } from './suite';
@@ -188,11 +188,25 @@ const tenets: Tenet[] = [
   },
 ];
 
-export const testing = (): Pack => ({
+type TestingOptions = {
+  /** All of them together. */
+  maxSeconds?: number;
+};
+
+const fastRun = (maxSeconds: number): Tenet => ({
+  id: 'testing/fast-test-run',
+  says: 'All the tests together run in seconds',
+  why: 'They run at every commit and push, so slow ones hold up everyone, and are soon run less or skipped',
+  how: 'Begin with the slowest files. Make what each test sets up, such as a repo or a database, once, and copy it. Split a file whose tests wait for each other, since files run side by side. A project that really needs longer gives the pack another limit in tenets.config.ts, as in `testing({ maxSeconds: 20 })`',
+  source: { name: 'Fowler, Unit Test: Speed', url: 'https://martinfowler.com/bliki/UnitTest.html' },
+  check: slowTestRun(maxSeconds),
+});
+
+export const testing = ({ maxSeconds = 10 }: TestingOptions = {}): Pack => ({
   name: 'testing',
   about: 'Tests that fail when something is broken, and only then',
   directory: import.meta.dirname,
   needs: [typescript()],
   detects: { packages: ['@testing-library/react', '@playwright/test'] },
-  tenets,
+  tenets: [...tenets, fastRun(maxSeconds)],
 });

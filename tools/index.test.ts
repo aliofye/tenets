@@ -7,7 +7,7 @@ import { madeUp } from '../engine/repo';
 import { rulesOf } from '../engine/ruleList';
 import { runTool } from '../engine/runTool';
 import type { Files, Job } from '../engine/types';
-import { style } from '../packs';
+import { style, testing } from '../packs';
 
 // What holds any tool that does one of these jobs, today's or the next. What a linter has to find is in the packs' examples.
 const PACKAGE = join(import.meta.dirname, '..');
@@ -65,10 +65,10 @@ describe.concurrent('the tool for', () => {
   });
 
   it('tests runs them, and says when one fails', async () => {
-    const testing = (result: number) => ({ 'sum.test.ts': `import { expect, it } from 'bun:test';\n\nit('adds', () => expect(1 + 1).toBe(${result}));\n` });
+    const adding = (result: number) => ({ 'sum.test.ts': `import { expect, it } from 'bun:test';\n\nit('adds', () => expect(1 + 1).toBe(${result}));\n` });
     expect(await projectWith({}).ask('test')).toEqual([]);
-    expect(await projectWith(testing(2)).ask('test')).toEqual([]);
-    expect(await projectWith(testing(3)).ask('test')).toHaveLength(1);
+    expect(await projectWith(adding(2)).ask('test')).toEqual([]);
+    expect(await projectWith(adding(3)).ask('test')).toHaveLength(1);
     const slow = "import { expect, it } from 'bun:test';\n\nit('a \"late\" one', () => {\n  Bun.sleepSync(1100);\n  expect(1).toBe(1);\n});\n";
     expect(await projectWith({ 'late.test.ts': slow }).ask('test')).toMatchObject([
       { file: 'late.test.ts', rule: 'slow-test', says: expect.stringContaining('a "late" one') },
@@ -115,4 +115,26 @@ describe.concurrent('the tool for', () => {
     const { root } = projectWith({ '.prettierrc.json': '{ "singleQuote": false }\n' });
     expect(existsSync(join(root, 'bunfig.toml'))).toBe(false);
   });
+});
+
+// By itself, since it changes what the other tests would see of the computer.
+it('the tests may take as long as the testing pack says, and it names the files that took longest, but not on CI', async () => {
+  const test = (setup: string) => `import { beforeAll, expect, it } from 'bun:test';\n\nbeforeAll(() => ${setup});\nit('adds', () => expect(1 + 1).toBe(2));\n`;
+  const { root } = projectWith({ 'quick.test.ts': test('{}'), 'setup.test.ts': test('Bun.sleepSync(300)') });
+  const broken = async (maxSeconds: number) => {
+    const limited = projectOf({ ...madeUp({}), root }, { packs: [testing({ maxSeconds })] });
+    const checks = ['testing/fast-test-run', 'typescript/tests-pass'].map((id) => limited.tenets.find((tenet) => tenet.id === id)?.check);
+    return Promise.all(checks.flatMap((one) => one ?? []).map(async ({ finds }) => finds(limited.repo)));
+  };
+  const { CI } = process.env;
+  try {
+    process.env['CI'] = '';
+    expect(await broken(0.1)).toMatchObject([[{ says: expect.stringMatching(/may take 0\.1s[^]*setup\.test\.ts[^]*quick\.test\.ts/) }], []]);
+    expect(await broken(60)).toEqual([[], []]);
+    process.env['CI'] = 'true';
+    expect(await broken(0.1)).toEqual([[], []]);
+  } finally {
+    if (CI === undefined) delete process.env['CI'];
+    else process.env['CI'] = CI;
+  }
 });

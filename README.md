@@ -136,6 +136,7 @@ wrong and no other is, and `bunx tenets test` tries the check on it.
 | `filenameCase`, `colocatedTests` | How files are named, and where tests are |
 | `lint` | Any rule `bun lint` has |
 | `slowTests` | Tests that take over a second |
+| `slowTestRun` | All the tests together taking longer than the seconds you give it |
 | `command` | Any command that fails when something is wrong |
 
 **What a check can't tell** is read for. Once the work is finished, `bunx tenets review` tells the agent to have its diff reviewed,

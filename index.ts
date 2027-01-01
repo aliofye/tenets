@@ -33,3 +33,4 @@ export const definePack = (pack: Pack): Pack => pack;
 
 /** A tool that does a job in place of the one Tenets brings. */
 export const defineTool = (tool: Tool): Tool => tool;
+export { SLOW_TEST, SLOW_TEST_RUN } from './engine/types';

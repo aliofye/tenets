@@ -170,6 +170,7 @@ export const SINS: Record<string, string> = {
   'testing/no-disabled-tests': 'skip a test and forget it',
   'testing/expect-expect': 'test nothing',
   'testing/fast-tests': 'wait three seconds in every test',
+  'testing/fast-test-run': 'go for a coffee while the tests run',
   'testing/prefer-real-implementations': 'mock everything',
   'testing/isolated-tests': 'make tests lean on each other',
   'testing/test-pyramid': 'test it all in a browser',

@@ -18,6 +18,8 @@ export type Finding = {
   says: string;
   /** The rule of the tool's that found it, when a tenet names that rule. */
   rule?: string;
+  /** How long it took, for a limit to compare. */
+  seconds?: number;
 };
 
 /** What a check sees of a project. It never reads the disk itself, so an example can stand in for a project. */
@@ -57,6 +59,8 @@ export type Check = {
   job?: Job;
   /** Looks at a commit's message, in the file `COMMIT_MSG`, as the commit is made. */
   onCommit?: boolean;
+  /** For the tool for tests, which names `SLOW_TEST_RUN` when all of them together take longer. */
+  maxSeconds?: number;
   /** For the linter, which needs every tenet's rules before it runs. */
   lint?: LintRules;
 };
@@ -106,6 +110,8 @@ export type Tenet = {
 
 /** The rule a tool for tests names for one that takes over a second. */
 export const SLOW_TEST = 'slow-test';
+/** The rule it names when all of them together take longer than a check's `maxSeconds`. */
+export const SLOW_TEST_RUN = 'slow-test-run';
 
 /** Work a tool does for the project, which another tool could take over. */
 export type Job = 'lint' | 'format' | 'unused' | 'test' | 'types';
