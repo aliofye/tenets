@@ -13,5 +13,15 @@ it('starts the list, and the import', () => {
   expect(withPacks('export default defineTenets({\n  packs: [],\n});\n', ['hono'])).toBe(
     "import { hono } from '@aliofye/tenets/packs';\nexport default defineTenets({\n  packs: [hono()],\n});\n",
   );
-  expect(() => withPacks('export default {};', ['hono'])).toThrow('no `packs` list');
+  expect(withPacks("import {} from '@aliofye/tenets/packs';\nexport default defineTenets({ packs: [] });\n", ['hono'])).toBe(
+    "import { hono } from '@aliofye/tenets/packs';\nexport default defineTenets({ packs: [hono()] });\n",
+  );
+  expect(withPacks('export default {};', ['hono'])).toBeUndefined();
+});
+
+it('adds beside comments, and to a folder or a list of any name', () => {
+  const from = "from '@aliofye/tenets/packs';";
+  expect(
+    withPacks(`import {\n  style, // ours\n} ${from}\nconst mine = [style()];\nexport default { packs: mine, folders: { server: 'api' } };\n`, ['server']),
+  ).toBe(`import {\n  style, server, // ours\n} ${from}\nconst mine = [server(), style()];\nexport default { packs: mine, folders: { server: 'api' } };\n`);
 });

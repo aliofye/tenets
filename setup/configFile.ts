@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { edited, importsIn, namesIn, optionValue, type Source, sourceOf } from './configSource';
 
-const PACKS = '@aliofye/tenets/packs';
+export const PACKS = '@aliofye/tenets/packs';
 const START = `import { defineTenets } from '@aliofye/tenets';
 import {} from '${PACKS}';
 
@@ -10,30 +11,38 @@ export default defineTenets({
   packs: [],
 });
 `;
-const IMPORT = new RegExp(`import\\s*\\{([^}]*)\\}\\s*from\\s*(['"])${PACKS}\\2`);
-const LIST = /\bpacks\s*:\s*\[\s*/;
 
-const namesIn = (list: string): string[] =>
-  list
-    .split(',')
-    .map((name) => name.trim())
-    .filter(Boolean);
+/** The import of these packs: beside those that are imported already, or on a line of its own. */
+const importEdit = (source: Source, added: string[]) => {
+  const names = added.join(', ');
+  const found = importsIn(source).find(({ source: from, importKind, specifiers }) => {
+    const isNamed = specifiers.every(({ type }) => type === 'ImportSpecifier');
+    return from.value === PACKS && importKind !== 'type' && isNamed;
+  });
+  const last = found?.specifiers.at(-1);
+  if (last) return { start: last.end, end: last.end, text: `, ${names}` };
+  if (found) return { start: found.start, end: found.source.start, text: `import { ${names} } from ` };
+  const start = source.program.body[0]?.start ?? 0;
+  return { start, end: start, text: `import { ${names} } from '${PACKS}';\n` };
+};
 
-/** The text of a tenets.config.ts with these packs in it, by the names they are imported by. Those it has stay as they are. */
-export const withPacks = (text: string, asked: string[]): string => {
-  const found = IMPORT.exec(text);
-  if (!LIST.test(text)) throw new Error('tenets.config.ts has no `packs` list to add to');
-  const listed = namesIn(found?.[1] ?? '');
-  const added = asked.filter((name) => !listed.includes(name));
+/** The text of a tenets.config.ts with these packs in it, by the names they are imported by, or nothing when it has no list of packs to add to. Those it has stay as they are. */
+export const withPacks = (text: string, asked: string[]): string | undefined => {
+  const source = sourceOf(text);
+  const list = source && optionValue(source, 'packs');
+  if (!source || list?.type !== 'ArrayExpression') return undefined;
+  const taken = namesIn(source);
+  const added = asked.filter((name) => !taken.includes(name));
   if (added.length === 0) return text;
-  const line = (quote: string) => `import { ${[...listed, ...added].join(', ')} } from ${quote}${PACKS}${quote}`;
-  const imported = found ? text.replace(IMPORT, (_, _names, quote: string) => line(quote)) : `${line("'")};\n${text}`;
-  const isEmpty = /\bpacks\s*:\s*\[\s*\]/.test(text);
-  return imported.replace(LIST, (start) => `${start}${added.map((name) => `${name}()`).join(', ')}${isEmpty ? '' : ', '}`);
+  const calls = added.map((name) => `${name}()`).join(', ');
+  const start = list.start + 1;
+  return edited(text, [importEdit(source, added), { start, end: start, text: list.elements.length > 0 ? `${calls}, ` : calls }]);
 };
 
 /** Writes tenets.config.ts, or adds the packs to the one that is there. */
 export const addToConfig = (root: string, asked: string[]) => {
   const file = join(root, 'tenets.config.ts');
-  writeFileSync(file, withPacks(existsSync(file) ? readFileSync(file, 'utf8') : START, asked));
+  const text = withPacks(existsSync(file) ? readFileSync(file, 'utf8') : START, asked);
+  if (text === undefined) throw new Error('tenets.config.ts has no `packs` list to add to');
+  writeFileSync(file, text);
 };

@@ -1,0 +1,86 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { readBaseline, writeBaseline } from '../engine/baseline';
+import { runtime } from '../engine/runtime';
+import { withPacks } from './configFile';
+import { readPackage, version, writePackage } from './install';
+import { changed, dropOption, dropPack, dropRules, renameRules } from './migrateConfig';
+import { MIGRATIONS } from './migrations';
+
+const CONFIG = 'tenets.config.ts';
+/** Says which update was done here, so what the project then takes back out stays out. */
+const DONE = 'node_modules/.tenets/migrated';
+
+const inLastCommit = (root: string, file: string): string => spawnSync('git', ['show', `HEAD:./${file}`], { cwd: root, encoding: 'utf8' }).stdout;
+
+const readFile = (root: string, file: string): string => (existsSync(join(root, file)) ? readFileSync(join(root, file), 'utf8') : '');
+
+/** The names that are gone, in any version: nothing can be read that still has them, so it does not matter where a project comes from. */
+const withoutGone = (text: string): string =>
+  changed(
+    text,
+    MIGRATIONS.flatMap(({ packs = [], tenets = [], options = [], renamed = {} }) => [
+      ...packs.map(dropPack),
+      dropRules(tenets),
+      ...options.map(dropOption),
+      renameRules(renamed),
+    ]),
+  );
+
+/** Renames what is let past in the baseline. */
+const renameBaseline = (root: string, names: Record<string, string>): string[] => {
+  const baseline = readBaseline(root);
+  const isOld = (id: string) => names[id] !== undefined && baseline?.[names[id]] === undefined;
+  if (!baseline || !Object.keys(baseline).some(isOld)) return [];
+  writeBaseline(root, Object.fromEntries(Object.entries(baseline).map(([id, files]) => [isOld(id) ? (names[id] ?? id) : id, files])));
+  return ['tenets.baseline.json'];
+};
+
+/** Takes out the scripts that only call a command that is gone. */
+const dropScripts = (root: string): string[] => {
+  const commands = new Set(MIGRATIONS.flatMap(({ commands: gone = [] }) => gone));
+  const found = readPackage(root);
+  const { scripts = {} } = found;
+  const kept = Object.entries(scripts).filter(([, command]) => !commands.has(command.replace(/^(?:bunx|npx) /, '').trim()));
+  if (kept.length === Object.keys(scripts).length) return [];
+  writePackage(root, { ...found, scripts: Object.fromEntries(kept) });
+  return ['package.json'];
+};
+
+/** The versions between the one the last commit uses and this one, unless that update was done here already and the config is being worked on since. */
+const passed = (root: string): typeof MIGRATIONS => {
+  const from = /"@aliofye\/tenets"\s*:\s*"[^"<>|]*?(\d+\.\d+\.\d+)"/.exec(inLastCommit(root, 'package.json'))?.[1];
+  const own = version().replace(/^v/, '');
+  if (from === undefined) return [];
+  const update = `${from} ${own}`;
+  const isDone = readFile(root, DONE) === update && readFile(root, CONFIG) !== inLastCommit(root, CONFIG);
+  if (isDone) return [];
+  const since = MIGRATIONS.filter((one) => runtime.semver.order(one.version, from) > 0);
+  if (since.length === 0) return [];
+  mkdirSync(dirname(join(root, DONE)), { recursive: true });
+  writeFileSync(join(root, DONE), update);
+  return since;
+};
+
+/** The config with the packs that hold what it held to before. */
+const withAdded = (text: string, packs: string[]): string => {
+  const now = withPacks(text, packs);
+  if (now === undefined)
+    console.log(`Add \`${packs.map((name) => `${name}()`).join('`, `')}\` to \`packs\` yourself: they hold what every project held to before`);
+  return now ?? text;
+};
+
+/** Brings what a project says to Tenets up to this version. Answers with the files it changed. */
+export const migrate = (root: string): string[] => {
+  const text = readFile(root, CONFIG);
+  if (text === '') return [];
+  const since = passed(root);
+  const moved = Object.fromEntries(since.flatMap((one) => Object.entries(one.moved ?? {})));
+  const renamed = Object.fromEntries(MIGRATIONS.flatMap((one) => Object.entries(one.renamed ?? {})));
+  const added = since.flatMap((one) => one.added ?? []);
+  const held = changed(withoutGone(text), [renameRules(moved)]);
+  const now = added.length > 0 ? withAdded(held, added) : held;
+  if (now !== text) writeFileSync(join(root, CONFIG), now);
+  return [...(now === text ? [] : [CONFIG]), ...renameBaseline(root, { ...renamed, ...moved }), ...dropScripts(root)];
+};

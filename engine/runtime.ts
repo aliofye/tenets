@@ -1,6 +1,6 @@
 type Runtime = {
   version: string;
-  semver: { satisfies: (version: string, range: string) => boolean };
+  semver: { satisfies: (version: string, range: string) => boolean; order: (one: string, two: string) => -1 | 0 | 1 };
   which: (program: string) => string | null;
   TOML: { parse: (text: string) => unknown };
   Transpiler: new (options: { loader: 'ts' | 'tsx' }) => { transformSync: (code: string) => string };

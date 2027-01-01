@@ -13,6 +13,7 @@ import { ALWAYS, PACKS } from './packs/all';
 import { copyHelper, helperList } from './setup/copy';
 import { forgetRepo } from './setup/forgetRepo';
 import { update } from './setup/install';
+import { migrate } from './setup/migrate';
 import { link, packsNamed, plant, unlisted } from './setup/plant';
 
 const root = process.cwd();
@@ -38,7 +39,7 @@ const help = () => {
   tenets setup [pack…]           Which tools make the app, and what to change after
   tenets copy [name] [folder]    Give the project a helper, as code of its own
   tenets link                    Point its settings, agents and skills here again
-  tenets update                  Move to the newest version, and see what it finds
+  tenets update                  Move to the newest version, bring tenets.config.ts up to it, and see what it finds
 
 Packs:
 ${packs.map(({ name, about }) => `  ${name.padEnd(14)} ${about}`).join('\n')}`);
@@ -188,8 +189,10 @@ const COMMANDS: Record<string, (args: string[]) => unknown> = {
   setup,
   copy,
   link: async () => {
+    // First, since a config that speaks of what is gone cannot be read.
+    const migrated = migrate(root);
     const here = await project();
-    const changed = link(here);
+    const changed = [...migrated, ...link(here)];
     if (changed.length === 0) return;
     console.log(`Changed: ${changed.join(', ')}`);
     // What was added there is not laid out yet, which the check would stop at.

@@ -31,13 +31,13 @@ const SCRIPTS = {
 /** Points git at the hooks here, for whoever installs the project. Husky points it at its own. */
 const prepareOf = (root: string): string => (hasHusky(root) ? 'tenets link' : 'tenets link; git config core.hooksPath .githooks 2>/dev/null || true');
 
-const readPackage = (folder: string): Package => {
+export const readPackage = (folder: string): Package => {
   const found = fieldsIn(readFileSync(join(folder, 'package.json'), 'utf8'));
   const groups = ['scripts', 'dependencies', 'devDependencies'].filter((name) => name in found);
   return { ...found, ...Object.fromEntries(groups.map((name) => [name, textsOf(found[name])])) };
 };
 
-const writePackage = (folder: string, found: Package) => writeFileSync(join(folder, 'package.json'), `${JSON.stringify(found, null, 2)}\n`);
+export const writePackage = (folder: string, found: Package) => writeFileSync(join(folder, 'package.json'), `${JSON.stringify(found, null, 2)}\n`);
 
 export const run = ([command = '', ...args]: string[], cwd: string): string => execFileSync(command, args, { cwd, encoding: 'utf8' }).trim();
 
@@ -74,7 +74,7 @@ const addPackages = (root: string, packages: string[]) => {
   run([...add, '-D', ...missing], root);
 };
 
-const version = (): string => `v${readPackage(join(import.meta.dirname, '..')).version ?? ''}`;
+export const version = (): string => `v${readPackage(join(import.meta.dirname, '..')).version ?? ''}`;
 
 /** Where a project gets Tenets from. TENETS_FROM names another place, to try a change to Tenets before it is out. */
 const ownSpec = (tag: string): string => process.env.TENETS_FROM ?? `github:${REPO}#${tag}`;
