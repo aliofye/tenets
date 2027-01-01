@@ -33,7 +33,13 @@ hooks you have stay as they are. When your tests take over 10 seconds together, 
 
 ### Fixed
 
-- A commit never points the git commands of your tests at the repo it is made in, whatever your hook says. Git tells a hook which repo that is, and a test that makes a repo of its own could have added to your commit.
+- A hook from an older version is safe to keep, though a commit now runs tests: Tenets forgets which repo git says it is in, so a test that makes a repo of its own never adds to your commit.
+- Tenets no longer passes what is in your `.env` files on to what it runs, so your tests see what they see when you run them yourself. `bun test` still reads `.env` of its own accord.
+- A project without the types of Bun can type check its `tenets.config.ts`.
+- `tenets baseline` no longer leaves a file that the formatter stops at, in a project whose layout is not Tenets' own.
+- A project that has Knip 5 of its own gets what it finds, and not its report as it is.
+- `library/trusted-publishing` lets an empty token pass, and `ui-design/user-control-and-freedom` the stories of Storybook.
+- A project whose package manager is not on the computer is told so.
 - `typescript/no-unused-code` follows a page to its scripts, as Bun does, so a React app that a server imports as HTML is no longer called unused. What shadcn wrote uses its packages. In a project you have already, add `"**/*.html"` to `entry` in `knip.jsonc`. Settings without a list of entries get Knip's own, so none of them is lost.
 
 ## 0.9.0
