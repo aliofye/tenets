@@ -61,7 +61,7 @@ describe('a slow check', () => {
       { id: 'own/tests', says: 'x', why: 'x', check: { slow: true, job: 'test', finds: ({ ask }) => ask('test') } },
       { id: 'own/network', says: 'x', why: 'x', check: { slow: true, finds: () => [asked.push('network')].flatMap(() => []) } },
     ];
-    await check(projectOf(madeUp(files), { packs: [], tenets: [tenet, ...slow], tools: { test: tests } }, [], onlyAffected));
+    await check(projectOf(madeUp(files), { packs: [], tenets: [tenet, ...slow], tools: { test: tests } }, [], { onlyAffected }));
     return asked.toSorted();
   };
 

@@ -22,6 +22,9 @@ export type Finding = {
   seconds?: number;
 };
 
+/** Lines of a file, from 1, the last one too. */
+export type Span = { file: string; from: number; to: number };
+
 /** What a check sees of a project. It never reads the disk itself, so an example can stand in for a project. */
 export type Repo = {
   root: string;
@@ -59,6 +62,8 @@ export type Check = {
   job?: Job;
   /** Looks at a commit's message, in the file `COMMIT_MSG`, as the commit is made. */
   onCommit?: boolean;
+  /** Runs for a review, on the change that is reviewed, and never for a commit or a push. */
+  onReview?: boolean;
   /** For the tool for tests, which names `SLOW_TEST_RUN` when all of them together take longer. */
   maxSeconds?: number;
   /** For the linter, which needs every tenet's rules before it runs. */
@@ -114,7 +119,7 @@ export const SLOW_TEST = 'slow-test';
 export const SLOW_TEST_RUN = 'slow-test-run';
 
 /** Work a tool does for the project, which another tool could take over. */
-export type Job = 'lint' | 'format' | 'unused' | 'test' | 'types';
+export type Job = 'lint' | 'format' | 'unused' | 'test' | 'types' | 'mutation';
 
 /** A rule a tool has on. */
 export type RuleOn = {
@@ -123,6 +128,9 @@ export type RuleOn = {
   from?: string;
 };
 
+/** Tests that pass: the files, how long all of them take in seconds, and the command that runs them and stops at the first that fails. */
+export type AffectedTests = { files: string[]; seconds: number; command: string };
+
 /** A tool that does one job. */
 export type Tool = {
   name: string;
@@ -130,6 +138,8 @@ export type Tool = {
   finds: (project: Project) => Promise<Finding[]>;
   /** It can look at only what a change affects, and does so when the project's `onlyAffected` says so. */
   incremental?: boolean;
+  /** For tests: those that import what changed since a commit, for a tool that runs them over and over. */
+  affectedSince?: (root: string, base: string, stop: AbortSignal) => Promise<AffectedTests>;
   /** The rules it has on, for `tenets rules`. */
   rules?: (project: Project) => Promise<RuleOn[]>;
   /** The command that puts right what it finds, for `tenets format`. */
@@ -201,6 +211,8 @@ export type Project = {
   repo: Repo;
   /** Only what changed since the last commit is asked about, as for a commit. */
   onlyAffected: boolean;
+  /** What is reviewed, when it is a review that asks. */
+  changed?: { base: string; spans: Span[] };
   config: Config;
   packs: Pack[];
   /** What it holds to. */

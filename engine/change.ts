@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Span } from './types';
 
 /** What someone changed and has not pushed to the main branch, committed or not. */
 export type Change = {
@@ -8,6 +9,8 @@ export type Change = {
   base: string;
   /** The lines added to and taken out of each file. */
   lines: Record<string, string[]>;
+  /** Where the added lines are now. */
+  spans: Span[];
 };
 
 const git = (root: string, ...args: string[]): string | null => {
@@ -39,6 +42,16 @@ export const linesIn = (diff: string): Record<string, string[]> =>
       }),
   );
 
+/** Where the added lines are, in what `git diff --unified=0` prints. */
+const spansIn = (diff: string): Span[] =>
+  diff.split(/^diff --git /m).flatMap((part) => {
+    const file = /^\+\+\+ b\/(.*?)\t?$/m.exec(part)?.[1];
+    if (file === undefined) return [];
+    return [...part.matchAll(/^@@ -\S+ \+(\d+)(?:,(\d+))? @@/gm)].flatMap(([, from, count = '1']) =>
+      Number(count) > 0 ? [{ file, from: Number(from), to: Number(from) + Number(count) - 1 }] : [],
+    );
+  });
+
 /** More than anyone wrote by hand. */
 const LARGEST = 2 ** 20;
 
@@ -58,5 +71,6 @@ export const changeOf = (root: string, since?: string): Change | null => {
   if (base === null || diff === null) return null;
   const added = (git(root, 'ls-files', '-z', '-o', '--exclude-standard') ?? '').split('\0').filter((file) => file && isReadable(join(root, file)));
   const whole = added.map((file) => [file, readFileSync(join(root, file), 'utf8').split('\n')] as const);
-  return { base, lines: { ...linesIn(diff), ...Object.fromEntries(whole) } };
+  const spans = [...spansIn(diff), ...whole.map(([file, { length }]) => ({ file, from: 1, to: length }))];
+  return { base, lines: { ...linesIn(diff), ...Object.fromEntries(whole) }, spans };
 };

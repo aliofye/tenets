@@ -33,6 +33,11 @@ it('sees what is not on the main branch yet: committed, changed and new', () => 
   write('two.ts', 'other\n');
   write('three.ts', 'three');
   expect(changeOf(folder)?.lines).toEqual({ 'apps/shop/a.ts': ['more'], 'two.ts': ['two', 'other'], 'three.ts': ['three'] });
+  expect(changeOf(folder)?.spans).toEqual([
+    { file: 'apps/shop/a.ts', from: 2, to: 2 },
+    { file: 'two.ts', from: 1, to: 1 },
+    { file: 'three.ts', from: 1, to: 1 },
+  ]);
 });
 
 it('names a file that is gone, and does not take a line of dashes for a name', () => {

@@ -19,6 +19,7 @@ lines of [`pre-commit`](packs/git/files/.githooks/pre-commit.txt) in your own ho
 
 ### Added
 
+- `testing/mutation-testing`: `tenets review` puts small bugs in the lines that changed, one at a time, and names each one that no test noticed. It runs the tests that import what changed, in a copy of the repo, stops after a minute, and says when it saw only a part. It never runs at a commit or a push. The check `mutants` is there for tenets of your own. A test tool of your own takes part when it has `affectedSince`.
 - The pack `ui-design`: answering every press, undo or a question before what cannot be taken back, errors that help, design tokens, visual hierarchy and narrow windows.
 - `tenets review <commit>` starts from that commit, for work that is on the main branch already.
 - `testing/fast-tests` warns of each test that takes over a second, and the check `slowTests` is there for tenets of your own.
@@ -26,7 +27,7 @@ lines of [`pre-commit`](packs/git/files/.githooks/pre-commit.txt) in your own ho
 
 ### Fixed
 
-- `typescript/no-unused-code` follows a page to its scripts, as Bun does, so a React app that a server imports as HTML is no longer called unused. What shadcn wrote uses its packages. In a project you have already, add `"**/*.html"` to `entry` in `knip.jsonc`.
+- `typescript/no-unused-code` follows a page to its scripts, as Bun does, so a React app that a server imports as HTML is no longer called unused. What shadcn wrote uses its packages. In a project you have already, add `"**/*.html"` to `entry` in `knip.jsonc`. Settings without a list of entries get Knip's own, so none of them is lost.
 
 ## 0.9.0
 

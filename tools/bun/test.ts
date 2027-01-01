@@ -1,10 +1,7 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { checksOf } from '../../engine/check';
 import { runTool } from '../../engine/runTool';
 import { type Finding, SLOW_TEST, SLOW_TEST_RUN, type Tenet, type Tool } from '../../engine/types';
-import { runBun } from './runBun';
+import { affectedSince, runTests } from './affected';
 
 /** Each file in a global of its own, and its tests in any order, so none leans on what another left behind. A failure names the seed that brings its order back. */
 const RUN = ['test', '--parallel', '--randomize'];
@@ -64,20 +61,11 @@ export const test: Tool = {
   packages: ['@types/bun'],
   scripts: { test: `bun ${RUN.join(' ')}` },
   incremental: true,
+  affectedSince,
   finds: async ({ repo: { root }, onlyAffected, tenets }) => {
-    const folder = mkdtempSync(join(tmpdir(), 'tenets-tests-'));
-    const report = join(folder, 'report.xml');
-    try {
-      const narrowed = onlyAffected ? await affected(root) : [];
-      const start = performance.now();
-      const { ok, said } = await runBun([...RUN, ...narrowed, '--pass-with-no-tests', '--reporter=junit', `--reporter-outfile=${report}`], root);
-      const seconds = (performance.now() - start) / 1000;
-      // Without tests to run there is no report.
-      const written = existsSync(report) ? readFileSync(report, 'utf8') : '';
-      const slow = [...slowIn(written), ...slowRun(seconds, limitIn(tenets), written)];
-      return ok ? slow : [{ says: said }, ...slow];
-    } finally {
-      rmSync(folder, { recursive: true, force: true });
-    }
+    const narrowed = onlyAffected ? await affected(root) : [];
+    const { ok, said, seconds, report } = await runTests([...RUN.slice(1), ...narrowed], root);
+    const slow = [...slowIn(report), ...slowRun(seconds, limitIn(tenets), report)];
+    return ok ? slow : [{ says: said }, ...slow];
   },
 };

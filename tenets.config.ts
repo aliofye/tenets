@@ -4,7 +4,7 @@ import { defineTenets } from './index';
 import { library, security, style, testing, typescript } from './packs';
 import { PACKS } from './packs/all';
 
-const TOOLS = ['bun', 'knip'];
+const TOOLS = ['bun', 'knip', 'stryker'];
 
 /** Each tenet names who says so, or says that it is an opinion. One in an opinionated pack may do both. */
 const sourced: Check = {
@@ -24,6 +24,10 @@ export default defineTenets({
   packs: [typescript(), style(), library(), security(), testing({ maxSeconds: 20 })],
   folders: { shared: false },
   rules: {
+    'testing/mutation-testing': {
+      severity: 'off',
+      reason: 'its tests handle git and delete folders, so a bug put in on purpose could delete what is not theirs',
+    },
     'architecture/parse-dont-validate': {
       ignores: {
         'packs/architecture/pack.ts': 'it is the example of that very tenet',

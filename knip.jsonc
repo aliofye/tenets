@@ -14,5 +14,5 @@
   ],
   // What macOS has, for measuring in a Mac window.
   "ignoreBinaries": ["swiftc"],
-  "ignoreDependencies": ["knip"],
+  "ignoreDependencies": ["knip", "@stryker-mutator/core"],
 }

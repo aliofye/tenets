@@ -1,4 +1,4 @@
-import { lines, lint, slowTestRun, slowTests, TESTS } from '../../checks';
+import { lines, lint, mutants, slowTestRun, slowTests, TESTS } from '../../checks';
 import type { Pack, Source, Tenet } from '../../engine/types';
 import { typescript } from '../typescript/pack';
 import { pyramid, regression, sharedState } from './suite';
@@ -77,6 +77,17 @@ const tenets: Tenet[] = [
     // How long one takes differs from computer to computer.
     severity: 'warn',
     check: slowTests(),
+  },
+  {
+    id: 'testing/mutation-testing',
+    says: 'A test fails when the code it covers is broken',
+    why: 'Code can run in a test that would pass whatever it did, and the next mistake there goes out unseen',
+    how: 'The review breaks the lines that changed, one at a time, and names each bug no test noticed. Add a test of what a person or a caller would see go wrong there. Leave it when nothing would, and never test a detail only to have one fail',
+    source: [
+      { name: 'Stryker, What is mutation testing?', url: 'https://stryker-mutator.io/docs/' },
+      { name: 'Google, State of Mutation Testing', url: 'https://research.google/pubs/state-of-mutation-testing-at-google/' },
+    ],
+    check: mutants(),
   },
   {
     id: 'testing/no-focused-tests',

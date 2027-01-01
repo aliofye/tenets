@@ -41,6 +41,9 @@ export const slowTestRun = (maxSeconds: number): Check => ({
   },
 });
 
+/** The tests notice when the code that changed is broken on purpose. Only a review asks, since it runs them over and over. */
+export const mutants = (): Check => ({ onReview: true, job: 'mutation', finds: async (repo) => repo.ask('mutation') });
+
 /** A command works. What it says is shown when it fails. */
 export const command = (words: string[], more: { slow?: boolean } = {}): Check => ({
   ...more,

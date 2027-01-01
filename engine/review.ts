@@ -7,7 +7,7 @@ import { fieldsIn } from './json';
 import { fileIn } from './paths';
 import { isModule } from './repo';
 import { withoutPlace } from './source';
-import type { Project, Tenet } from './types';
+import type { Project, Span, Tenet } from './types';
 
 /** A tenet that a change puts in question, and the files that do. */
 export type Question = { tenet: Tenet; files: string[] };
@@ -70,13 +70,14 @@ export const briefOf = ({ fill }: Project, base: string, questions: Question[], 
 };
 
 /** The questions a change still raises: a file that was reviewed raises none until it changes again. */
-export const openReview = (project: Project, since?: string): { base: string; questions: Question[] } | null => {
+export const openReview = (project: Project, since?: string): { base: string; questions: Question[]; spans: Span[] } | null => {
   const { root } = project.repo;
   const change = changeOf(root, since);
   if (!change) return null;
   const reviewed = reviewedIn(root);
   const open = Object.entries(change.lines).filter(([file]) => reviewed[file] !== hashOf(project, file));
-  return { base: change.base, questions: questionsFor(project, Object.fromEntries(open)) };
+  const files = new Set(open.map(([file]) => file));
+  return { base: change.base, questions: questionsFor(project, Object.fromEntries(open)), spans: change.spans.filter(({ file }) => files.has(file)) };
 };
 
 /** Writes down that the change was reviewed as it is now; answers with how many files that is. */

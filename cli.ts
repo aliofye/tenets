@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { check, messageProblems, takeBaseline } from './engine/check';
+import { check, messageProblems, reviewProblems, takeBaseline } from './engine/check';
 import { exampleProblems } from './engine/examples';
 import { explained, guidesOf, listed, textIn, writeGuides } from './engine/guide';
 import { loadProject } from './engine/project';
@@ -16,7 +16,7 @@ import { update } from './setup/install';
 import { link, packsNamed, plant, unlisted } from './setup/plant';
 
 const root = process.cwd();
-const project = (onlyAffected = false) => loadProject(root, ALWAYS, onlyAffected);
+const project = (asked: Parameters<typeof loadProject>[2] = {}) => loadProject(root, ALWAYS, asked);
 
 const help = () => {
   const packs = Object.values(PACKS).map((make) => make());
@@ -91,16 +91,19 @@ const review = async (args: string[]) => {
   if (args.includes('--done')) return console.log(`Reviewed as they are now: ${markReviewed(here, since)} files`);
   const open = openReview(here, since);
   if (!open) throw new Error('Git cannot say what your change starts from: there is no such commit, none yet, or this is a clone without its history');
-  return console.log(
-    open.questions.length > 0
-      ? briefOf(here, open.base, open.questions, since)
-      : `Nothing to review since ${open.base.slice(0, 12)}. If your work is in commits on the main branch already, name the one before it: \`bunx tenets review <commit>\``,
+  if (open.questions.length > 0) console.log(briefOf(here, open.base, open.questions, since));
+  // The reviewer can begin with the list while the tests run.
+  const weak = await reviewProblems(await project({ changed: { base: open.base, spans: open.spans } }));
+  if (weak.length > 0) console.log(`\nYOUR TESTS, while the reviewer reads:\n\n${weak.join('\n\n')}`);
+  if (open.questions.length + weak.length > 0) return;
+  console.log(
+    `Nothing to review since ${open.base.slice(0, 12)}. If your work is in commits on the main branch already, name the one before it: \`bunx tenets review <commit>\``,
   );
 };
 
 const checkAll = async (args: string[]) => {
   const isQuick = args.includes('--quick');
-  const here = await project(isQuick);
+  const here = await project({ onlyAffected: isQuick });
   writeGuides(here);
   if (await check(here)) handOver(here);
   else process.exitCode = 1;

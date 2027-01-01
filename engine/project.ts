@@ -32,9 +32,10 @@ const checkIds = (tenets: Tenet[], { rules = {} }: Config) => {
 };
 
 type Disk = Parameters<typeof repoOf>[0];
+type Asked = { onlyAffected?: boolean; changed?: Project['changed'] };
 
-/** Everything about a project, from its files and its config. `always` are packs every project has. `onlyAffected` is for a commit: see `Project`. */
-export const projectOf = (disk: Disk, config: Config, always: Pack[] = [], onlyAffected = false): Project => {
+/** Everything about a project, from its files and its config. `always` are packs every project has. What is asked about is all of it, unless it is for a commit or a review: see `Project`. */
+export const projectOf = (disk: Disk, config: Config, always: Pack[] = [], { onlyAffected = false, changed }: Asked = {}): Project => {
   const packs = withNeeds([...always.filter(({ name }) => !config.packs.some((pack) => pack.name === name)), ...config.packs]);
   const all = [...packs.flatMap(({ tenets = [] }) => tenets), ...(config.tenets ?? [])];
   checkIds(all, config);
@@ -44,6 +45,7 @@ export const projectOf = (disk: Disk, config: Config, always: Pack[] = [], onlyA
   const ignores: FilePattern[] = [...packs.flatMap((pack) => pack.ignores?.(disk.read) ?? []), ...(config.ignores ?? [])];
   const about: Omit<Project, 'repo'> = {
     onlyAffected,
+    ...(changed && { changed }),
     config,
     packs,
     tenets: all.filter((tenet) => !isOff(tenet)),
@@ -72,10 +74,10 @@ export const isUsed = (read: Repo['read'], { detects = {}, ignores }: Pack): boo
 };
 
 /** The project in a folder, as its tenets.config.ts describes it. */
-export const loadProject = async (root: string, always: Pack[], onlyAffected = false): Promise<Project> => {
+export const loadProject = async (root: string, always: Pack[], asked: Asked = {}): Promise<Project> => {
   const file = join(root, 'tenets.config.ts');
   if (!existsSync(file)) throw new Error('There is no tenets.config.ts here: run this at the top of a project, or `tenets add` to make one.');
   // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the file's own type check holds it to Config.
   const { default: config } = (await import(file)) as { default: Config };
-  return projectOf(diskOf(root), config, always, onlyAffected);
+  return projectOf(diskOf(root), config, always, asked);
 };
