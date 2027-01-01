@@ -1,5 +1,5 @@
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { availableParallelism, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runTool } from '../../engine/runTool';
 import { runtime } from '../../engine/runtime';
@@ -112,4 +112,4 @@ export const strykerWithin = (limits: Limits): Tool => ({
   },
 });
 
-export const stryker = strykerWithin({ seconds: 60, workers: Math.max(1, Math.floor(availableParallelism() / 2)) });
+export const stryker = strykerWithin({ seconds: 60, workers: Math.max(1, Math.floor(navigator.hardwareConcurrency / 2)) });
