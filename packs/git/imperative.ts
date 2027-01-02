@@ -33,7 +33,7 @@ export const moodProblem = (subject: string): string | undefined => {
   const [first = ''] = words.toLowerCase().split(/[^a-z]/);
   const isVerb = ALWAYS.test(first) || (FORMS.has(first) && OBJECT.test(words));
   if (isVerb) return `"${words}" starts with "${first}": write "${verbOf(first) ?? first}"`;
-  return /[^.]\.$/.test(words) ? `"${words}" ends in a full stop` : undefined;
+  return /(?<!\.|\betc)\.$/.test(words) ? `"${words}" ends in a full stop` : undefined;
 };
 
 /** Looks at the first line of a commit's message that is no comment of git's. */

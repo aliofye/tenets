@@ -2,7 +2,9 @@ import { callsTo, withoutComments } from '../../checks';
 
 const LOGS = /\b(?:console|log(?:ger)?)\.(?:trace|debug|info|log|warn|error|fatal)\(/;
 const NAME = String.raw`(?:\w*(?:password|passwd|secret|token|api_?key)|authorization|cookies?|card_?number|cvv|email|ssn|phone_?number)`;
-const SECRET = new RegExp(String.raw`\b(?!(?:is|has|had|needs|no)[A-Z])${NAME}\b(?!\s*(?::|\())`, 'i');
+/** Where a list goes on, which opens nothing. */
+const CURSOR = String.raw`(?:(?:next|prev|previous|last)_?)?(?:page|continuation|sync|cancel|cancellation)_?token\b`;
+const SECRET = new RegExp(String.raw`\b(?!(?:is|has|had|needs|no)[A-Z]|${CURSOR})${NAME}\b(?!\s*(?::|\())`, 'i');
 
 const PLAIN = /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g;
 /** A template's words, up to each value and between them. */

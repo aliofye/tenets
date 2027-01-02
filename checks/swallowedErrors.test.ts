@@ -13,6 +13,18 @@ it('finds an error that is dropped, and lets past one with its reason', async ()
   expect(await linesIn('// Dropped: the folder may be gone already', 'b().catch(() => undefined);')).toEqual([]);
 });
 
+it('lets an error be handed to the caller', async () => {
+  expect(
+    await linesIn(
+      'const f = () => { try { a(); } catch (error) { return error; } };',
+      'b().catch((error) => error);',
+      'c().catch(problem => problem)',
+      'const g = () => { try { a(); } catch ($e) { return $e; } };',
+    ),
+  ).toEqual([]);
+  expect(await linesIn('const f = () => { try { a(); } catch (error) { return errors; } };', 'b().catch((error) => undefined);')).toEqual([1, 2]);
+});
+
 it('takes no code in a comment or a text for the real thing', async () => {
   expect(await linesIn('// b().catch(() => true)', 'const made = `try{form()}catch{}`;', "const text = 'b().catch(() => null)';")).toEqual([]);
 });

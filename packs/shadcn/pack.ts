@@ -3,7 +3,13 @@ import type { Pack, Tenet } from '../../engine/types';
 import { react } from '../react/pack';
 
 /** The folder shadcn writes its components into, by its settings file: `@/components/ui` there is `components/ui`, under whatever folder `@` stands for. */
-const componentsFolder = (settings: string): string => (/"ui"\s*:\s*"([^"]+)"/.exec(settings)?.[1] ?? '@/components/ui').replace(/^[@~#][^/]*\//, '');
+const componentsFolder = (settings: string): string => (/"ui"\s*:\s*"([^"]+)"/.exec(settings)?.[1] ?? '@/components/ui').replace(/^(?:[@~][^/]*\/|#\/?)/, '');
+
+/** What Radix has that shadcn has too. */
+const COMPONENTS =
+  'Accordion AlertDialog AspectRatio Avatar Checkbox Collapsible ContextMenu Dialog DropdownMenu HoverCard Label Menubar NavigationMenu Popover Progress RadioGroup ScrollArea Select Separator Slider Switch Tabs Toast Toggle ToggleGroup Tooltip'.split(
+    ' ',
+  );
 
 const tenets: Tenet[] = [
   {
@@ -20,15 +26,24 @@ const tenets: Tenet[] = [
     why: 'It works from the keyboard and looks like the rest already',
     how: "Look in the app's components first, then in shadcn's registry",
     opinionated: true,
-    check: imports({
-      disallow: ['@radix-ui/*', 'radix-ui', '@base-ui/react'],
-      allow: ['@radix-ui/react-icons', '@radix-ui/react-slot', '@radix-ui/react-visually-hidden', '@radix-ui/react-direction'],
-      allowTypeImports: true,
-      ignores: ['**/components/ui'],
-    }),
+    check: [
+      imports({
+        disallow: ['@radix-ui/*', '@base-ui/react'],
+        allow: [
+          ...['icons', 'slot', 'visually-hidden', 'direction'].map((name) => `@radix-ui/react-${name}`),
+          ...['use-render', 'merge-props'].map((name) => `@base-ui/react/${name}`),
+        ],
+        allowTypeImports: true,
+        ignores: ['**/components/ui'],
+      }),
+      // Its one package has the small helpers too, such as `Slot`.
+      imports({ disallow: ['radix-ui'], importNames: COMPONENTS, allowTypeImports: true, ignores: ['**/components/ui'] }),
+    ],
     review: { files: ['**/*.tsx'], changes: /<(?:select|dialog|input|button|table|textarea|details)\b|role=/ },
     example: {
       'web/Menu.tsx': "import * as Menu from '@radix-ui/react-dropdown-menu'; // ✗\nimport { Button } from './components/ui/button';\n",
+      'web/Dialog.tsx': "import { Dialog } from 'radix-ui'; // ✗\nimport { AspectRatio } from 'radix-ui'; // ✗\n",
+      'web/Link.tsx': "import { Slot } from 'radix-ui';\nimport { useRender } from '@base-ui/react/use-render';\n",
     },
   },
 ];

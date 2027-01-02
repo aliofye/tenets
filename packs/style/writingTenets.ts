@@ -106,7 +106,7 @@ export const writingTenets: Tenet[] = [
   {
     id: 'style/arrow-functions',
     says: 'Functions are const arrow functions',
-    why: 'There is one kind to read. One that reads `this`, or a generator, stays a `function`',
+    why: 'There is one kind to read. One that reads `this`, is a generator, or has overloads or an `asserts` type stays a `function`',
     check: lint(allOn('tenets/arrow-functions', 'prefer-arrow-callback', 'arrow-body-style')),
     example: {
       'arrows.ts': `declare const list: string[];
@@ -149,7 +149,10 @@ export const answers = () => { // ✗
     says: 'Exports are named, never default, and a type is imported with `import type`',
     why: 'A thing then has one name everywhere, and search finds every use',
     how: 'Where a framework needs a default export, as Expo Router does for a route, add its folder to `ignores`',
-    source: { name: 'Google TypeScript Style Guide, Exports', url: 'https://google.github.io/styleguide/tsguide.html#exports' },
+    source: [
+      { name: 'Google TypeScript Style Guide, Exports', url: 'https://google.github.io/styleguide/tsguide.html#exports' },
+      typescriptEslint('consistent-type-imports'),
+    ],
     check: [
       lint({
         ...allOn('no-duplicate-imports', 'unicorn/prefer-export-from', 'unicorn/prefer-node-protocol', 'import/no-default-export'),
@@ -195,7 +198,7 @@ export default list; // ✗
         'unicorn/prefer-regexp-test',
         'unicorn/catch-error-name',
       ),
-      'typescript/consistent-type-definitions': ['error', 'type'],
+      'tenets/type-over-interface': 'error',
       'typescript/array-type': ['error', { default: 'array' }],
     }),
     example: { 'forms.ts': formExample },

@@ -20,8 +20,10 @@ const tenets: Tenet[] = [
     why: 'The two then never disagree',
     how: 'Edit the schema, generate, and commit both',
     source: { name: 'Drizzle, Migrations', url: 'https://orm.drizzle.team/docs/migrations' },
+    // A push to a database of your own is how Drizzle has you try a schema out, and a script does not say whose it is.
+    severity: 'warn',
     check: lines({
-      pattern: /^(?!.*(?:local|test|dev)).*\bdrizzle-kit\s+push\b/i,
+      pattern: /^(?!.*(?:\blocal|(?<!la)test|\bdev)).*\bdrizzle-kit(?:@\S+)?\s+push\b/i,
       files: ['**/package.json', '.github', '**/scripts', '**/*.sh'],
       inTexts: true,
     }),
@@ -32,7 +34,7 @@ const tenets: Tenet[] = [
     id: 'drizzle/immutable-migrations',
     says: 'A migration that has been applied never changes',
     why: 'It has run on real databases, and a changed one never runs again there',
-    how: 'Never write, edit, format or delete one by hand. Fix a mistake with a new migration',
+    how: 'Never edit, format, rename or delete it. Fix a mistake with a new migration. What the schema cannot say, such as moving data, goes in one you write yourself: `drizzle-kit generate --custom`',
     source: { name: 'Flyway, Versioned migrations', url: 'https://documentation.red-gate.com/fd/versioned-migrations-273973333.html' },
     check: { finds: ({ root, read }) => editedMigrations(root, folders(read)) },
   },

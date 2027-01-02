@@ -9,12 +9,18 @@ describe('a commit subject', () => {
       'feat!: Jobs run on the server',
       "Merge branch 'main'",
       'fixup! feat: Page',
+      'revert: feat: Page',
+      'Reapply "feat: Page"',
+      'feat(API): Page',
+      'fix(@acme/ui): Page',
+      'fix(web, server): Page',
     ])
       expect(subjectProblem(subject)).toBeUndefined();
   });
 
   it('is refused without a known type, with nothing after it, or when it is too long', () => {
-    for (const subject of ['Add the page', 'feature: Page', 'feat:no space', 'feat: ', `feat: ${'x'.repeat(70)}`]) expect(subjectProblem(subject)).toBeTruthy();
+    for (const subject of ['Add the page', 'feature: Page', 'feat:no space', 'feat: ', 'feat(): Page', `feat: ${'x'.repeat(70)}`])
+      expect(subjectProblem(subject)).toBeTruthy();
   });
 
   it('takes types and a length of the project itself', () => {

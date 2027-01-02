@@ -14,13 +14,13 @@ const PLACEHOLDER = String.raw`(?:\[\]|\(\{\}\)|\{\}|'[^'\n]*'|"[^"\n]*"|[\w$]+(
 /** Space and comments, which do nothing. */
 const NOTHING = String.raw`(?:\s|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*`;
 
-/** A `catch` block that is empty or only returns a placeholder, a `.catch` that does the same, and an error listener that does nothing. */
+/** A `catch` block that is empty or only returns a placeholder, a `.catch` that does the same, and an error listener that does nothing. Returning the error itself drops nothing. */
 const SWALLOWS = new RegExp(
   [
     String.raw`\bcatch\s*(?:\([^)]*\))?\s*${EMPTY_BLOCK}`,
-    String.raw`\bcatch\s*(?:\([^)]*\))?\s*\{${NOTHING}return(?:\s+${PLACEHOLDER})?;${NOTHING}\}`,
+    String.raw`\bcatch\s*(?:\(\s*(?:(?<caught>[\w$]+)(?![\w$])|(?![\w$]))[^)]*\))?\s*\{${NOTHING}return(?:\s+(?!\k<caught>\s*;)${PLACEHOLDER})?;${NOTHING}\}`,
     String.raw`\.on\('error',\s*\(\s*\w*\s*\)\s*=>\s*${EMPTY_BLOCK}\s*\)`,
-    String.raw`\.catch\(\s*(?:\(\s*\w*\s*\)|\w+)\s*=>\s*(?:${EMPTY_BLOCK}|${PLACEHOLDER})\s*,?\s*\)`,
+    String.raw`\.catch\(\s*(?:\(\s*(?<given>[\w$]*)\s*\)|(?<bare>[\w$]+))\s*=>\s*(?!(?:\k<given>\k<bare>)\s*,?\s*\))(?:${EMPTY_BLOCK}|${PLACEHOLDER})\s*,?\s*\)`,
   ].join('|'),
   'g',
 );

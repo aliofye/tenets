@@ -52,18 +52,32 @@ export const imports = (rule: ImportRule): Check => ({
   },
 });
 
+/** A module by how it is imported: `shared/list` for `shared/list/index.ts` too. */
+const importedAs = (file: string): string => file.replace(/\.[cm]?[jt]sx?$/, '').replace(/\/index$/, '');
+
+/** What a part of the project reaches in a folder, also by way of another module in it. */
+const reachedFrom = (repo: Repo, isStart: (file: string) => boolean, isThrough: (file: string) => boolean): Set<string> => {
+  const through = new Map(repo.modules.filter(isThrough).map((file) => [importedAs(file), file]));
+  const targetsOf = (file: string) => importsIn(repo, file).map(({ target }) => importedAs(target));
+  const reached = new Set(repo.modules.filter(isStart).flatMap(targetsOf));
+  // A set is walked to its end, those added on the way too.
+  for (const target of reached) {
+    const file = through.get(target);
+    if (file !== undefined) for (const next of targetsOf(file)) reached.add(next);
+  }
+  return reached;
+};
+
 /** A folder of code for more than one part of the project: a module only one part uses belongs to that part. */
 export const sharedBy = ({ folder, parts }: { folder: FilePattern; parts: FilePattern[] }): Check => ({
   finds: (repo) => {
     const isShared = fileIn(repo.where([folder]));
     const inPart = parts.map((part) => fileIn(repo.where([part]))).filter((isIn) => repo.modules.some(isIn));
     if (inPart.length < 2) return [];
-    const reachedBy = inPart.map(
-      (isIn) => new Set(repo.modules.filter(isIn).flatMap((file) => importsIn(repo, file).map(({ target }) => target.replace(/\.[cm]?[jt]sx?$/, '')))),
-    );
+    const reachedBy = inPart.map((isIn) => reachedFrom(repo, isIn, isShared));
     return repo.modules
       .filter(isShared)
-      .filter((file) => reachedBy.filter((targets) => targets.has(file.replace(/\.[cm]?[jt]sx?$/, ''))).length < 2)
+      .filter((file) => reachedBy.filter((targets) => targets.has(importedAs(file))).length < 2)
       .map((file) => ({ file, says: 'fewer than two parts of the project use it' }));
   },
 });

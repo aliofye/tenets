@@ -31,7 +31,7 @@ const tenets: Tenet[] = [
     source: SERVICE_LAYER,
     check: imports({
       files: ['{routes}'],
-      allow: ['{http}', '{contracts}', '{shared}', '{util}/domainError', '{server}/**/*Service', 'hono', '@hono/*', 'zod'],
+      allow: ['{http}', '{contracts}', '{shared}', '{util}/domainError', '{server}/**/*Service', 'hono', '@hono/*', 'hono-*', 'zod', 'valibot', 'arktype'],
     }),
     example: {
       '{routes}/orders.ts': "import { ordersService } from '../../orders/ordersService';\nimport { db } from '../../store/db'; // ✗ the service reads it\n",
@@ -72,7 +72,7 @@ const tenets: Tenet[] = [
     withPack: 'structure',
     says: 'HTTP is an adapter: beneath {http}/, nothing knows of it',
     why: 'The way requests come in may change without what they ask for, and HTTP is only one way in',
-    how: 'To turn a request down, throw a `DomainError` (`bunx tenets copy domainError`) with a code, and let {http}/ pick the status: 400 for `invalid_argument`, 404 for `not_found`, 409 for `failed_precondition`. Anything else thrown is a fault: logged, and answered 500 without its details',
+    how: 'To turn a request down, throw a `DomainError` (`bunx tenets copy domainError`) with a code, and let {http}/ pick the status: 400 for `invalid_argument`, 404 for `not_found`, 409 for `failed_precondition`. Hono and its validators throw an `HTTPException`, which keeps the status it has. Anything else thrown is a fault: logged, and answered 500 without its details',
     source: PORTS_AND_ADAPTERS,
     check: [
       imports({ files: ['{server}'], ignores: ['{http}', '{serverStart}'], disallow: ['{http}'] }),
@@ -88,7 +88,7 @@ const tenets: Tenet[] = [
     id: 'hono/problem-details',
     says: 'Errors are Problem Details: `application/problem+json`, with `type`, `title`, `status` and `detail`',
     why: 'Every client then reads them in one place, by a standard it may know already',
-    how: 'Build it in one place, with `onError`',
+    how: 'Build it in one place, with `onError`, which keeps the status of an `HTTPException`. A validator and `notFound` may answer by themselves: give them the same shape',
     source: { name: 'RFC 9457, Problem Details for HTTP APIs', url: 'https://www.rfc-editor.org/rfc/rfc9457.html' },
     check: requires({
       when: { pattern: /\bnew (?:OpenAPI)?Hono\b/ },

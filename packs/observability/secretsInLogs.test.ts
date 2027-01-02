@@ -8,6 +8,8 @@ it.each([
   'logger.debug({ headers: { authorization } })',
   'console.log(user.accessToken)',
   'console.log(token)',
+  'console.log(facebookPageToken)',
+  'console.log(asyncToken)',
   'log.info(`signed in with ${token}`)',
   "log.info('sent', { email })",
 ])('%s logs a secret', (source) => {
@@ -22,6 +24,8 @@ it.each([
   'log.info("sent", { password: !!password })',
   'log.info("read", { cookies: cookies.length })',
   'log.info("read", { hasPassword })',
+  'log.info("read", { nextPageToken, page_token })',
+  'log.info("read", { continuationToken })',
   'log.info("used", { inputTokens, outputTokens })',
   '// console.log(token)',
   'const password = form.get("password")',

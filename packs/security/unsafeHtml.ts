@@ -4,6 +4,10 @@ import { withoutComments } from '../../checks';
 const SETS_HTML =
   /\bdangerouslySetInnerHTML=\{\{\s*__html:\s*([^}]*)|\.(?:inner|outer)HTML\s*\+?=(?!=)\s*([^;\n]*)|\.insertAdjacentHTML\([^,\n]*,\s*([^;\n]*)|\bdocument\.write(?:ln)?\(([^;\n]*)/g;
 
+/** JSON for a `<script>`, with every `<` written so that it can close no tag, as Next.js advises for JSON-LD, and nothing after it. */
+const ESCAPED_JSON =
+  /^JSON\.stringify\((?:[^()]|\([^()]*\))*\)\s*\.(?:replace\(\s*\/<\/g|replaceAll\(\s*(?:\/<\/g|'<'|"<"))\s*,\s*(['"`])\\\\u003c\1\s*,?\s*\)\s*(?![\s+.?|&[])/i;
+
 /** Text that was cleaned on the spot, or that is written in the code. */
 const isSafe = (html: string): boolean => /\bsanitize\w*\(|^(?:''|""|``|'[^'\n]*'|"[^"\n]*")\s*[,)]*\s*(?:\/\/.*)?$/i.test(html.trim());
 
@@ -11,6 +15,10 @@ const isSafe = (html: string): boolean => /\bsanitize\w*\(|^(?:''|""|``|'[^'\n]*
 export const unsafeHtml = (source: string): number[] => {
   const code = withoutComments(source);
   return [...code.matchAll(SETS_HTML)]
-    .filter(([, ...values]) => !isSafe(values.find((value) => typeof value === 'string') ?? ''))
+    .filter((match) => {
+      const html = match.slice(1).find((value) => typeof value === 'string') ?? '';
+      const isEscaped = ESCAPED_JSON.test(code.slice(match.index + match[0].length - html.length));
+      return !isEscaped && !isSafe(html);
+    })
     .map(({ index }) => code.slice(0, index).split('\n').length);
 };

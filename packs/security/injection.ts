@@ -2,7 +2,7 @@ import { callsTo, withoutComments } from '../../checks';
 
 const CALLS = /\.(?:query|execute|prepare|exec|run|all|get|unsafe|raw|\$queryRawUnsafe|\$executeRawUnsafe)(?:<[^()]*>)?\(/;
 /** SQL that is given as it is, whatever part of a query it holds. */
-const AS_IS = /\.(?:unsafe|raw|\$queryRawUnsafe|\$executeRawUnsafe)(?:<[^()]*>)?\(/;
+const AS_IS = /(?:\.(?:unsafe|\$queryRawUnsafe|\$executeRawUnsafe)|(?<!\b(?:log|logger|console)\??)\.raw)(?:<[^()]*>)?\(/;
 
 /** How a query starts, in the words that make it SQL and not a sentence. */
 const SQL =
@@ -11,8 +11,11 @@ const SQL =
 const PLAIN = /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g;
 const VALUES = /\$\{((?:[^{}]|\{[^{}]*\})*)\}/g;
 
+/** One of the columns the code lists, whichever key is asked for: `SORT_COLUMNS[key]`. */
+const LISTED = /^(?:[A-Z\d]+_)*(?:COLUMNS?|FIELDS?|ORDERS?|SORTS?|TABLES?)(?:_[A-Z\d]+)*(?:\[[^\]]+\]|\.\w+)$/;
+
 /** Placeholders made for a list, or a name written in the code: neither comes from outside. */
-const isSafe = (value: string): boolean => /=>\s*['"`][?$]/.test(value) || /placeholders$/i.test(value) || /^[A-Z][A-Z\d_]*$/.test(value);
+const isSafe = (value: string): boolean => /=>\s*['"`][?$]/.test(value) || /placeholders$/i.test(value) || /^[A-Z][A-Z\d_]*$/.test(value) || LISTED.test(value);
 
 /** What is put in a text: the values of a template, and what is joined to it with `+`. */
 const valuesIn = (text: string): string[] => {

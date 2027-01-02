@@ -76,7 +76,7 @@ const tenets: Tenet[] = [
     id: 'library/trusted-publishing',
     says: 'A package is published by CI, with a statement of where it was built, and no token anyone can steal',
     why: 'A stolen token puts a bad version in every app that updates',
-    how: 'Set up trusted publishing on npm for the workflow that releases. It adds the provenance by itself',
+    how: 'Set up trusted publishing on npm for the workflow that releases. It adds the provenance by itself. Installing private packages may still need a token: give that step one that only reads',
     source: [
       { name: 'npm, Trusted publishing', url: 'https://docs.npmjs.com/trusted-publishers' },
       { name: 'npm, Generating provenance statements', url: 'https://docs.npmjs.com/generating-provenance-statements' },

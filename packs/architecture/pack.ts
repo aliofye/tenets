@@ -1,6 +1,6 @@
 import { lines, swallowedErrors } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
-import { ANTI_CORRUPTION, GATEWAY, LAYERS, PORTS_AND_ADAPTERS } from '../sources';
+import { ANTI_CORRUPTION, GATEWAY, LAYERS } from '../sources';
 import { unparsedJson } from './calls';
 import { designTenets } from './designTenets';
 
@@ -11,7 +11,7 @@ const layerTenets: Tenet[] = [
     why: 'What the app decides never imports how it is reached (HTTP, a screen, a command), and what stores data or calls a vendor never imports what the app decides. A rule can then be tested without a server or a browser, and each layer can change without the ones beneath it',
     how: 'Entry points call services, services call the store and the gateways, and data comes back plain. When something below needs to reach up, pass it in',
     sign: 'a test of a rule needs a server or a browser',
-    source: [LAYERS, PORTS_AND_ADAPTERS],
+    source: LAYERS,
     review: { changes: /\bimport\b/ },
   },
   {

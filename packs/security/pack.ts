@@ -142,7 +142,7 @@ const accessTenets: Tenet[] = [
     id: 'security/session-cookies',
     says: 'A session is in a cookie that is `HttpOnly`, `Secure` and `SameSite`',
     why: 'A script on the page, another site or an open network could take it or use it otherwise',
-    how: 'Set it on the server, give it a new value when someone signs in, and end it there when they sign out. Nothing on the page sets it',
+    how: 'Set it on the server, give it a new value when someone signs in, and end it there when they sign out. Nothing on the page sets it. `SameSite` alone does not stop a request another site forges: look at where one that changes something comes from too (Hono has `csrf`)',
     source: [owasp('Session Management', 'Session_Management'), owasp('Cross-Site Request Forgery Prevention', 'Cross-Site_Request_Forgery_Prevention')],
     check: lines({ pattern: /\bdocument\.cookie\s*=\s*[`'"][^=]*(?:session|token|auth|jwt|\bsid\b)/i }),
     example: { 'web/session.ts': "document.cookie = 'session=1'; // ✗\ndocument.cookie = 'theme=dark';\ndocument.cookie = 'sidebar=open';\n" },

@@ -39,10 +39,12 @@ export const useTidyWidth = () => {
   },
   {
     id: 'performance/idle-when-hidden',
-    says: 'A page that is hidden, or that nobody touches, does no work',
+    says: 'A page that is hidden does no work it can leave for later',
     why: "It takes battery and heat for nothing, from a timer or an animation that should stop when it isn't seen",
     source: { name: 'Chrome, Page Lifecycle API', url: 'https://developer.chrome.com/blog/page-lifecycle-api' },
     how: 'Stop a timer when `document.visibilityState` is `hidden`. A query stops asking by itself, unless `refetchIntervalInBackground` is on',
+    // A dashboard on a wall may have to go on.
+    severity: 'warn',
     check: lines({ pattern: /\brefetchIntervalInBackground\s*:\s*true\b/ }),
     review: { changes: /setInterval|requestAnimationFrame|refetchInterval|animat|EventSource|WebSocket/i },
     example: { 'src/orders.ts': 'export const orders = { refetchInterval: 5000, refetchIntervalInBackground: true }; // ✗\n' },

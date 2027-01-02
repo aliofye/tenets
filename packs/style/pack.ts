@@ -2,6 +2,7 @@ import { type Case, colocatedTests, filenameCase, lint } from '../../checks';
 import type { FilePattern, Pack, Tenet } from '../../engine/types';
 import { COLOCATION } from '../sources';
 import { typescript } from '../typescript/pack';
+import { routedPages } from './fileRouters';
 import { type Sizes, sizeTenets } from './sizeTenets';
 import { writingTenets } from './writingTenets';
 
@@ -33,7 +34,7 @@ const named = (fileNames: Record<FilePattern, Case>): Tenet => ({
     .map(([place, wanted]) => `\`${place}\` in ${wanted}`)
     .join(', ')}`,
   why: 'You can then guess the name of a file, and tell from it what is inside',
-  check: filenameCase(fileNames),
+  check: filenameCase(fileNames, routedPages),
   // The example is of the usual names.
   ...(fileNames === FILE_NAMES ? { example: NAMED } : {}),
 });
@@ -43,6 +44,7 @@ const besideTests: Tenet = {
   source: COLOCATION,
   says: 'A test sits beside the one file it tests, and is named after it: `price.test.ts` for `price.ts`',
   why: 'You then find it, move it and delete it with the file',
+  how: 'One that goes through the whole app tests no one file, and is in `e2e/`',
   check: colocatedTests(),
   example: { 'a/one.ts': '\n', 'a/one.test.ts': '\n', 'a/one.more.test.ts': '// ✗\n', 'a/two.tsx': '\n', 'a/two.test.ts': '// ✗ two.tsx has two.test.tsx\n' },
 };
@@ -56,6 +58,7 @@ const jsxShorthand: Tenet = {
     'react/self-closing-comp': 'error',
     'react/jsx-curly-brace-presence': 'error',
     'react/jsx-boolean-value': 'error',
+    'react/react-in-jsx-scope': 'off', // Naming a rule of React's turns this on too, and the react-jsx transform needs no React in scope.
   }),
   example: {
     'react.d.ts':

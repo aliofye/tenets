@@ -7,14 +7,14 @@ export type CommitOptions = {
   letters?: number;
 };
 
-export const TYPES = ['feat', 'fix', 'docs', 'chore', 'refactor', 'test', 'perf', 'build', 'ci', 'style'];
+export const TYPES = ['feat', 'fix', 'docs', 'chore', 'refactor', 'test', 'perf', 'build', 'ci', 'style', 'revert'];
 /** Subjects git writes itself, which pass as they are. */
-const GIT_OWN = ['Merge ', 'Revert ', 'fixup! ', 'squash! ', 'amend! '];
+const GIT_OWN = ['Merge ', 'Revert ', 'Reapply ', 'fixup! ', 'squash! ', 'amend! '];
 
 /** What is wrong with a subject, or nothing. */
 export const subjectProblem = (subject: string, { types = TYPES, letters = 72 }: CommitOptions = {}): string | undefined => {
   if (GIT_OWN.some((start) => subject.startsWith(start))) return undefined;
-  const format = new RegExp(`^(${types.join('|')})(\\([a-z0-9._/-]+\\))?!?: \\S`);
+  const format = new RegExp(`^(${types.join('|')})(\\([^()\\s][^()]*\\))?!?: \\S`);
   if (!format.test(subject)) return `"${subject}" needs a type (${types.join(', ')}), a colon, a space and a description`;
   return subject.length > letters ? `"${subject}" is ${subject.length} letters, over ${letters}` : undefined;
 };

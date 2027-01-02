@@ -24,7 +24,7 @@ const checked: Tenet[] = [
       'jsx-a11y/no-static-element-interactions': 'error',
       'jsx-a11y/tabindex-no-positive': 'error',
       // What scrolls takes focus, so that the arrows can move it.
-      'jsx-a11y/no-noninteractive-tabindex': ['error', { tags: ['pre'], roles: ['tabpanel', 'region', 'log', 'group'] }],
+      'jsx-a11y/no-noninteractive-tabindex': ['error', { tags: ['pre', 'section'], roles: ['tabpanel', 'region', 'log', 'group'] }],
     }),
     example: {
       'web/Press.tsx': `declare const open: () => void;
@@ -89,6 +89,7 @@ export const Close = () => <button type="button" aria-label="Close"><svg aria-hi
       'jsx-a11y/aria-proptypes': 'error',
       'jsx-a11y/role-has-required-aria-props': 'error',
       'jsx-a11y/no-aria-hidden-on-focusable': 'error',
+      'jsx-a11y/prefer-tag-over-role': 'off', // It wants an `<output>` for `role="status"`, and an `<img>` for a drawing in `<svg>`.
     }),
     example: {
       'web/Aria.tsx': `export const Role = () => <p role="buton">Open</p>; // ✗ no such role
@@ -97,6 +98,7 @@ export const Value = () => <p aria-hidden="yes">Open</p>; // ✗ takes true or f
 export const Lacks = () => <span role="checkbox" />; // ✗ checked, or not?
 export const Hidden = () => <button type="button" aria-hidden="true">Open</button>; // ✗ takes focus, and says nothing
 export const Fine = () => <nav aria-labelledby="title" />;
+export const Saved = () => <p role="status">Saved</p>;
 `,
     },
   },
@@ -187,6 +189,8 @@ export const Roomy = () => <button type="button" className="size-4 after:absolut
     example: {
       'web/Email.tsx': `export const Email = ({ wrong }: { wrong: boolean }) => <input aria-label="Email" aria-invalid={wrong} />; // ✗
 export const Told = ({ wrong }: { wrong: boolean }) => <input aria-label="Email" aria-invalid={wrong} aria-describedby="email-error" />;
+export const Right = () => <input aria-label="Email" aria-invalid={false} />;
+export const Own = ({ wrong }: { wrong: boolean }) => <Input aria-label="Email" aria-invalid={wrong} />;
 `,
     },
   },

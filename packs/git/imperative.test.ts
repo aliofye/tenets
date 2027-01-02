@@ -31,4 +31,5 @@ it('tells the past and the present from the imperative', () => {
 it('wants no full stop, and lets three of them be', () => {
   expect(moodProblem('fix: mend it.')).toContain('full stop');
   expect(moodProblem('fix: wait for it...')).toBeUndefined();
+  expect(moodProblem('chore: update lint, format, etc.')).toBeUndefined();
 });

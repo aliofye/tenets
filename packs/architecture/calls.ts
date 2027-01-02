@@ -1,7 +1,7 @@
 import { callsTo, withoutComments } from '../../checks';
 
 /** A cast to a type that promises something. `unknown` promises nothing, and `const` is no type. */
-const CAST = String.raw`\s*as\s+(?!unknown\b|const\b|Record<string, unknown>|\{ \[\w+: string\]: unknown)`;
+const CAST = String.raw`\s*as\s+(?!unknown\b|const\b|Record<string, unknown>|\{ \[\w+: string\]: unknown|\{\s*(?:\w+\??:\s*unknown\b(?:\s*[;,]\s*|\s+|(?=\})))+\}(?!\s*(?:[&[]|\|(?!\s*(?:null|undefined)\b))))`;
 const CASTS = new RegExp(`^${CAST}`);
 /** `(await answer.json()) as Order`. */
 const ANSWER = new RegExp(String.raw`\(\s*await\s[^;{}]{1,300}?\.json\(\)\s*\)${CAST}`, 'g');

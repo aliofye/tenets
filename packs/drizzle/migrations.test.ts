@@ -51,6 +51,18 @@ it('finds a migration that is out and changed or gone, and lets new ones and the
   expect(edited()).toEqual(['drizzle/0000_one.sql', 'drizzle/0001_two.sql']);
 });
 
+it('lets `drizzle-kit up` move a migration to a folder of its own, and no other move', () => {
+  const { write, remove, commit, push, edited } = repo();
+  for (const file of ['0000_one.sql', '0001_two.sql', '0002_three.sql']) write(`drizzle/${file}`, `create ${file}`);
+  commit('first');
+  push();
+  for (const file of ['0000_one.sql', '0001_two.sql', '0002_three.sql']) remove(`drizzle/${file}`);
+  write('drizzle/20260101120000_one/migration.sql', 'create 0000_one.sql');
+  write('drizzle/20260101120001_two/migration.sql', 'changed on the way');
+  write('drizzle/0002_renamed.sql', 'create 0002_three.sql');
+  expect(edited()).toEqual(['drizzle/0001_two.sql', 'drizzle/0002_three.sql']);
+});
+
 /** As drizzle-kit 1.0 writes them: a folder for each migration, with its snapshot beside it. Two are out. */
 const withSnapshots = () => {
   const made = repo();

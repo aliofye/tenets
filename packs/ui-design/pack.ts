@@ -8,9 +8,9 @@ const SCREENS = ['**/*.tsx', '**/*.jsx'];
 /** A component shown by itself, to whoever builds the app. */
 const STORIES = ['**/*.stories.tsx', '**/*.stories.jsx'];
 
-/** A colour by its looks instead of by what it is for: `bg-red-500`, `text-white`, `border-[#eee]`. */
+/** A colour by its looks instead of by what it is for: `bg-red-500`, `text-white`, `border-[#eee]`. A see-through `bg-black/50` is a shade over what is there, in any theme. */
 const RAW_COLOUR =
-  /(?<![\w-])(?:bg|text|border(?:-[xytrblse])?|ring|ring-offset|shadow|accent|caret|placeholder|decoration|fill|stroke|outline|divide|from|via|to)-(?:white|black|\[(?:#|rgb|hsl|oklch)|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3})(?![\w-]*\()/;
+  /(?<![\w-])(?!bg-black\/)(?:bg|text|border(?:-[xytrblse])?|ring|ring-offset|shadow|accent|caret|placeholder|decoration|fill|stroke|outline|divide|from|via|to)-(?:white|black|\[(?:#|rgb|hsl|oklch)|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3})(?![\w-]*\()/;
 
 const tenets: Tenet[] = [
   {
@@ -56,6 +56,8 @@ const tenets: Tenet[] = [
     ],
     check: lines({ pattern: RAW_COLOUR, files: SCREENS }),
     example: {
+      'web/Shade.tsx':
+        'export const Shade = () => <div className="fixed inset-0 bg-black/50" />;\nexport const Pale = () => <p className="text-white/70">Saved</p>; // ✗\n',
       'web/Save.tsx': `export const Save = () => <button type="button" className="rounded-md bg-blue-600 px-3">Save</button>; // ✗
 export const Own = () => <button type="button" className="border-[#e5e5e5]">Save</button>; // ✗
 export const Kept = () => <button type="button" className="bg-primary text-primary-foreground border-transparent">Save</button>;

@@ -25,7 +25,7 @@ const tenets: Tenet[] = [
     id: 'observability/no-secrets-in-logs',
     says: 'No password, token or personal detail is logged',
     why: 'Logs are copied to more places, read by more people and kept longer than the data they came from',
-    how: 'Log the id of a person or a session, never the thing itself. Name what may be logged, rather than logging a whole request',
+    how: 'Log the id of a person, never the person. Who reads the id of a session can take it over, so log that only as a hash. Name what may be logged, rather than logging a whole request',
     source: owasp('Logging', 'Logging'),
     check: lines({ pattern: secretsInLogs }),
     example: {
