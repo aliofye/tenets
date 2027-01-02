@@ -3,7 +3,7 @@
 What each version changes for a project that uses Tenets, and what to do about it. Earlier versions are in the
 [commits](https://github.com/aliofye/tenets/commits/main).
 
-## Unreleased
+## 0.14.0
 
 A check now stops a commit only for what it is sure of, and a commit that passes says one line. [PRINCIPLES.md](PRINCIPLES.md)
 says what Tenets is for, and what wins when two aims conflict.
