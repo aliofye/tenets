@@ -6,9 +6,9 @@ import { byPlace, toldNowhere } from '../engine/folders';
 import { guidesOf } from '../engine/guide';
 import { projectOf } from '../engine/project';
 import { madeUp } from '../engine/repo';
-import { ALWAYS, PACKS } from './all';
+import { ALWAYS, WHOLE } from './all';
 
-const packs = Object.values(PACKS).map((make) => make());
+const packs = WHOLE;
 /** Modules that only compute, for the tenet about them. */
 const FOLDERS = { pure: '{server}/*/build' };
 const tenets = packs.flatMap((pack) => (pack.tenets ?? []).map((tenet) => ({ pack, tenet })));

@@ -11,7 +11,8 @@ Tenets is a lot stricter, mostly with ready-made lint rules, so an update will f
 
 ### Changed
 
-- **Breaking:** `library/changelog` is now `git/changelog`, which the update renames in your config. With the `library` pack it is on as before, for a package that is private too. A mention of the version is no longer enough: it needs a section that says something. Changesets, and a changelog that only leads to the releases of its host, are still fine.
+- **Breaking:** `library/changelog` is gone. Its place is `git/changelog`, which is off until a project turns it on, whatever packs it has: see below.
+- **Breaking:** an update now starts from 0.15.1. Settings, hooks and parts of files that an older version wrote are no longer recognised: update to 0.15.1 first.
 - **Breaking:** the shape of an object is an `interface`, where it was a `type`. `bun lint --fix` rewrites them. TypeScript takes an `interface` for no `Record<string, …>`, as it may get more fields elsewhere: where that stops the build, pass `{ ...query }`.
 - **Breaking:** file names are checked by the linter's own rule, which takes an abbreviation for a word: `SvgIcon.tsx` and `parseUrl.ts`, not `SVGIcon.tsx` and `parseURL.ts`.
 - **Breaking:** functions are checked by `func-style`. One that reads `this` or is a generator is now `const name = function …` too. Only one with overloads stays a declaration.
@@ -38,7 +39,7 @@ Tenets is a lot stricter, mostly with ready-made lint rules, so an update will f
 - `typescript/possible-problems`: code that runs and cannot mean what it says, such as `a === a`, `new Boolean(false)`, a loop that goes round once and a `for … in` that reads what is inherited.
 - `react/button-has-type`, `react/no-legacy-apis` and `react/display-name`.
 - `tenets changelog [version]` prints one version's section, to use as the notes of its release, and fails when there is none.
-- Any project can be held to a changelog, and not only a library: put `git({ changelog: true })` under `packs` in `tenets.config.ts`. It then needs a `CHANGELOG.md`, and a section for each version that is released, by a tag such as `v1.2.3` or in the `package.json` of a package people install. A tag without one is stopped on a push from the commit it is on, and in CI. The guide says how to write it. `tenets new` turns it on and starts the file. An existing project hears nothing until it turns it on.
+- `git/changelog` holds a project to a changelog: put `git({ changelog: true })` under `packs` in `tenets.config.ts`. It then needs a `CHANGELOG.md`, and a section for each version that is released, by a tag such as `v1.2.3` or in the `package.json` of a package people install. A tag without one is stopped on a push from the commit it is on, and in CI. The guide says how to write it. `tenets new` turns it on and starts the file. An existing project hears nothing until it turns it on.
 - `tenets --version` and `-v`.
 
 ### Fixed

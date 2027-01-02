@@ -6,7 +6,6 @@ import { dirname, join } from 'node:path';
 import { projectOf } from '../../engine/project';
 import { diskOf, madeUp } from '../../engine/repo';
 import type { Files, Pack } from '../../engine/types';
-import { library } from '../library/pack';
 import { changelogMissing, notesOf, releaseUntold, versionNow } from './changelog';
 import { git as gitPack } from './pack';
 
@@ -50,12 +49,10 @@ describe('a project', () => {
     expect(await missing({ 'package.json': APP, 'CHANGELOG.md': '# Changelog\n\n## Unreleased\n' })).toEqual([]);
   });
 
-  it('is asked for one when it says so, or is a library that does not say', () => {
+  it('is asked for one only when it says so', () => {
     const idsOf = (packs: Pack[]) => projectOf(madeUp({ 'package.json': APP }), { packs }, [gitPack()]).tenets.map(({ id }) => id);
     expect(idsOf([])).not.toContain('git/changelog');
     expect(idsOf([gitPack({ changelog: true })])).toContain('git/changelog');
-    expect(idsOf([library()])).toContain('git/changelog');
-    expect(idsOf([library(), gitPack({ changelog: false })])).not.toContain('git/changelog');
   });
 
   it('that is private is asked for no section, whatever version its package.json was given', async () => {

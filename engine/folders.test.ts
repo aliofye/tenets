@@ -36,14 +36,11 @@ it('names a folder inside one that is there, and none the config says there is n
 });
 
 it('leaves out a tenet that waits for a pack, and says so only to a project that names folders', () => {
-  const layers = { ...tenet('app/layers', lines({ pattern: /x/ })), withPack: 'layout', example: { '{server}/a.ts': 'x' } };
-  const waiting: Pack = { name: 'app', about: '', tenets: [layers] };
+  const waiting: Pack = { name: 'app', about: '', tenets: [{ ...tenet('app/layers', lines({ pattern: /x/ })), withPack: 'layout' }] };
   const held = (config: { packs: Pack[]; folders?: Folders }) => projectOf(madeUp({}), config);
   expect(held({ packs: [waiting] }).tenets).toEqual([]);
   expect(toldWaiting(held({ packs: [waiting] }))).toBeUndefined();
   expect(toldWaiting(held({ packs: [waiting], folders: { server: 'src' } }))).toContain('Add `layout()` to `packs`');
-  const elsewhere: Pack = { ...waiting, tenets: [{ ...layers, example: { 'a.ts': 'x' } }] };
-  expect(toldWaiting(held({ packs: [elsewhere], folders: { server: 'src' } }))).toBeUndefined();
   const both = held({ packs: [waiting, { name: 'layout', about: '' }], folders: { server: 'src' } });
   expect(both.tenets.map(({ id }) => id)).toEqual(['app/layers']);
   expect(toldWaiting(both)).toBeUndefined();

@@ -1,27 +1,25 @@
 import { imports } from './checks';
 import type { Check } from './engine/types';
 import { defineTenets } from './index';
-import { library, security, style, testing, typescript } from './packs';
-import { PACKS } from './packs/all';
+import { git, library, security, style, testing, typescript } from './packs';
+import { WHOLE } from './packs/all';
 
 const TOOLS = ['bun', 'knip', 'stryker', 'vitest'];
 
 /** Each tenet names who says so, or says that it is an opinion. One in an opinionated pack may do both. */
 const sourced: Check = {
   finds: () =>
-    Object.values(PACKS)
-      .map((make) => make())
-      .flatMap(({ name, tenets = [], opinionated = false }) =>
-        tenets
-          .filter((tenet) => !opinionated && (tenet.source === undefined) !== (tenet.opinionated === true))
-          .map(({ id }) => ({ file: `packs/${name}/pack.ts`, says: `${id} needs a source or \`opinionated\`, and not both` })),
-      ),
+    WHOLE.flatMap(({ name, tenets = [], opinionated = false }) =>
+      tenets
+        .filter((tenet) => !opinionated && (tenet.source === undefined) !== (tenet.opinionated === true))
+        .map(({ id }) => ({ file: `packs/${name}/pack.ts`, says: `${id} needs a source or \`opinionated\`, and not both` })),
+    ),
 };
 
 /** Tenets holds to its own tenets. */
 export default defineTenets({
   // Its tests install real packages and start the real tools, as whoever uses it does.
-  packs: [typescript(), style(), library(), security(), testing({ maxSeconds: 20 })],
+  packs: [git({ changelog: true }), typescript(), style(), library(), security(), testing({ maxSeconds: 20 })],
   // `bun run types` writes those.
   ignores: ['types'],
   rules: {

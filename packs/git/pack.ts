@@ -6,7 +6,7 @@ import type { CommitOptions } from './commitMessage';
 import { imperativeMood } from './imperative';
 
 export interface GitOptions extends CommitOptions {
-  /** Whether the project keeps a changelog. `tenets new` turns it on. When not said, only one with the `library` pack is held to it. */
+  /** Whether the project keeps a changelog. It is off when not said, and `tenets new` turns it on. */
   changelog?: boolean;
 }
 
@@ -69,17 +69,9 @@ const changelog: Tenet = {
   example: { 'package.json': '{ "name": "orders",\n  "version": "1.2.0" ✗\n}\n', 'CHANGELOG.md': '## 1.1.0\n\n- Orders can be sent back.\n' },
 };
 
-/** A package that people install needs one, whether the project said so or not. */
-const changelogTenets = (isKept?: boolean): Tenet[] => {
-  if (isKept === undefined) {
-    return [{ ...changelog, withPack: 'library' }];
-  }
-  return isKept ? [changelog] : [];
-};
-
-export const git = ({ types = TYPES, letters = 72, changelog: isKept }: GitOptions = {}): Pack => ({
+export const git = ({ types = TYPES, letters = 72, changelog: isKept = false }: GitOptions = {}): Pack => ({
   name: 'git',
   about: 'Conventional Commits, and hooks that run the checks (always included)',
   directory: import.meta.dirname,
-  tenets: [conventionalCommits({ types, letters }), ...others, ...changelogTenets(isKept)],
+  tenets: [conventionalCommits({ types, letters }), ...others, ...(isKept ? [changelog] : [])],
 });

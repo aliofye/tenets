@@ -16,12 +16,11 @@ export const byPlace = ({ repo }: Project, tenets: Tenet[]): { here: Tenet[]; no
 
 /** That a config names folders which nothing reads, since the tenets about them wait for a pack. */
 export const toldWaiting = ({ config, waiting }: Project): string | undefined => {
-  const placed = waiting.filter(({ example = {} }) => Object.keys(example).some((file) => namesIn([file]).length > 0));
-  const packs = [...new Set(placed.flatMap(({ withPack = [] }) => withPack))];
+  const packs = [...new Set(waiting.flatMap(({ withPack = [] }) => withPack))];
   if (packs.length === 0 || Object.keys(config.folders ?? {}).length === 0) {
     return undefined;
   }
-  return `Not checked: ${placed.length} tenets that go by your \`folders\`. Add \`${packs.join('()` and `')}()\` to \`packs\` in tenets.config.ts to hold to them`;
+  return `Not checked: ${waiting.length} tenets that go by your \`folders\`. Add \`${packs.join('()` and `')}()\` to \`packs\` in tenets.config.ts to hold to them`;
 };
 
 const counted = ({ length }: Tenet[]): string => `${length} ${length === 1 ? 'tenet' : 'tenets'}`;

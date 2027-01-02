@@ -1,6 +1,6 @@
 import { projectOf } from '../engine/project';
 import { madeUp } from '../engine/repo';
-import { PACKS } from '../packs/all';
+import { WHOLE } from '../packs/all';
 import { live } from './live';
 import { contents, packSections } from './packs';
 import { hero, start, steps } from './sections';
@@ -27,9 +27,7 @@ const ORDER = [
 ];
 const placeOf = (name: string): number => (ORDER.includes(name) ? ORDER.indexOf(name) : ORDER.length);
 
-export const packs = Object.values(PACKS)
-  .map((make) => make())
-  .toSorted((one, two) => placeOf(one.name) - placeOf(two.name));
+export const packs = WHOLE.toSorted((one, two) => placeOf(one.name) - placeOf(two.name));
 const { fill, tenets } = projectOf(madeUp({}), { packs });
 export const ids = tenets.map(({ id }) => id);
 
