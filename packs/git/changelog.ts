@@ -1,4 +1,6 @@
 import { spawnSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Check, Repo } from '../../engine/types';
 import { leadsToReleases, sectionOf } from './changelogText';
 
@@ -18,11 +20,23 @@ const git = (root: string, ...args: string[]): string => {
   return status === 0 ? stdout : '';
 };
 
-/** The project as it is in its last commit, which is what a tag there releases. */
-const committed = (root: string): Disk => ({
-  files: git(root, 'ls-tree', '-r', '-z', '--name-only', 'HEAD').split('\0'),
-  read: (file) => git(root, 'show', `HEAD:./${file}`),
-});
+/** The way up to the top of its repo, such as `../`, for a project in a folder of one. */
+const wayUp = (root: string): string => git(root, 'rev-parse', '--show-cdup').trim();
+
+/** The project as it is in its last commit, which is what a tag there releases, with the changelog at the top of its repo. */
+const committed = (root: string): Disk => {
+  const up = wayUp(root);
+  const above = up === '' ? [] : git(root, 'ls-tree', '-z', '--name-only', 'HEAD', up).split('\0');
+  const own = git(root, 'ls-tree', '-r', '-z', '--name-only', 'HEAD').split('\0');
+  return { files: [...own, ...above], read: (file) => git(root, 'show', `HEAD:${file.startsWith('../') ? '' : './'}${file}`) };
+};
+
+/** The project as it is on disk, with the changelog at the top of its repo. */
+const onDisk = ({ root, files, read }: Pick<Repo, 'root' | 'files' | 'read'>): Disk => {
+  const up = wayUp(root);
+  const above = up === '' ? [] : readdirSync(join(root, up)).map((file) => `${up}${file}`);
+  return { files: [...files, ...above.filter((file) => CHANGELOG.test(file))], read };
+};
 
 /** The versions the last commit is tagged as. A tag for a trial, a deploy or one package of many is none. */
 const tagged = (root: string): string[] =>
@@ -38,11 +52,14 @@ const published = (read: Repo['read']): string | undefined => {
 };
 
 /** What the changelogs say of a version: under its heading, or in the file by its name. */
-export const notesOf = ({ files, read }: Disk, version: string): string | undefined => {
+const toldIn = ({ files, read }: Disk, version: string): string | undefined => {
   const all = changelogsIn(files).map((file) => ({ file, text: read(file) ?? '' }));
   const own = all.find(({ file }) => file.endsWith(`/${version}.md`) || file.endsWith(`/v${version}.md`))?.text.trim();
   return own === undefined || own === '' ? all.map(({ text }) => sectionOf(text, version)).find((section) => section !== undefined) : own;
 };
+
+/** What the changelogs of the project on disk say of a version. */
+export const notesOf = (repo: Pick<Repo, 'root' | 'files' | 'read'>, version: string): string | undefined => toldIn(onDisk(repo), version);
 
 /** The version a release is made of now: the one its commit is tagged as, or the one in package.json. */
 export const versionNow = ({ root, read }: Pick<Repo, 'root' | 'read'>): string | undefined => tagged(root)[0] ?? published(read);
@@ -54,14 +71,22 @@ const isKeptElsewhere = ({ files, read }: Disk): boolean =>
 /** A project without a changelog, or whose changelog says nothing of the version in package.json. */
 export const changelogMissing = (): Check => ({
   finds: (repo) => {
-    if (isKeptElsewhere(repo)) {
+    const disk = onDisk(repo);
+    if (isKeptElsewhere(disk)) {
       return [];
     }
-    if (changelogsIn(repo.files).length === 0) {
-      return [{ file: 'package.json', line: 1, says: 'there is no CHANGELOG.md beside it', isWide: true }];
+    if (changelogsIn(disk.files).length === 0) {
+      return [
+        {
+          file: 'package.json',
+          line: 1,
+          says: 'there is no CHANGELOG.md beside it. Start one with `## Unreleased`. A project that keeps none says `git({ changelog: false })` under `packs` in tenets.config.ts',
+          isWide: true,
+        },
+      ];
     }
     const version = published(repo.read);
-    if (version === undefined || notesOf(repo, version) !== undefined) {
+    if (version === undefined || toldIn(disk, version) !== undefined) {
       return [];
     }
     const line = (repo.read('package.json') ?? '').split('\n').findIndex((one) => one.includes('"version"')) + 1;
@@ -79,7 +104,7 @@ export const releaseUntold = (): Check => ({
       return [];
     }
     return versions
-      .filter((version) => notesOf(last, version) === undefined)
+      .filter((version) => toldIn(last, version) === undefined)
       .map((version) => ({
         says: `this commit is tagged as ${version}, and its changelog has no section for it. Write one, commit it, and move the tag there`,
         isWide: true,

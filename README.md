@@ -46,7 +46,7 @@ cannot be sure of, stops nobody: `bunx tenets review --all` lists it.
 | `architecture` | The principles a codebase is split by, for people and agents (always included) |
 | `claude-agent` | Agents that run on the Claude Agent SDK |
 | `drizzle` | Drizzle, with migrations that never change once applied |
-| `git` | Conventional Commits, and hooks that run the checks (always included) |
+| `git` | Conventional Commits, and hooks that run the checks (always included). `git({ changelog: true })` also holds the project to a changelog, which `tenets new` turns on |
 | `hono` | The server's HTTP API, built with Hono |
 | `http-api` | An HTTP API that others build on, whatever framework it is made with |
 | `library` | A package others install: what it exports, promises and ships |

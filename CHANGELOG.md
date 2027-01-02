@@ -9,12 +9,10 @@ Tenets is a lot stricter, mostly with ready-made lint rules, so an update will f
 `bun lint --fix -c node_modules/.tenets/lint.json` first, which puts right what it can: braces, `interface`, the order of imports and more.
 `bunx tenets baseline <tenet>` lets what is left past, so that only new code is held to it.
 
-Every project now needs a changelog. Without one the next commit stops: add a `CHANGELOG.md` with a `## Unreleased` section.
-
 ### Changed
 
-- **Breaking:** `library/changelog` is now `git/changelog`, and holds for every project, private or not, where apps never heard of it. The update renames it in your config. A version that is released, by a tag such as `v1.2.3` or in the `package.json` of a package people install, needs a section that says something. A tag without one is stopped as you push it, and in CI. Changesets, and a changelog that only leads to the releases of its host, are still fine. The guide says how to write one, and no longer that commits make it.
-- **Breaking:** the shape of an object is an `interface`, where it was a `type`. `bun lint --fix` rewrites them.
+- **Breaking:** `library/changelog` is now `git/changelog`, which the update renames in your config. With the `library` pack it is on as before, for a package that is private too. A mention of the version is no longer enough: it needs a section that says something. Changesets, and a changelog that only leads to the releases of its host, are still fine.
+- **Breaking:** the shape of an object is an `interface`, where it was a `type`. `bun lint --fix` rewrites them. TypeScript takes an `interface` for no `Record<string, …>`, as it may get more fields elsewhere: where that stops the build, pass `{ ...query }`.
 - **Breaking:** file names are checked by the linter's own rule, which takes an abbreviation for a word: `SvgIcon.tsx` and `parseUrl.ts`, not `SVGIcon.tsx` and `parseURL.ts`.
 - **Breaking:** functions are checked by `func-style`. One that reads `this` or is a generator is now `const name = function …` too. Only one with overloads stays a declaration.
 - **Breaking:** the rules `tenets/arrow-functions` and `tenets/type-over-interface` are gone. Take out comments that turn them off.
@@ -34,13 +32,13 @@ Every project now needs a changelog. Without one the next commit stops: add a `C
 - `style/explicit-over-implicit`: what the code does is written in it, as in `parts.join(',')`, `Number.parseInt(text, 10)` and `const answer = await ask()` before `answer.status`.
 - `style/consistent-classes`: one class to a file, and no method that needs no `this`.
 - `style/readable-regex`: groups have names, as in `(?<year>\d+)`.
-- `style/prefer-built-ins`: `list.at(-1)`, `replaceAll`, `Number.parseInt`, `Math.min`, `{ ...order }` and the like, where they were written out by hand. What needs newer JavaScript than your `tsconfig.json` has is not asked for.
+- `style/prefer-built-ins`: `list.at(-1)`, `replaceAll`, `Number.parseInt`, `Math.min`, `{ ...order }`, `[...list]`, `import.meta.dirname` and the like, where they were written out by hand. What needs newer JavaScript than your `tsconfig.json` has is not asked for.
 - `typescript/no-empty`: no empty block or function without a word why.
 - `typescript/no-non-null-assertion`: no `!` to say that a value is there, outside tests. Ask whether it is, or `throw` when it is not.
 - `typescript/possible-problems`: code that runs and cannot mean what it says, such as `a === a`, `new Boolean(false)`, a loop that goes round once and a `for … in` that reads what is inherited.
 - `react/button-has-type`, `react/no-legacy-apis` and `react/display-name`.
 - `tenets changelog [version]` prints one version's section, to use as the notes of its release, and fails when there is none.
-- `tenets new` starts a project with a `CHANGELOG.md`.
+- Any project can be held to a changelog, and not only a library: put `git({ changelog: true })` under `packs` in `tenets.config.ts`. It then needs a `CHANGELOG.md`, and a section for each version that is released, by a tag such as `v1.2.3` or in the `package.json` of a package people install. A tag without one is stopped on a push from the commit it is on, and in CI. The guide says how to write it. `tenets new` turns it on and starts the file. An existing project hears nothing until it turns it on.
 - `tenets --version` and `-v`.
 
 ### Fixed
@@ -49,6 +47,7 @@ Every project now needs a changelog. Without one the next commit stops: add a `C
 - A commit is held to what is in it. A file staged with a mistake and put right only on disk went in with the mistake, and a file you never added could stop a commit. Where the two differ, a copy of what is staged is checked.
 - A command that is not there fails. `tenets chekc` printed the help and passed, so a typo in CI checked nothing.
 - `tenets add` points a `CLAUDE.md` you have already at `AGENTS.md`, in a marked part that `tenets remove` takes out. It used to skip it without a word. `tenets update` does the same once, for a project that has Tenets already.
+- A commit runs the quick checks of a tenet that has slow ones too. It used to leave out the whole tenet until the push.
 - `style/max-lines-per-function` counts right where there are emoji.
 - A lint rule for some folders holds only in those: one for `server/http/routes` also found `examples/server/http/routes`.
 

@@ -129,6 +129,20 @@ describe('what a check cannot be sure of', () => {
 });
 
 describe('a slow check', () => {
+  it('leaves the quick checks of its tenet to a commit', async () => {
+    const both: Tenet = {
+      id: 'own/both',
+      says: 'x',
+      why: 'x',
+      check: [{ finds: () => [{ file: 'a.ts', says: 'quick' }] }, { slow: true, finds: () => [{ file: 'a.ts', says: 'slow' }] }],
+    };
+    const print = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const holds = await check(projectOf(madeUp({ 'a.ts': '' }), { packs: [], tenets: [both] }, [], { onlyAffected: true }));
+    const text = print.mock.calls.flat().join('\n');
+    print.mockRestore();
+    expect([holds, text.includes('quick'), text.includes('slow')]).toEqual([false, true, false]);
+  });
+
   const ran = async (files: Record<string, string>, { incremental = false, onlyAffected = false }) => {
     vi.spyOn(console, 'log').mockReturnValue();
     const asked: string[] = [];

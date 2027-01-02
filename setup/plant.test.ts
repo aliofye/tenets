@@ -15,6 +15,7 @@ describe.concurrent('tenets new', () => {
     for (const pack of ['structure()', 'style()', 'testing()', 'security()']) {
       expect(readFileSync(join(project, 'tenets.config.ts'), 'utf8')).toContain(pack);
     }
+    expect(readFileSync(join(project, 'tenets.config.ts'), 'utf8')).toContain('git({ changelog: true })');
     expect(await run(project, 'node_modules/.bin/tenets', 'check')).toMatchObject({ said: expect.stringMatching(/All \d+ checked tenets hold/) as string });
     // The hooks run too: one lets this commit through, and one stops the next.
     await run(project, 'git', 'add', '-A');

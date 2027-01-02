@@ -13,6 +13,9 @@ export default defineTenets({
 });
 `;
 
+/** A new project keeps a changelog from its first day. One that was there before says so itself when it wants that. */
+const NEW = START.replace('import {}', 'import { git }').replace('packs: []', 'packs: [git({ changelog: true })]');
+
 /** The import of these packs: beside those that are imported already, or on a line of its own. */
 const importEdit = (source: Source, added: string[]) => {
   const names = added.join(', ');
@@ -49,9 +52,10 @@ export const withPacks = (text: string, asked: string[]): string | undefined => 
 };
 
 /** Writes tenets.config.ts, or adds the packs to the one that is there. */
-export const addToConfig = (root: string, asked: string[]) => {
+export const addToConfig = (root: string, asked: string[], isNew = false) => {
   const file = join(root, 'tenets.config.ts');
-  const text = withPacks(existsSync(file) ? readFileSync(file, 'utf8') : START, asked);
+  const start = isNew ? NEW : START;
+  const text = withPacks(existsSync(file) ? readFileSync(file, 'utf8') : start, asked);
   if (text === undefined) {
     throw new Error('tenets.config.ts has no `packs` list to add to');
   }

@@ -5,6 +5,11 @@ import { messageCheck, TYPES } from './commitMessage';
 import type { CommitOptions } from './commitMessage';
 import { imperativeMood } from './imperative';
 
+export interface GitOptions extends CommitOptions {
+  /** Whether the project keeps a changelog. `tenets new` turns it on. When not said, only one with the `library` pack is held to it. */
+  changelog?: boolean;
+}
+
 const conventionalCommits = ({ types, letters }: Required<CommitOptions>): Tenet => ({
   id: 'git/conventional-commits',
   says: `A commit follows Conventional Commits: \`<type>(<optional scope>): <description>\`, in at most ${letters} characters`,
@@ -39,17 +44,6 @@ const others: Tenet[] = [
     review: { files: ['.'] },
   },
   {
-    id: 'git/changelog',
-    says: 'A changelog says what changed for whoever uses the project, and what to do about it',
-    why: 'A list of commits says what you did, and not what it means for them',
-    how: 'Add to `Unreleased` in CHANGELOG.md with the change itself, and give each version you release a section of its own',
-    sign: 'an entry reads like the subject of a commit, or what was added and fixed since the last release is there twice',
-    source: { name: 'Keep a Changelog', url: 'https://keepachangelog.com/en/1.1.0/' },
-    check: [changelogMissing(), releaseUntold()],
-    review: { files: (repo) => [...repo.modules, ...changelogsIn(repo.files)] },
-    example: { 'package.json': '{ "name": "orders",\n  "version": "1.2.0" ✗\n}\n', 'CHANGELOG.md': '## 1.1.0\n\n- Orders can be sent back.\n' },
-  },
-  {
     id: 'git/continuous-integration',
     says: 'Every push is checked by a machine that has nothing else on it',
     why: 'What passes only on your computer fails on the next, and a hook can be skipped',
@@ -63,9 +57,29 @@ const others: Tenet[] = [
   },
 ];
 
-export const git = ({ types = TYPES, letters = 72 }: CommitOptions = {}): Pack => ({
+const changelog: Tenet = {
+  id: 'git/changelog',
+  says: 'A changelog says what changed for whoever uses the project, and what to do about it',
+  why: 'A list of commits says what you did, and not what it means for them',
+  how: 'Add to `Unreleased` in CHANGELOG.md with the change itself, and name it after the version when you release. Open with a line on what the version is about, and put what breaks first. Say what is different for the person, why it matters and what to do, not what you committed. Commits that belong together are one entry, and what was added and then fixed since the last release is only added. `bunx tenets changelog` prints a section for the release notes',
+  sign: 'an entry reads like the subject of a commit, or what was added and fixed since the last release is there twice',
+  source: { name: 'Keep a Changelog', url: 'https://keepachangelog.com/en/1.1.0/' },
+  check: [changelogMissing(), releaseUntold()],
+  review: { files: (repo) => [...repo.modules, ...changelogsIn(repo.files)] },
+  example: { 'package.json': '{ "name": "orders",\n  "version": "1.2.0" ✗\n}\n', 'CHANGELOG.md': '## 1.1.0\n\n- Orders can be sent back.\n' },
+};
+
+/** A package that people install needs one, whether the project said so or not. */
+const changelogTenets = (isKept?: boolean): Tenet[] => {
+  if (isKept === undefined) {
+    return [{ ...changelog, withPack: 'library' }];
+  }
+  return isKept ? [changelog] : [];
+};
+
+export const git = ({ types = TYPES, letters = 72, changelog: isKept }: GitOptions = {}): Pack => ({
   name: 'git',
-  about: 'Conventional Commits, a changelog, and hooks that run the checks (always included)',
+  about: 'Conventional Commits, and hooks that run the checks (always included)',
   directory: import.meta.dirname,
-  tenets: [conventionalCommits({ types, letters }), ...others],
+  tenets: [conventionalCommits({ types, letters }), ...others, ...changelogTenets(isKept)],
 });

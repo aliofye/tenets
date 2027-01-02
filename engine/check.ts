@@ -24,9 +24,17 @@ export const sureChecksOf = (tenet: Tenet, config?: Pick<Config, 'rules'>): Chec
 const stopping = ({ config }: Project, tenet: Tenet): Check[] =>
   sureChecksOf(tenet, config).filter(({ onCommit = false, onReview = false }) => !onCommit && !onReview);
 
-/** Whether a tool looked at only what a change affects, which says nothing of the rest. */
-const isPart = ({ onlyAffected }: Project, tenet: Tenet): boolean =>
-  onlyAffected && checksOf(tenet).some(({ job, slow = false, onReview = false }) => (slow || onReview) && job !== undefined);
+/** Those to run now: for a commit the quick ones, and a slow one only when its tool can look at just what the change affects. */
+const askedNow = (project: Project, tenet: Tenet): Check[] => {
+  const canNarrow = ({ slow = false, job }: Check) => !slow || project.tools.some((tool) => tool.job === job && tool.incremental === true);
+  return stopping(project, tenet).filter((one) => !project.onlyAffected || canNarrow(one));
+};
+
+/** Whether only some of its checks ran, or a tool looked at only what a change affects, which says nothing of the rest. */
+const isPart = (project: Project, tenet: Tenet): boolean =>
+  project.onlyAffected &&
+  (askedNow(project, tenet).length < stopping(project, tenet).length ||
+    checksOf(tenet).some(({ job, slow = false, onReview = false }) => (slow || onReview) && job !== undefined));
 
 /** Without the files the project ignores, and with those it no longer needs to. */
 const withoutIgnored = (project: Project, tenet: Tenet, findings: Finding[], asked: Check[]): Finding[] => {
@@ -41,7 +49,7 @@ const withoutIgnored = (project: Project, tenet: Tenet, findings: Finding[], ask
   ];
 };
 
-const resultOf = async (project: Project, tenet: Tenet, checks = stopping(project, tenet)): Promise<Result> => {
+const resultOf = async (project: Project, tenet: Tenet, checks = askedNow(project, tenet)): Promise<Result> => {
   try {
     const found = await Promise.all(checks.map(async ({ finds }) => finds(project.repo)));
     const unique = new Map(found.flat().map((finding) => [JSON.stringify(finding), finding]));
@@ -55,15 +63,9 @@ const resultOf = async (project: Project, tenet: Tenet, checks = stopping(projec
 /** Every tenet with a check that can stop someone, the quick ones or the slow. A tenet with quick and slow ones waits for the slow. */
 const tenetsToCheck = (project: Project, isSlow: boolean): Tenet[] =>
   project.tenets.filter((tenet) => {
-    const checks = stopping(project, tenet);
+    const checks = askedNow(project, tenet);
     return checks.length > 0 && checks.some(({ slow = false }) => slow) === isSlow;
   });
-
-/** The slow ones to run now: for a commit only those whose tool can look at just what the change affects. */
-const slowOnes = (project: Project): Tenet[] => {
-  const canNarrow = ({ slow = false, job }: Check) => !slow || project.tools.some((tool) => tool.job === job && tool.incremental === true);
-  return tenetsToCheck(project, true).filter((tenet) => !project.onlyAffected || stopping(project, tenet).every(canNarrow));
-};
 
 const resultsOf = async (project: Project, tenets: Tenet[]): Promise<Result[]> => Promise.all(tenets.map(async (tenet) => resultOf(project, tenet)));
 
@@ -103,7 +105,7 @@ export const check = async (project: Project): Promise<boolean> => {
   const { here, nowhere } = byPlace(project, tenetsToCheck(project, false));
   const quick = await resultsOf(project, here);
   const brokenQuick = report(project, quick, baseline);
-  const waiting = slowOnes(project);
+  const waiting = tenetsToCheck(project, true);
   const slow = brokenQuick > 0 ? [] : await resultsOf(project, waiting);
   if (slow.length < waiting.length) {
     console.log(`Not run until these hold: ${waiting.map(({ id }) => id).join(', ')}`);

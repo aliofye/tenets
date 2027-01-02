@@ -65,7 +65,7 @@ To try a change in another project first, run `bun pm pack` and set `TENETS_FROM
 1. Give `Unreleased` the name of the version, and read it as someone who updates will: what breaks first, and what to do about it.
    What was both added and fixed since the last release is only added.
 2. Raise the version in `package.json` and in the two commands of the README, and commit.
-3. Push, wait for CI, and push a tag of the same name, such as `v0.4.0`. A push stops a tag the changelog says nothing of.
+3. Push, wait for CI, and push a tag of the same name, such as `v0.4.0`. The push is stopped when the changelog says nothing of a tag on the last commit, and CI looks at every tag.
 
 When it takes out or renames a
 pack, a tenet, an option or a command, say so in `setup/migrations.ts` too: `tenets update` then does it in each project. This repo is public: nothing private to a

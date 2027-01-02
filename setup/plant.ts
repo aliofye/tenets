@@ -115,6 +115,7 @@ export const plant = async (root: string, asked: string[], fresh: boolean): Prom
   addToConfig(
     root,
     packs.map(({ name }) => importName(name)),
+    fresh,
   );
   const planned = plannedProject(root, packs);
   if (fresh) {

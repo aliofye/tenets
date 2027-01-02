@@ -5,8 +5,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { projectOf } from '../../engine/project';
 import { diskOf, madeUp } from '../../engine/repo';
-import type { Files } from '../../engine/types';
+import type { Files, Pack } from '../../engine/types';
+import { library } from '../library/pack';
 import { changelogMissing, notesOf, releaseUntold, versionNow } from './changelog';
+import { git as gitPack } from './pack';
 
 const home = mkdtempSync(join(tmpdir(), 'tenets-changelog-'));
 afterAll(() => {
@@ -32,7 +34,7 @@ const inGit = (files: Files) => {
   git('init', '-q');
   save(files);
   const repo = () => projectOf(diskOf(root), { packs: [] }).repo;
-  return { git, write, save, repo, untold: async () => releaseUntold().finds(repo()) };
+  return { git, folder: (name: string) => join(root, name), write, save, repo, untold: async () => releaseUntold().finds(repo()) };
 };
 const missing = async (files: Files) => {
   const found = await changelogMissing().finds(projectOf(madeUp(files), { packs: [] }).repo);
@@ -40,12 +42,20 @@ const missing = async (files: Files) => {
 };
 
 const APP = '{ "name": "shop", "private": true }\n';
-const NONE = 'there is no CHANGELOG.md beside it';
+const NONE = expect.stringContaining('there is no CHANGELOG.md beside it') as string;
 
 describe('a project', () => {
-  it('has a changelog, also when it never releases', async () => {
+  it('that keeps a changelog has one, also when it never releases', async () => {
     expect(await missing({ 'package.json': APP })).toEqual([NONE]);
     expect(await missing({ 'package.json': APP, 'CHANGELOG.md': '# Changelog\n\n## Unreleased\n' })).toEqual([]);
+  });
+
+  it('is asked for one when it says so, or is a library that does not say', () => {
+    const idsOf = (packs: Pack[]) => projectOf(madeUp({ 'package.json': APP }), { packs }, [gitPack()]).tenets.map(({ id }) => id);
+    expect(idsOf([])).not.toContain('git/changelog');
+    expect(idsOf([gitPack({ changelog: true })])).toContain('git/changelog');
+    expect(idsOf([library()])).toContain('git/changelog');
+    expect(idsOf([library(), gitPack({ changelog: false })])).not.toContain('git/changelog');
   });
 
   it('that is private is asked for no section, whatever version its package.json was given', async () => {
@@ -66,6 +76,14 @@ describe('a project', () => {
   ])('may have it kept %s', async (_where, files) => {
     expect(await missing({ 'package.json': '{ "version": "1.2.0" }', ...files })).toEqual([]);
   });
+});
+
+it('of a project in a folder of a repo may be at the top of it', async () => {
+  const { git, repo, folder } = inGit({ 'CHANGELOG.md': '## 1.2.3\n\n- Lists.\n', 'app/package.json': '{ "version": "1.2.3" }' });
+  git('tag', 'v1.2.3');
+  const app = projectOf(diskOf(folder('app')), { packs: [] }).repo;
+  expect([await changelogMissing().finds(app), await releaseUntold().finds(app)]).toEqual([[], []]);
+  expect([notesOf(app, '1.2.3'), notesOf(repo(), '1.2.3')]).toEqual(['- Lists.', '- Lists.']);
 });
 
 describe('a private app whose versions are only tags', () => {
