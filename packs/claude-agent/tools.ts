@@ -9,8 +9,9 @@ export const thinDescriptions = (source: string): number[] =>
     .filter(({ args: [, says = ''] }) => /^(['"`])[^]*\1$/.test(says) && !says.includes('${') && says.length - 2 < LEAST)
     .map(({ line }) => line);
 
-const UNLIMITED = /\bpermissionMode\s*[:=]\s*['"]bypassPermissions['"]|--dangerously-skip-permissions/;
-const LIMITED = /\b(?:canUseTool|disallowedTools|PreToolUse)\b|--disallowed-?[tT]ools|\bdeny\b/;
+const UNLIMITED = /\bpermissionMode\s*[:=]\s*['"]bypassPermissions['"]|\bsetPermissionMode\(\s*['"]bypassPermissions['"]|--dangerously-skip-permissions/;
+/** What holds in every mode. `canUseTool` isn't here: it is never asked about what the mode has approved. */
+const LIMITED = /\b(?:disallowedTools|PreToolUse)\b|--disallowed-?[tT]ools|\bdeny\b/;
 
 /** The lines that let an agent do anything, in a file that denies it nothing. */
 export const unlimited = (source: string): number[] =>

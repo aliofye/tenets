@@ -3,7 +3,7 @@
 /** The course of things each flag is about. Saving and loading are two, and may well both be true. */
 const COURSES = [/^(?:Loading|Pending|Fetching)$/i, /^(?:Sending|Sent)$/i, /^(?:Saving|Saved)$/i, /^(?:Submitting|Submitted)$/i, /^(?:Uploading|Uploaded)$/i];
 /** How any of them ends. */
-const ENDS = /^(?:Failed|Errored|Error|Success(?:ful)?|Succeeded|Done|Finished)$/i;
+const ENDS = /^(?:Failed|Errored|Error|Success(?:ful)?|Succeeded)$/i;
 
 const bare = (name) => name.replace(/^(?:is|has|did)(?=[A-Z])/, '');
 const excludes = (one, other) => {

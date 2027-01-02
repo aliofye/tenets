@@ -5,14 +5,17 @@
 
 const HANDLED = new Set(['error', 'isError', 'isSuccess', 'status', 'isLoadingError', 'isRefetchError', 'failureReason', 'failureCount']);
 
-const isHook = (name) => /^use[A-Z]/.test(name) && !/Suspense|Mutation/.test(name);
+/** A hook that asks for data and hands back its error. What a router loads goes to its error page when it fails. */
+const isHook = (name) => /^use[A-Z]/.test(name) && !/Suspense|Mutation|Loader|Action|Fetcher/.test(name);
 
 /** `useOrders(…)`, or `orders.useList(…)`, unless its options throw the error to an error boundary. */
 const isQuery = (node) => {
   if (node?.type !== 'CallExpression') return false;
   const { callee } = node;
   const name = callee.type === 'MemberExpression' ? callee.property.name : callee.name;
-  const throws = node.arguments.some((option) => option.type === 'ObjectExpression' && option.properties.some(({ key }) => key?.name === 'throwOnError'));
+  const throws = node.arguments.some(
+    (option) => option.type === 'ObjectExpression' && option.properties.some(({ key, value }) => key?.name === 'throwOnError' && value.value !== false),
+  );
   return isHook(name ?? '') && !throws;
 };
 

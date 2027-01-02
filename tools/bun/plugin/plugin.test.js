@@ -1,9 +1,19 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const RULES = ['no-param-mutation', 'no-module-state', 'injected-clock', 'contradictory-state', 'no-direct-network'];
+const RULES = [
+  'no-param-mutation',
+  'no-module-state',
+  'injected-clock',
+  'contradictory-state',
+  'no-direct-network',
+  'session-breaks',
+  'query-errors',
+  'arrow-functions',
+  'type-over-interface',
+];
 
 /** What each rule lets past, and what it finds, as code by itself. */
 const CASES = [
@@ -97,6 +107,62 @@ const CASES = [
   ['injected-clock', true, 'import * as nodeCrypto from "node:crypto";\nexport const f = () => { const id = nodeCrypto.randomBytes(3); return id; };'],
   ['no-module-state', false, 'const table: Record<string, number> = {};\n(() => { table.z = 1; })();'],
   ['contradictory-state', false, 'export const useA = () => { const [isLoading, setL] = useState(false); const [hasLoaded, setH] = useState(false); };'],
+  ['contradictory-state', false, 'export const useA = () => { const [loading, setL] = useState(false); const [done, setD] = useState(false); };'],
+  [
+    'session-breaks',
+    true,
+    'export {};\nfor await (const message of messages) { if (message.type !== "result") continue; if (message.subtype !== "success") break; }',
+  ],
+  ['session-breaks', true, 'export {};\nfor await (const message of messages) if (message.type === "result") break;'],
+  ['session-breaks', true, 'export {};\nrun: for await (const message of messages) { for (const part of parts) if (message.type === "result") break run; }'],
+  [
+    'session-breaks',
+    false,
+    'export {};\nfor await (const message of messages) { switch (message.type) { case "result": end(message); break; default: step(message); } }',
+  ],
+  ['session-breaks', false, 'export {};\nfor await (const message of messages) { if (message.type === "result") for (const one of all) if (one) break; }'],
+  ['session-breaks', true, 'export {};\nfor await (const message of query({ prompt })) { if (message.type === "assistant") break; }'],
+  ['session-breaks', true, 'export {};\nconst session = query({ prompt });\nfor await (const message of session) { if (message.type === "assistant") break; }'],
+  ['session-breaks', true, 'export {};\nfor await (const message of sdk.query({ prompt })) { if (message.type === "assistant") break; }'],
+  ['session-breaks', true, 'export {};\nfor await (const message of messages) { if ("result" === message.type) break; }'],
+  ['session-breaks', true, 'export {};\nfor await (const { type } of messages) { if (type === `result`) break; }'],
+  [
+    'session-breaks',
+    true,
+    'export {};\nall: for (const messages of chats) for await (const message of messages) { if (message.type === "result") break all; }',
+  ],
+  ['session-breaks', false, 'export {};\nfor await (const line of lines) { if (line === "") break; }'],
+  ['session-breaks', false, 'export {};\nfor await (const message of messages) { if (message.type === "result") end("take a break"); } // break'],
+  ['session-breaks', false, 'export {};\nfor (const message of messages) { if (message.type === "result") break; }'],
+  ['query-errors', true, 'export const useA = () => { const { data = [] } = useQuery(orders()); return data; };'],
+  ['query-errors', true, 'export const useA = () => useQuery({ ...orders(), throwOnError: false }).data ?? [];'],
+  ['query-errors', false, 'export const useA = () => useQuery({ ...orders(), throwOnError: true }).data ?? [];'],
+  ['query-errors', false, 'export const useA = () => useQuery({ ...orders(), throwOnError: isFatal }).data ?? [];'],
+  ['query-errors', false, 'export const useA = () => { const { data = [] } = useLoaderData(); return data; };'],
+  ['query-errors', false, 'export const useA = () => useFetcher().data ?? [];'],
+  ['arrow-functions', true, 'export function one() { return 1; }'],
+  ['arrow-functions', false, 'export function one(a: string): string;\nexport function one(a: number): number;\nexport function one(a: unknown) { return a; }'],
+  ['arrow-functions', false, 'function one(a: string): string;\nfunction one(a: unknown) { return a; }\nexport { one };'],
+  ['arrow-functions', false, 'export function isOn(a: unknown): asserts a is string { if (typeof a !== "string") throw new Error("no"); }'],
+  ['arrow-functions', false, 'export function isOn(a: unknown): asserts a { if (!a) throw new Error("no"); }'],
+  ['arrow-functions', true, 'export function isText(a: unknown): a is string { return typeof a === "string"; }'],
+  ['type-over-interface', true, 'export interface One { name: string }'],
+  [
+    'arrow-functions',
+    false,
+    'export const pick = (kind: number) => { switch (kind) { case 1: function one(a: string): string; function one(a: unknown) { return a; } return one; default: return kind; } };',
+  ],
+  ['arrow-functions', true, 'export function one() { return import.meta.url; }'],
+  ['arrow-functions', false, 'export function one(this: Window) { return 1; }'],
+  ['arrow-functions', false, 'export function one(a = arguments.length) { return a; }'],
+  ['arrow-functions', false, 'export function One() { return new.target; }'],
+  ['type-over-interface', false, 'export interface One { a: string }\nexport interface One { b: string }'],
+  ['type-over-interface', false, 'export class One { a = 1; }\nexport interface One { b: string }'],
+  ['type-over-interface', false, 'export interface One { set: () => this }'],
+  ['type-over-interface', true, 'export interface One { set: string /* of this */ }'],
+  ['type-over-interface', false, 'export type One = { name: string };'],
+  ['type-over-interface', false, 'export {};\ndeclare global { interface Window { one: string } }'],
+  ['type-over-interface', false, 'declare module "hono" { interface ContextVariableMap { one: string } }'],
 ];
 
 const nameOf = (index) => `case${index}.ts`;
@@ -115,13 +181,37 @@ beforeAll(async () => {
   for (const [index, [, , code]] of CASES.entries()) writeFileSync(join(root, nameOf(index)), code);
   const run = Bun.spawn(['bun', 'lint', '--no-script', '-c', 'rules.json', '--format', 'json', '.'], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
   said.text = await new Response(run.stdout).text();
-});
+}, 30_000); // Starting a program takes seconds when every other test starts some too.
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-describe('the rules about changed values', () => {
+describe('the lint rules', () => {
   it.each(CASES.map(([rule, wrong, code], index) => [rule, wrong ? 'finds' : 'lets past', code, index]))('%s %s: %s', (rule, does, _code, index) => {
     const all = JSON.parse(said.text.slice(said.text.indexOf('{')));
     const found = [...new Set(all.diagnostics.filter(({ filename }) => filename.endsWith(nameOf(index))).map(({ code }) => code))];
     expect(found).toEqual(does === 'finds' ? [`tenets(${rule})`] : []);
   });
 });
+
+/** Code as it is, and as the linter's `--fix` leaves it. */
+const FIXES = [
+  ['a.ts', 'export function one<T>(a: T) { return a; }', 'export const one = <T>(a: T) => { return a; };'],
+  ['b.tsx', 'export function one<T,>(a: T) { return a; }', 'export const one = <T,>(a: T) => { return a; };'],
+  ['c.ts', 'export const one = given || function () { return 1; };', 'export const one = given || (() => { return 1; });'],
+  ['d.ts', 'export const one = function () { return 1; } as Maker;', 'export const one = (() => { return 1; }) as Maker;'],
+  ['e.ts', 'export interface One<T> extends Two<T>, Three { a: T }', 'export type One<T> = { a: T } & Two<T> & Three;'],
+  ['h.ts', '(function () { step(); }());\n(function () { step(); })();', '((() => { step(); })());\n(() => { step(); })();'],
+  ['i.ts', 'step(function () { return 1; } || other);', 'step((() => { return 1; }) || other);'],
+  ['f.ts', 'export interface One /* why */ { a: string }', 'export interface One /* why */ { a: string }'],
+  ['g.d.ts', 'interface Window { one: string }', 'interface Window { one: string }'],
+];
+const fixed = mkdtempSync(join(tmpdir(), 'fixes-'));
+afterAll(() => rmSync(fixed, { recursive: true, force: true }));
+
+it('puts code right without breaking it', async () => {
+  const rules = { 'tenets/arrow-functions': 'error', 'tenets/type-over-interface': 'error' };
+  const settings = { jsPlugins: [join(import.meta.dirname, 'plugin.js')], categories: { correctness: 'off' }, rules };
+  writeFileSync(join(fixed, 'rules.json'), JSON.stringify(settings));
+  for (const [file, code] of FIXES) writeFileSync(join(fixed, file), code);
+  await Bun.spawn(['bun', 'lint', '--no-script', '--fix', '-c', 'rules.json', '.'], { cwd: fixed, stdout: 'ignore', stderr: 'ignore' }).exited;
+  expect(FIXES.map(([file]) => [file, readFileSync(join(fixed, file), 'utf8')])).toEqual(FIXES.map(([file, , after]) => [file, after]));
+}, 30_000);

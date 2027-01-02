@@ -12,7 +12,9 @@ import noLet from './noLet.js';
 import noModuleState from './noModuleState.js';
 import noParamMutation from './noParamMutation.js';
 import queryErrors from './queryErrors.js';
+import sessionBreaks from './sessionBreaks.js';
 import targetSize from './targetSize.js';
+import typeOverInterface from './typeOverInterface.js';
 
 export default {
   meta: { name: 'tenets' },
@@ -30,6 +32,8 @@ export default {
     'no-module-state': noModuleState,
     'no-param-mutation': noParamMutation,
     'query-errors': queryErrors,
+    'session-breaks': sessionBreaks,
     'target-size': targetSize,
+    'type-over-interface': typeOverInterface,
   },
 };
