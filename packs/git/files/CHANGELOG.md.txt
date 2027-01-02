@@ -1,0 +1,5 @@
+# Changelog
+
+What each version changes for whoever uses this project, and what to do about it.
+
+## Unreleased

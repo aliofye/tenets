@@ -9,8 +9,11 @@ Tenets is a lot stricter, mostly with ready-made lint rules, so an update will f
 `bun lint --fix -c node_modules/.tenets/lint.json` first, which puts right what it can: braces, `interface`, the order of imports and more.
 `bunx tenets baseline <tenet>` lets what is left past, so that only new code is held to it.
 
+Every project now needs a changelog. Without one the next commit stops: add a `CHANGELOG.md` with a `## Unreleased` section.
+
 ### Changed
 
+- **Breaking:** `library/changelog` is now `git/changelog`, and holds for every project, private or not, where apps never heard of it. The update renames it in your config. A version that is released, by a tag such as `v1.2.3` or in the `package.json` of a package people install, needs a section that says something. A tag without one is stopped as you push it, and in CI. Changesets, and a changelog that only leads to the releases of its host, are still fine. The guide says how to write one, and no longer that commits make it.
 - **Breaking:** the shape of an object is an `interface`, where it was a `type`. `bun lint --fix` rewrites them.
 - **Breaking:** file names are checked by the linter's own rule, which takes an abbreviation for a word: `SvgIcon.tsx` and `parseUrl.ts`, not `SVGIcon.tsx` and `parseURL.ts`.
 - **Breaking:** functions are checked by `func-style`. One that reads `this` or is a generator is now `const name = function …` too. Only one with overloads stays a declaration.
@@ -36,6 +39,8 @@ Tenets is a lot stricter, mostly with ready-made lint rules, so an update will f
 - `typescript/no-non-null-assertion`: no `!` to say that a value is there, outside tests. Ask whether it is, or `throw` when it is not.
 - `typescript/possible-problems`: code that runs and cannot mean what it says, such as `a === a`, `new Boolean(false)`, a loop that goes round once and a `for … in` that reads what is inherited.
 - `react/button-has-type`, `react/no-legacy-apis` and `react/display-name`.
+- `tenets changelog [version]` prints one version's section, to use as the notes of its release, and fails when there is none.
+- `tenets new` starts a project with a `CHANGELOG.md`.
 - `tenets --version` and `-v`.
 
 ### Fixed

@@ -59,7 +59,14 @@ examples fail for each thing the new tool misses, and for each good line it comp
 
 Changed what a project can import? `bun run types` writes its types to `types/`, which are committed.
 
-To try a change in another project first, run `bun pm pack` and set `TENETS_FROM` to the file it makes. To release, raise the
-version in `package.json`, commit, and push a tag of the same name, such as `v0.4.0`. When it takes out or renames a
+To try a change in another project first, run `bun pm pack` and set `TENETS_FROM` to the file it makes. A change people will notice goes under
+`Unreleased` in `CHANGELOG.md` with the change itself. To release:
+
+1. Give `Unreleased` the name of the version, and read it as someone who updates will: what breaks first, and what to do about it.
+   What was both added and fixed since the last release is only added.
+2. Raise the version in `package.json` and in the two commands of the README, and commit.
+3. Push, wait for CI, and push a tag of the same name, such as `v0.4.0`. A push stops a tag the changelog says nothing of.
+
+When it takes out or renames a
 pack, a tenet, an option or a command, say so in `setup/migrations.ts` too: `tenets update` then does it in each project. This repo is public: nothing private to a
 project goes in it.

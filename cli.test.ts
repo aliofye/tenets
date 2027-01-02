@@ -75,3 +75,9 @@ it.each(['--version', '-v'])('says which version it is: %s', async (asked) => {
   const { default: about } = await import('./package.json');
   expect(await tried(asked)).toMatchObject({ ok: true, said: about.version });
 });
+
+it('prints what the changelog says of a version, and fails when that is nothing', async () => {
+  const changelog = async (version: string) => runTool([join(import.meta.dirname, 'cli.ts'), 'changelog', version], import.meta.dirname);
+  expect(await changelog('v0.15.1')).toMatchObject({ ok: true, said: expect.stringMatching(/^### Fixed/) as string });
+  expect(await changelog('0.0.9')).toMatchObject({ ok: false, said: expect.stringContaining('No changelog here has a section for 0.0.9') as string });
+});

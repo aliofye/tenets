@@ -5,12 +5,14 @@ import { check, doubtsIn, messageProblems, reviewProblems, takeBaseline, toldDou
 import { exampleProblems } from './engine/examples';
 import { explained, guidesOf, listed, textIn, writeGuides } from './engine/guide';
 import { loadProject } from './engine/project';
+import { diskOf } from './engine/repo';
 import { allToReview, briefOf, markReviewed, openReview, withDoubts } from './engine/review';
 import { ruleList, rulesOf } from './engine/ruleList';
 import { runTool } from './engine/runTool';
 import type { Project } from './engine/types';
 import { version } from './package.json';
 import { ALWAYS, PACKS } from './packs/all';
+import { notesOf, versionNow } from './packs/git/changelog';
 import { copyHelper, helperList } from './setup/copy';
 import { forgetRepo } from './setup/forgetRepo';
 import { update } from './setup/install';
@@ -36,6 +38,7 @@ const help = () => {
   tenets explain <tenet>         One tenet: why, how, and an example
   tenets guide                   How code is written here
   tenets review [commit]         What to read your change for, where no check can tell. --done: it was reviewed. --all: every tenet
+  tenets changelog [version]     Print what the changelog says of a version, for the notes of its release. It fails when that is nothing
   tenets test                    Try the examples of the project's own tenets
 
   tenets format                  Lay out every file
@@ -264,6 +267,19 @@ const showing = (text: (here: Project, args: string[]) => string) => async (args
   console.log(text(await project(), args));
 };
 
+const changelog = ([asked]: string[]) => {
+  const disk = diskOf(root);
+  const wanted = asked?.replace(/^v(?=\d)/, '') ?? versionNow(disk);
+  if (wanted === undefined) {
+    throw new Error('Which version? This commit has no tag such as v1.2.0, and package.json names none that is published: `tenets changelog 1.2.0`');
+  }
+  const notes = notesOf(disk, wanted);
+  if (notes === undefined) {
+    throw new Error(`No changelog here has a section for ${wanted}`);
+  }
+  console.log(notes);
+};
+
 const COMMANDS: Record<string, (args: string[]) => unknown> = {
   new: start,
   add,
@@ -283,6 +299,7 @@ const COMMANDS: Record<string, (args: string[]) => unknown> = {
       .join('\n\n'),
   ),
   review,
+  changelog,
   test: tryExamples,
   format,
   setup,

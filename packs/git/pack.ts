@@ -1,4 +1,5 @@
 import type { Pack, Tenet } from '../../engine/types';
+import { changelogMissing, changelogsIn, releaseUntold } from './changelog';
 import { ciMissing } from './ci';
 import { messageCheck, TYPES } from './commitMessage';
 import type { CommitOptions } from './commitMessage';
@@ -7,7 +8,7 @@ import { imperativeMood } from './imperative';
 const conventionalCommits = ({ types, letters }: Required<CommitOptions>): Tenet => ({
   id: 'git/conventional-commits',
   says: `A commit follows Conventional Commits: \`<type>(<optional scope>): <description>\`, in at most ${letters} characters`,
-  why: 'You can then tell what a commit is from a list, and make a changelog of them',
+  why: 'You can then tell what a commit is from a list, and find the one you look for',
   how: `The type is \`feat\` for a new feature, \`fix\` for a bug fix, or one of ${types
     .filter((type) => type !== 'feat' && type !== 'fix')
     .map((type) => `\`${type}\``)
@@ -38,6 +39,17 @@ const others: Tenet[] = [
     review: { files: ['.'] },
   },
   {
+    id: 'git/changelog',
+    says: 'A changelog says what changed for whoever uses the project, and what to do about it',
+    why: 'A list of commits says what you did, and not what it means for them',
+    how: 'Add to `Unreleased` in CHANGELOG.md with the change itself, and give each version you release a section of its own',
+    sign: 'an entry reads like the subject of a commit, or what was added and fixed since the last release is there twice',
+    source: { name: 'Keep a Changelog', url: 'https://keepachangelog.com/en/1.1.0/' },
+    check: [changelogMissing(), releaseUntold()],
+    review: { files: (repo) => [...repo.modules, ...changelogsIn(repo.files)] },
+    example: { 'package.json': '{ "name": "orders",\n  "version": "1.2.0" ✗\n}\n', 'CHANGELOG.md': '## 1.1.0\n\n- Orders can be sent back.\n' },
+  },
+  {
     id: 'git/continuous-integration',
     says: 'Every push is checked by a machine that has nothing else on it',
     why: 'What passes only on your computer fails on the next, and a hook can be skipped',
@@ -53,7 +65,7 @@ const others: Tenet[] = [
 
 export const git = ({ types = TYPES, letters = 72 }: CommitOptions = {}): Pack => ({
   name: 'git',
-  about: 'Conventional Commits, and hooks that run the checks (always included)',
+  about: 'Conventional Commits, a changelog, and hooks that run the checks (always included)',
   directory: import.meta.dirname,
   tenets: [conventionalCommits({ types, letters }), ...others],
 });

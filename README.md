@@ -185,6 +185,7 @@ its own `docs/architecture.md`. Agents also get three skills, in `.agents/skills
 | `bunx tenets check` | Checks what the project holds to. A commit checks the code and runs the tests that import what changed, and says only what stops it. A push and CI run everything |
 | `bunx tenets format` | Lays out every file |
 | `bunx tenets guide` | Prints how code is written here |
+| `bunx tenets changelog` | Prints what the changelog says of the version this commit is tagged as, or of one you name, for the notes of its release. It fails when that is nothing |
 | `bunx tenets review` | Tells the agent to review its diff, for the tenets the diff puts in question and no check can tell. Name a commit to start from that one. With the `testing` pack it also names the bugs your tests miss. `--done` writes down that it was, `--all` prints every one, with what may be wrong anywhere in the code |
 | `bunx tenets rules` | Lists every lint rule that is on, and the tenet or preset it comes from |
 | `bunx tenets explain <tenet>` | One tenet: why, how, and an example |

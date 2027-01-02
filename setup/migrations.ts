@@ -43,5 +43,5 @@ export const MIGRATIONS: Migration[] = [
   },
   { version: '0.13.0', unchecked: ['performance/performance-budget'] },
   { version: '0.15.0', tenets: ['tanstack-query/custom-hooks'] },
-  { version: '0.16.0', tellsClaude: true },
+  { version: '0.16.0', renamed: { 'library/changelog': 'git/changelog' }, tellsClaude: true },
 ];

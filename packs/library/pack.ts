@@ -2,7 +2,7 @@ import { lines } from '../../checks';
 import type { Pack, Source, Tenet } from '../../engine/types';
 import { typescript } from '../typescript/pack';
 import { exportsUnlisted, filesUnlisted, hostBundled, typesMissing } from './published';
-import { changelogMissing, publishTokens } from './releases';
+import { publishTokens } from './releases';
 
 const npm = (field: string): Source => ({
   name: `npm, package.json: ${field}`,
@@ -17,16 +17,6 @@ const tenets: Tenet[] = [
     how: 'What is exported is what you promise. Fewer accepted inputs, a new required one, or a newer runtime breaks someone too',
     source: { name: 'Semantic Versioning', url: 'https://semver.org/' },
     review: { changes: /\bexport\b/ },
-  },
-  {
-    id: 'library/changelog',
-    says: 'Each version says what changed for whoever uses it, and what to do about it',
-    why: 'A list of commits says what you did, not what they must do',
-    how: 'Group it: added, changed, deprecated, removed, fixed, security. Put what breaks first',
-    source: { name: 'Keep a Changelog', url: 'https://keepachangelog.com/en/1.1.0/' },
-    check: changelogMissing(),
-    review: { files: ['CHANGELOG.md', '**/package.json'] },
-    example: { 'package.json': '{ "name": "orders",\n  "version": "1.2.0" ✗\n}\n', 'CHANGELOG.md': '## 1.1.0\n' },
   },
   {
     id: 'library/exports',
