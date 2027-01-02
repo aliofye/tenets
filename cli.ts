@@ -17,6 +17,7 @@ import { update } from './setup/install';
 import { migrate } from './setup/migrate';
 import { link, packsNamed, plant, unlisted } from './setup/plant';
 import { remove } from './setup/remove';
+import { withStaged } from './setup/staged';
 
 const root = process.cwd();
 const project = (asked: Parameters<typeof loadProject>[2] = {}) => loadProject(root, ALWAYS, asked);
@@ -137,6 +138,16 @@ const checkAll = async (args: string[]) => {
   if (found.length > 0) console.log(`This project uses ${found.join(' and ')}, which its packs don't cover yet: bunx tenets add ${found.join(' ')}`);
 };
 
+/** Checks what a commit holds, in a copy where the disk says something else. */
+const checkCommit = async (index: string, args: string[]) => {
+  const inCopy = await withStaged(root, index, async (copy) => {
+    const { ok, said } = await runTool([process.execPath, '--no-env-file', import.meta.path, 'check', ...args], copy);
+    console.log(said.replaceAll(copy, root));
+    if (!ok) process.exitCode = 1;
+  });
+  if (!inCopy) await checkAll(args);
+};
+
 const setup = async (names: string[]) => {
   const here = await project();
   const packs = names.length > 0 ? packsNamed(names) : here.packs;
@@ -241,8 +252,10 @@ const run = async ([name = '', ...args]: string[]) => {
   const command = COMMANDS[name];
   if (!command) throw new Error(`There is no \`tenets ${name}\`, so nothing was done: \`tenets --help\` says what there is`);
   refuseUnknown(name, args);
+  // Git says which list of files a commit is made from, and only to its hooks.
+  const index = process.env['GIT_INDEX_FILE'];
   forgetRepo();
-  return command(args);
+  return name === 'check' && index !== undefined ? checkCommit(resolve(index), args) : command(args);
 };
 
 try {
