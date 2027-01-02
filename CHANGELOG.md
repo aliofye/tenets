@@ -3,6 +3,39 @@
 What each version changes for a project that uses Tenets, and what to do about it. Earlier versions are in the
 [commits](https://github.com/aliofye/tenets/commits/main).
 
+## 0.15.0
+
+Every pack was read against the documents it names. Where it asked for the wrong thing, or stopped what those documents recommend, it is put right. Run `bunx tenets update`.
+
+### Changed
+
+- **Breaking:** `claude-agent/enforce-with-permissions` no longer takes `canUseTool` for a limit. Under `bypassPermissions` the SDK approves a tool without asking it, so an agent held back by that alone could do nearly anything. Use `disallowedTools` or a `PreToolUse` hook, which hold in every mode. It sees `setPermissionMode('bypassPermissions')` too.
+- **Breaking:** `tanstack-query/custom-hooks` is gone, and `tanstack-query/query-options` is there. Calling `useQuery` in a component is fine, as the author it named says. What matters is that a key and its function are together, in `queryOptions`. The update takes the old name out of your config. Hooks you have can stay.
+- `style/consistent-syntax` has a rule of its own for `type` over `interface`, `tenets/type-over-interface`. A comment that turns off `typescript/consistent-type-definitions` can go, and the check says so.
+- For the review, and no longer stopping a commit: `drizzle-kit push` in a script, and `refetchIntervalInBackground`.
+- Better advice: how a Claude session can fail with a `success`, the status of Hono's `HTTPException`, custom migrations in Drizzle, `SameSite` and forged requests, and the id of a session in a log.
+- The setup of `shadcn` no longer runs `init`, which stops to ask. That of `testing` uses Bun's own `environment = "happy-dom"`. That of `performance` counts only what a first visit loads.
+
+### Fixed
+
+These no longer stop what is right:
+
+- `accessibility`: `role="status"` and other roles the linter wanted an element for, a `<section>` that scrolls, `aria-invalid={false}`, and `aria-invalid` on a component.
+- `architecture`: a `catch` that returns the error itself, and JSON cast to an object of `unknown` values.
+- `claude-agent`: a `break` that leaves a `switch` or an inner loop, or a loop that reads no session. One with a label that leaves the session is found.
+- `drizzle`: the move `drizzle-kit up` makes to a folder for each migration.
+- `git`: the type `revert`, a subject with `Reapply`, scopes such as `API`, `@acme/ui` and `web, server`, and a subject that ends in "etc.".
+- `hono`: a route that imports Valibot, ArkType or a `hono-` package.
+- `library`: a token given to a step that only installs.
+- `observability`: `nextPageToken` and the like.
+- `react`: `size`, `maxDuration`, `unstable_settings`, `Route` and other exports a framework reads from a page, and `done` beside `loading`. In `react-web` and `react-native`, a call to the server in the `api` folder of a feature.
+- `security`: `MAX_TOKENS=4096` and other limits in `.env`, JSON for a `<script>` with every `<` escaped, `raw` of a logger, and a column from a list in the code.
+- `shadcn`: `Slot` from `radix-ui`, `use-render` and `merge-props` of Base UI, and the folder in `#components/ui`.
+- `structure`: a shared module that two parts use by way of another.
+- `style`: pages named for Next.js, Expo Router, TanStack Router or React Router, tests in `e2e/`, `orders.integration.test.ts`, `hooks.test.tsx` for `hooks.ts`, an `interface` that adds to what another package declares, functions with overloads or an `asserts` type, and JSX without the `react` pack. `--fix` no longer breaks a function with a `this` of its own, `new.target`, or a place that needs brackets.
+- `tanstack-query`: what a router loads, and queries in a project whose client has them all throw, by `defaultOptions`. An inline `throwOnError: false` no longer counts as handling the error.
+- `ui-design`: a see-through `bg-black/50`.
+
 ## 0.14.0
 
 A check now stops a commit only for what it is sure of, and a commit that passes says one line. [PRINCIPLES.md](PRINCIPLES.md)
