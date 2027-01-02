@@ -8,7 +8,7 @@ const regexOf = (pattern: string): string =>
   pattern
     .replace(/^\.\//, '')
     .replace(/\/$/, '')
-    .replace(/[.+()[\]$^|?{}\\]/g, String.raw`\$&`)
+    .replaceAll(/[.+()[\]$^|?{}\\]/g, String.raw`\$&`)
     .replaceAll(/\*\*\/|\*\*|\*/g, (stars) => ({ '*': '[^/]*', '**': '.*', '**/': '(?:.+/)?' })[stars] ?? stars);
 
 /** What may follow a pattern: nothing after one with an ending, and what is in the folder or the module's ending after another. */
@@ -58,6 +58,6 @@ export const filledText = (folders: Folders, text: string): string =>
 export const globsOf = (pattern: FilePattern): string[] => {
   if (pattern === '.') return ['**'];
   // A folder named `[id]` is that folder, and not one of two letters.
-  const path = pattern.replace(/[[\]]/g, '?');
+  const path = pattern.replaceAll(/[[\]]/g, '?');
   return /[^/]\.[^/]+$/.test(path) ? [path] : [`${path}/**`, `${path}.*`];
 };

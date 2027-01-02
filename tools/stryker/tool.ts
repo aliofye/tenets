@@ -79,7 +79,7 @@ const mutate = async ({ root, spans, tests: { command, seconds }, limits }: Work
 const isCode = ({ root }: Repo, file: string): boolean =>
   new runtime.Transpiler({ loader: file.endsWith('x') ? 'tsx' : 'ts' })
     .transformSync(readFileSync(join(root, file), 'utf8'))
-    .replace(/export \{\s*\};?/g, '')
+    .replaceAll(/export \{\s*\};?/g, '')
     .trim() !== '';
 
 const spansIn = ({ repo, changed }: Project): Span[] => {

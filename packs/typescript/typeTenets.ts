@@ -44,6 +44,59 @@ export const typeTenets: Tenet[] = [
     },
   },
   {
+    id: 'typescript/no-non-null-assertion',
+    says: 'No `!` to say that a value is there',
+    why: 'It only quiets the check. When the value is missing after all, the app fails further on, where nothing says why',
+    how: 'Ask whether it is there and say what happens when it is not, or have the type say that it always is',
+    source: typescriptEslint('no-non-null-assertion'),
+    check: lint({ 'typescript/no-non-null-assertion': 'error' }, { ignoreTests: true }), // A test that is wrong about it fails.
+    example: {
+      'user.ts': `type User = { email?: string };
+
+export const domain = (user: User): string | undefined => user.email!.split('@')[1]; // ✗
+export const domainOf = ({ email }: User): string | undefined => email?.split('@')[1];
+`,
+    },
+  },
+  {
+    id: 'typescript/possible-problems',
+    says: 'No code that runs and cannot mean what it says',
+    why: 'Nothing fails, so it is found only by someone who wonders about the result',
+    source: [eslint('no-self-compare'), eslint('no-constructor-return'), eslint('no-case-declarations'), eslint('no-new-wrappers')],
+    check: lint({
+      'no-self-compare': 'error',
+      'no-constructor-return': 'error',
+      'no-case-declarations': 'error',
+      'no-new-wrappers': 'error',
+      'no-prototype-builtins': 'error',
+      'unicorn/no-negation-in-equality-check': 'error',
+    }),
+    example: {
+      'odd.ts': `declare const count: number;
+declare const order: { total: number };
+
+export const isSame = count === count; // ✗
+export class Account {
+  constructor() {
+    return order; // ✗ not an Account
+  }
+}
+export const priced = (kind: string): number => {
+  switch (kind) {
+    case 'one':
+      const price = 1; // ✗ the other cases see the name, and not the value
+      return price;
+    default:
+      return 2;
+  }
+};
+export const isOff = new Boolean(false); // ✗ is an object, which counts as true
+export const has = order.hasOwnProperty('total'); // ✗ the object may have one of its own
+export const isOther = (one: boolean, two: boolean) => !one === two; // ✗ asks about the opposite of one
+`,
+    },
+  },
+  {
     id: 'typescript/ban-ts-comment',
     says: 'No `@ts-ignore` or `@ts-nocheck`',
     why: 'It hides the next mistake on that line too',
@@ -63,6 +116,7 @@ export const typeTenets: Tenet[] = [
       'typescript/no-floating-promises': ['error', { allowForKnownSafeCalls: [{ from: 'package', package: 'bun:test', name: ['mock', 'module'] }] }],
       'typescript/no-misused-promises': 'error',
       'typescript/await-thenable': 'error',
+      'typescript/return-await': ['error', 'error-handling-correctness-only'], // In a `try`, a promise handed on fails outside it.
       'promise/prefer-catch': 'error',
       'promise/always-return': ['error', { ignoreLastCallback: true }], // A then() that ends a chain needn't return.
     }),
@@ -83,6 +137,14 @@ export const handsOver = () => {
   each(async () => { // ✗ each() drops the promise, and its failure
     await save();
   });
+};
+
+export const catchesNothing = async () => {
+  try {
+    return save(); // ✗ it fails after this has ended
+  } catch (error) {
+    throw new Error('Not saved', { cause: error });
+  }
 };
 
 export const catchesInThen = () => {

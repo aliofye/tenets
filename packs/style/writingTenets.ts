@@ -37,6 +37,14 @@ export const caught = () => {
 export const digs = box.item && box.item.name; // ✗
 export const has = list.indexOf('one') !== -1; // ✗
 export const total = list.reduce((sum, one) => ({ ...sum, [one]: 1 }), {} as Record<string, number>); // ✗
+export const cast = <number>JSON.parse(name); // ✗
+export const sizes: Map<string, number> = new Map(); // ✗
+export type Counts = { [name: string]: number }; // ✗
+export const fills = (made: { one: number; two: number }) => {
+  made.one = made.two = 1; // ✗
+  made.two = made.two + 1; // ✗
+};
+export const sets = (made: { one: number }) => (made.one = 1); // ✗
 export const matches = (value: string) => (value.match(/one/) ? 1 : 0); // ✗
 `;
 
@@ -156,7 +164,7 @@ export const answers = () => { // ✗
     check: [
       lint({
         ...allOn('no-duplicate-imports', 'unicorn/prefer-export-from', 'unicorn/prefer-node-protocol', 'import/no-default-export'),
-        ...allOn('typescript/consistent-type-imports', 'typescript/consistent-type-exports'),
+        ...allOn('typescript/consistent-type-imports', 'typescript/consistent-type-exports', 'typescript/no-import-type-side-effects'),
         'import/no-unassigned-import': ['error', { allow: ['**/*.css'] }], // A stylesheet is imported for what it does.
       }),
       lint({ 'import/no-default-export': 'off' }, { files: ['**/*.config.*'] }), // Tools load these by their default export.
@@ -169,6 +177,7 @@ import { Stats } from 'node:fs'; // ✗ only a type
 import { win32 } from 'node:path/win32'; // ✗ passed on below: export it from there
 import './side'; // ✗
 import { Lines } from './lines'; // ✗
+import { type Words } from './words'; // ✗ still loads the file
 
 declare const list: string[];
 
@@ -176,10 +185,12 @@ export { win32 };
 export { Lines }; // ✗ only a type
 export const used = [path, join, sep];
 export type Sizes = Stats;
+export type Said = Words[];
 export default list; // ✗
 `,
       'side.ts': 'export const side = 1;\n',
       'lines.ts': 'export type Lines = string[];\n',
+      'words.ts': 'export type Words = string[];\n',
       'tool.config.ts': 'export default {};\n',
     },
   },
@@ -197,8 +208,14 @@ export default list; // ✗
         'typescript/prefer-reduce-type-parameter',
         'unicorn/prefer-regexp-test',
         'unicorn/catch-error-name',
+        'typescript/consistent-type-assertions',
+        'typescript/consistent-generic-constructors',
+        'typescript/consistent-indexed-object-style',
+        'no-multi-assign',
+        'operator-assignment',
       ),
       'tenets/type-over-interface': 'error',
+      'no-return-assign': ['error', 'always'],
       'typescript/array-type': ['error', { default: 'array' }],
     }),
     example: { 'forms.ts': formExample },

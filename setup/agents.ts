@@ -69,7 +69,7 @@ const removePart = (root: string, name: string, isEmpty: (text: string) => boole
 
 /** Takes out what agents were told. Answers with the files where someone changed that, which stay as they are. */
 export const untellAgents = (root: string): string[] => {
-  const kept = removePart(root, AGENTS, (text) => text.replace(/\s+/g, ' ').trim() === START.replace(/\s+/g, ' ').trim());
+  const kept = removePart(root, AGENTS, (text) => text.replaceAll(/\s+/g, ' ').trim() === START.replaceAll(/\s+/g, ' ').trim());
   const isAlone = (text: string) => text.trim() === '' || (text.trim() === POINTER && read(root, AGENTS) === undefined);
   return [...kept, ...removePart(root, CLAUDE, isAlone)];
 };

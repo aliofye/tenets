@@ -37,7 +37,7 @@ const freshen = async (packages: string[]): Promise<boolean> => {
   const wrong = installed.ok ? await problems([QUICK, SAMPLES]) : installed.said;
   console.log(`${wrong ? '✗' : '✓'} ${changes.join(', ')}`);
   if (!wrong) return true;
-  console.log(`\n${wrong.replace(/^/gm, '    ')}\n`);
+  console.log(`\n${wrong.replaceAll(/^/gm, '    ')}\n`);
   for (const { file, text: was } of before) writeFileSync(file, was);
   await runTool(['bun', 'install'], process.cwd());
   return false;

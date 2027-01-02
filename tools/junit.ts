@@ -6,7 +6,7 @@ const LONG = 1;
 const SHOWN = 10;
 
 const ENTITIES: Record<string, string> = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&amp;': '&' };
-const plain = (text: string): string => text.replace(/&(?:lt|gt|quot|apos|amp);/g, (entity) => ENTITIES[entity] ?? entity);
+const plain = (text: string): string => text.replaceAll(/&(?:lt|gt|quot|apos|amp);/g, (entity) => ENTITIES[entity] ?? entity);
 
 const attribute = (said: string, name: string): string => plain(new RegExp(`(?:^| )${name}="([^"]*)"`).exec(said)?.[1] ?? '');
 

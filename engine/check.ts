@@ -65,7 +65,7 @@ const placeOf = ({ file, line }: Finding): string => (file === undefined ? '' : 
 /** Goes before a tenet that a check cannot be sure is broken. */
 const DOUBTED = 'May break';
 
-const indented = (text: string, by: number): string => text.replace(/^/gm, ' '.repeat(by));
+const indented = (text: string, by: number): string => text.replaceAll(/^/gm, ' '.repeat(by));
 
 /** A broken tenet as text: what it holds, why, how to keep it, and where it is broken. */
 const told = ({ tenet: { id, says, why, how }, findings }: Result, { fill }: Project, mark = '✗'): string => {

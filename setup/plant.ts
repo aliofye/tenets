@@ -47,7 +47,7 @@ export const link = (project: Project): string[] => {
 };
 
 /** The name a pack is imported by: `react-web`, or `reactWeb`. */
-const importName = (name: string): string => name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
+const importName = (name: string): string => name.replaceAll(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
 
 /** The packs of these names. */
 export const packsNamed = (names: string[]): Pack[] =>

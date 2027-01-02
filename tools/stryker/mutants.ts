@@ -16,11 +16,11 @@ const GLOB = /[?*[\]{}]/;
 
 /** What Stryker is to change: lines of a file, or all of one whose name it would read as a pattern, such as `[id].ts`. */
 export const patternsFor = (spans: Span[]): string[] => [
-  ...new Set(spans.map(({ file, from, to }) => (GLOB.test(file) ? file.replace(/[?*()[\]]/g, '[$&]') : `${file}:${from}-${to}`))),
+  ...new Set(spans.map(({ file, from, to }) => (GLOB.test(file) ? file.replaceAll(/[?*()[\]]/g, '[$&]') : `${file}:${from}-${to}`))),
 ];
 
 const shortened = (text: string): string => {
-  const one = text.replace(/\s+/g, ' ').trim();
+  const one = text.replaceAll(/\s+/g, ' ').trim();
   return one.length > 70 ? `${one.slice(0, 69)}…` : one;
 };
 

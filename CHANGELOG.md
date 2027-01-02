@@ -3,6 +3,27 @@
 What each version changes for a project that uses Tenets, and what to do about it. Earlier versions are in the
 [commits](https://github.com/aliofye/tenets/commits/main).
 
+## Unreleased
+
+More is found than before, so an update may stop at code that passed. `bunx tenets baseline <tenet>` lets what is there past.
+
+### Added
+
+- `typescript/no-non-null-assertion`: no `!` to say that a value is there, outside tests. Ask whether it is, or `throw` when it is not.
+- `typescript/possible-problems`: code that runs and cannot mean what it says, such as `a === a`, `!a === b`, `new Boolean(false)` and a `const` that every `case` sees.
+- `style/prefer-built-ins`: `list.at(-1)`, `replaceAll`, `Number.parseInt`, `Math.min`, `{ ...order }` and the like, where they were written out by hand.
+- `typescript/no-floating-promises` finds `return save()` in a `try`, whose `catch` never hears that it failed. Write `return await save()`.
+- `style/consistent-syntax` has one way for a cast (`as`), a `Record`, a generic constructor and `+=`, and no assignment inside another or in a `return`. `style/no-default-export` asks for `import type { A }` over `import { type A }`, which still loads the file.
+- `tenets --version` and `-v`.
+
+### Fixed
+
+- `typescript/recommended-rules` reports casts to a narrower type, such as `x as unknown as Order`, methods taken off their object, functions that could be outside another, and generators without a `yield`. They were on, and what they found was lost.
+- A commit is held to what is in it. A file staged with a mistake and put right only on disk went in with the mistake, and a file you never added could stop a commit. Where the two differ, a copy of what is staged is checked.
+- A command that is not there fails. `tenets chekc` printed the help and passed, so a typo in CI checked nothing.
+- `tenets add` points a `CLAUDE.md` you have already at `AGENTS.md`, in a marked part that `tenets remove` takes out. It used to skip it without a word. In a project that has Tenets, add a line `@AGENTS.md` to it yourself if it has none.
+- `style/max-lines-per-function` counts right where there are emoji.
+
 ## 0.15.1
 
 ### Fixed

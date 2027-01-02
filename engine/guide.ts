@@ -85,7 +85,7 @@ export const explained = ({ tenets, waiting, off, fill, config, packs }: Project
   if (!tenet) throw new Error(`There is no tenet ${id}. \`tenets list\` shows them all`);
   const { says, why, how, sign, example = {} } = tenet;
   const rule: { severity?: string; reason?: string; ignores?: Record<string, string> } | undefined = config.rules?.[id];
-  const files = Object.entries(example).map(([file, text]) => `${fill(file)}\n\n${text.trimEnd().replace(/^/gm, '    ')}`);
+  const files = Object.entries(example).map(([file, text]) => `${fill(file)}\n\n${text.trimEnd().replaceAll(/^/gm, '    ')}`);
   const parts = [
     `${id}: ${says}`,
     `Why: ${why}`,

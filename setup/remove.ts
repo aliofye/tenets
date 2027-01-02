@@ -52,7 +52,7 @@ const told = (root: string, changed: string[]) => {
   console.log('Tenets is out of this project. Look at the change, and commit it');
   if (changed.length > 0) console.log(`\nIts part of these was changed here, so it stays. Take it out yourself: ${changed.join(', ')}`);
   const mentions = git(root, ['grep', '--untracked', '-nIE', MENTIONS, '--', '.', ':!*.lock', ':!*lock.json', ':!*lock.yaml', ':!CHANGELOG*']);
-  if (mentions) console.log(`\nThese still name it, and are yours:\n${mentions.replace(/^/gm, '  ')}`);
+  if (mentions) console.log(`\nThese still name it, and are yours:\n${mentions.replaceAll(/^/gm, '  ')}`);
 };
 
 /** Takes Tenets out of a project, and leaves what the project made its own. Nothing of the config is read, so it also works when that is broken. */

@@ -28,7 +28,7 @@ const USE_SERVER = /^\s*['"]use server['"]/;
 const NAMED = /\.server\.[cm]?[jt]sx?$/;
 
 /** Code without what is in its strings, which may show code as an example. */
-const withoutStrings = (code: string): string => code.replace(/`(?:\\.|[^`\\])*`/gs, '``').replace(/(['"])(?:\\.|(?!\1)[^\\\n])*\1/g, '$1$1');
+const withoutStrings = (code: string): string => code.replaceAll(/`(?:\\.|[^`\\])*`/gs, '``').replaceAll(/(['"])(?:\\.|(?!\1)[^\\\n])*\1/g, '$1$1');
 
 const isServer = (repo: Repo, file: string): boolean => {
   const code = withoutComments(repo.read(file) ?? '');

@@ -2,6 +2,7 @@ import { type Case, colocatedTests, filenameCase, lint } from '../../checks';
 import type { FilePattern, Pack, Tenet } from '../../engine/types';
 import { COLOCATION } from '../sources';
 import { typescript } from '../typescript/pack';
+import { builtIns } from './builtInTenet';
 import { routedPages } from './fileRouters';
 import { type Sizes, sizeTenets } from './sizeTenets';
 import { writingTenets } from './writingTenets';
@@ -80,5 +81,5 @@ export const style = ({ fileNames = FILE_NAMES, ...sizes }: StyleOptions = {}): 
   directory: import.meta.dirname,
   opinionated: true,
   needs: [typescript()],
-  tenets: [...sizeTenets(sizes), ...writingTenets, jsxShorthand, named(fileNames), besideTests],
+  tenets: [...sizeTenets(sizes), ...writingTenets, builtIns, jsxShorthand, named(fileNames), besideTests],
 });

@@ -4,7 +4,7 @@ import { changed, dropOption, dropPack, dropRules, renameRules } from './migrate
 const changes = [dropPack('gone'), dropRules(['hono/left']), dropOption('old'), renameRules({ 'hono/before': 'hono/after' })];
 
 /** Without what only a formatter sees to. */
-const plain = (text: string): string => text.replace(/\s+/g, '').replace(/,(?=[\]})])/g, '');
+const plain = (text: string): string => text.replaceAll(/\s+/g, '').replaceAll(/,(?=[\]})])/g, '');
 
 /** A config with these imports, these packs, and this after them. */
 const config = (names: string, list: string, more = '') =>
