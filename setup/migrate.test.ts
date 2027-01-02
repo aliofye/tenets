@@ -1,4 +1,4 @@
-import { afterAll, expect, it } from 'bun:test';
+import { afterAll, expect, it, spyOn } from 'bun:test';
 import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -118,4 +118,19 @@ it('makes no CLAUDE.md in a project that has none, and leaves one that reads AGE
   writeFileSync(join(root, 'CLAUDE.md'), 'Read @AGENTS.md first.\n');
   migrate(root);
   expect(read('CLAUDE.md')).toBe('Read @AGENTS.md first.\n');
+});
+
+it('takes out the comments that are no longer read, and leaves the code and every other comment', () => {
+  const { root, read } = projectAt('0.15.1');
+  writeFileSync(join(root, 'a.ts'), "// Ours.\n  // Dropped: it may be gone.\nload().catch(() => null);\nconst text = '// Dropped: this is a text';\n");
+  writeFileSync(join(root, 'notes.md'), '// Dropped: not code\n');
+  const log = spyOn(console, 'log').mockImplementation(() => undefined);
+  try {
+    migrate(root);
+    expect(log.mock.calls.flat().join('')).toContain('out of 1 files');
+  } finally {
+    log.mockRestore();
+  }
+  expect(read('a.ts')).toBe("// Ours.\nload().catch(() => null);\nconst text = '// Dropped: this is a text';\n");
+  expect(read('notes.md')).toBe('// Dropped: not code\n');
 });

@@ -98,11 +98,11 @@ const mutate = async ({ root, spans, tests: { command, seconds }, limits }: Work
 };
 
 /** Whether a file has code that runs, and not only types. */
-const isCode = ({ root }: Repo, file: string): boolean =>
-  new runtime.Transpiler({ loader: file.endsWith('x') ? 'tsx' : 'ts' })
-    .transformSync(readFileSync(join(root, file), 'utf8'))
-    .replaceAll(/export \{\s*\};?/g, '')
-    .trim() !== '';
+const isCode = ({ root }: Repo, file: string): boolean => {
+  const { Transpiler } = runtime();
+  const code = new Transpiler({ loader: file.endsWith('x') ? 'tsx' : 'ts' }).transformSync(readFileSync(join(root, file), 'utf8'));
+  return code.replaceAll(/export \{\s*\};?/g, '').trim() !== '';
+};
 
 const spansIn = ({ repo, changed }: Project): Span[] => {
   const own = new Set(repo.modules);

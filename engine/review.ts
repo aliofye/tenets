@@ -31,9 +31,12 @@ const reviewedIn = (root: string): Record<string, unknown> => {
   const file = join(root, MADE, RECORD);
   try {
     return existsSync(file) ? fieldsIn(readFileSync(file, 'utf8')) : {};
-  } catch {
-    // Dropped: a record that cannot be read says nothing was reviewed, and the review is asked for again.
-    return {};
+  } catch (error) {
+    // A record that was cut off says nothing was reviewed, and the review is asked for again.
+    if (error instanceof SyntaxError) {
+      return {};
+    }
+    throw error;
   }
 };
 

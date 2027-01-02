@@ -42,7 +42,7 @@ const projectTenets: Tenet[] = [
     id: 'typescript/recommended-rules',
     says: "Code passes the linter's `correctness`, `suspicious` and `perf` rules",
     why: 'What they find is wrong, or likely to be',
-    how: 'A line that must break a rule says why, in `// eslint-disable-next-line <rule> -- <reason>`',
+    how: 'Each finding names its rule, and how to put it right',
     source: { name: 'Bun, Lint: Turn on a group of rules', url: 'https://bun.com/docs/lint#turn-on-a-group-of-rules' },
     check: [lintRest(), lint(QUIET), lint(QUIET_IN_TESTS, { files: TESTS }), lint(QUIET_IN_COMPONENTS, { files: ['**/*.tsx', '**/*.jsx'] })],
   },

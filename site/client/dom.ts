@@ -1,12 +1,13 @@
-/** The element a selector finds, which the page always has. */
-// eslint-disable-next-line typescript/no-unnecessary-type-parameters -- as with querySelector, the caller says what it asks for.
-export const find = <Kind extends Element = HTMLElement>(selector: string): Kind => {
-  const found = document.querySelector<Kind>(selector);
-  if (!found) {
+/** The element of one kind that a selector finds, which the page always has. */
+export const findA = <Kind extends HTMLElement>(kind: new () => Kind, selector: string): Kind => {
+  const found = document.querySelector(selector);
+  if (!(found instanceof kind)) {
     throw new Error(`The page has no ${selector}`);
   }
   return found;
 };
+
+export const find = (selector: string): HTMLElement => findA(HTMLElement, selector);
 
 export const findAll = <Kind extends Element = HTMLElement>(selector: string): Kind[] => [...document.querySelectorAll<Kind>(selector)];
 

@@ -1,4 +1,4 @@
-import { lint, tool } from '../../checks';
+import { lint, suppressions, tool } from '../../checks';
 import type { Tenet } from '../../engine/types';
 import { allOn, eslint, typescriptEslint } from '../sources';
 
@@ -172,19 +172,19 @@ export const closes = () => {
     },
   },
   {
-    id: 'typescript/ban-ts-comment',
-    says: 'No `@ts-ignore` or `@ts-nocheck`, and no `eslint-disable` that names no rule',
-    why: 'It hides the next mistake there too',
-    how: 'Correct the type. When you cannot, `// @ts-expect-error <reason>` says why, and fails once it is no longer needed',
-    source: typescriptEslint('ban-ts-comment'),
-    check: [
-      lint({ 'typescript/ban-ts-comment': 'error' }),
-      // These files are written by Mock Service Worker and by routers, each with that line at its top.
-      lint({ 'unicorn/no-abusive-eslint-disable': 'error' }, { ignores: ['**/mockServiceWorker.js', '**/*.gen.ts'] }),
+    id: 'typescript/no-suppression-comments',
+    says: 'No comment turns a check off: no `eslint-disable`, `@ts-expect-error` or `@ts-ignore`, with a reason or without',
+    why: 'Whoever is stopped can then let themselves past, and nobody sees how many there are',
+    how: 'Fix the code. When the tenet is wrong for a file, and only then, name that file under `rules` in tenets.config.ts, with the reason: every exception is then in one place. To test that a type is refused, use `expectTypeOf`',
+    source: [
+      { name: 'ESLint, Disabling Inline Comments', url: 'https://eslint.org/docs/latest/use/configure/rules#disabling-inline-comments' },
+      typescriptEslint('ban-ts-comment'),
     ],
+    // These files are written by Mock Service Worker and by routers, each with that line at its top.
+    check: suppressions({ ignores: ['**/mockServiceWorker.js', '**/*.gen.ts'] }),
     example: {
-      'silenced.ts': "// @ts-ignore ✗\nexport const wrong: number = 'one';\n",
-      'quiet.ts': '/* eslint-disable -- ✗ of which rule? */\nexport const one = 1;\n',
+      'silenced.ts': "// @ts-expect-error -- the types are wrong ✗\nexport const wrong: number = 'one';\n",
+      'quiet.ts': '// eslint-disable-next-line no-console -- ✗ it is fine here\nexport const say = () => console.log(1);\n',
     },
   },
   {

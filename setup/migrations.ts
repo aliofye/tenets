@@ -20,9 +20,19 @@ export interface Migration {
   moved?: Record<string, string>;
   /** Packs that now hold what every project held to before. */
   added?: string[];
+  /** What comments began with that Tenets read, and no longer does. Each line with one is taken out of the code. */
+  comments?: string[];
   /** Whether a CLAUDE.md of the project's own now gets a part that has Claude Code read AGENTS.md. */
   tellsClaude?: boolean;
 }
 
 /** From the oldest to the newest. */
-export const MIGRATIONS: Migration[] = [{ version: '0.16.0', tenets: ['library/changelog'], tellsClaude: true }];
+export const MIGRATIONS: Migration[] = [
+  {
+    version: '0.16.0',
+    tenets: ['library/changelog'],
+    renamed: { 'typescript/ban-ts-comment': 'typescript/no-suppression-comments' },
+    comments: ['// Dropped:'],
+    tellsClaude: true,
+  },
+];

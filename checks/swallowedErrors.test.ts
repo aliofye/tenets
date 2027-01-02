@@ -8,9 +8,13 @@ const linesIn = async (...code: string[]) => {
   return found.map(({ line }) => line);
 };
 
-it('finds an error that is dropped, and lets past one with its reason', async () => {
-  expect(await linesIn('try { a(); } catch {}', 'b().catch(() => undefined);')).toEqual([1, 2]);
-  expect(await linesIn('// Dropped: the folder may be gone already', 'b().catch(() => undefined);')).toEqual([]);
+it('finds an error that is dropped, whatever a comment says of it', async () => {
+  expect(await linesIn('try { a(); } catch {}', 'b().catch(() => undefined);', "c().then(read, () => '');")).toEqual([1, 2, 3]);
+  expect(await linesIn('// The folder may be gone already.', 'b().catch(() => undefined);')).toEqual([2]);
+});
+
+it('lets one be told from the rest', async () => {
+  expect(await linesIn('try { a(); } catch (error) {', '  if (!isGone(error)) { throw error; }', '  return undefined;', '}')).toEqual([]);
 });
 
 it('lets an error be handed to the caller', async () => {

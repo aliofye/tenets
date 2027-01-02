@@ -1,4 +1,5 @@
 import { MADE, writeMade } from '../../engine/guide';
+import { fieldsIn, fieldsOf } from '../../engine/json';
 import { fileIn } from '../../engine/paths';
 import { ignoredIn } from '../../engine/project';
 import { STRICTER } from '../../engine/types';
@@ -21,21 +22,23 @@ interface Diagnostic {
 
 const bare = (rule: string): string => rule.replace(/^.*\//, '');
 
+const isDiagnostic = (value: unknown): value is Diagnostic => {
+  const { message, filename, labels } = fieldsOf(value);
+  return typeof message === 'string' && typeof filename === 'string' && Array.isArray(labels);
+};
+
 const diagnosticsIn = (said: string): Diagnostic[] => {
   const start = said.indexOf('{');
   if (start === -1) {
     throw new Error(`bun lint: ${said}`);
   }
   try {
-    // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the part of Bun's report that is read.
-    return (JSON.parse(said.slice(start)) as { diagnostics: Diagnostic[] }).diagnostics;
+    const { diagnostics } = fieldsIn(said.slice(start));
+    return Array.isArray(diagnostics) ? diagnostics.filter(isDiagnostic) : [];
   } catch (error) {
     throw new Error(`bun lint: ${said}`, { cause: error });
   }
 };
-
-/** Whether the project runs ESLint too, whose comments turn off rules that are not in here. */
-const hasEslint = ({ read }: Project['repo']): boolean => /"(?:eslint|xo)"\s*:/.test(read('package.json') ?? '');
 
 /** What follows from a type that is wrong or missing, which the type check says once, where it is. */
 const isEcho = ({ message }: Diagnostic): boolean => /`?error`? type(?:d\b|\b)/.test(message);
@@ -76,8 +79,7 @@ const finds = async (project: Project): Promise<Finding[]> => {
     '--ignore-pattern',
     pattern,
   ]);
-  const unused = hasEslint(project.repo) ? [] : ['--report-unused-disable-directives-severity=error'];
-  const { said } = await runBun([...LINT, '--type-aware', ...unused, '--format', 'json', ...ignored], root);
+  const { said } = await runBun([...LINT, '--type-aware', '--format', 'json', ...ignored], root);
   const ruleOf = ruleNamer(project);
   const all = diagnosticsIn(said);
   const typed = all.some(isSettled) ? await typedFiles(project) : new Set<string>();

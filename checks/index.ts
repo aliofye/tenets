@@ -1,4 +1,5 @@
 export { apiFiles, importing, LISTENS, serverFiles, SERVES } from './filesBy';
+export { suppressions } from './suppressions';
 export { swallowedErrors } from './swallowedErrors';
 export { type ImportRule, imports, sharedBy } from './imports';
 export { type LineRule, lines } from './lines';

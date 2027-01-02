@@ -1,4 +1,4 @@
-import { find, findAll } from './dom';
+import { find, findA, findAll } from './dom';
 
 /** Whether a text holds every word asked for, in any order. */
 export const holds = (text: string, asked: string): boolean => {
@@ -9,7 +9,7 @@ export const holds = (text: string, asked: string): boolean => {
     .every((word) => all.includes(word));
 };
 
-const search = () => find<HTMLInputElement>('#find');
+const search = () => findA(HTMLInputElement, '#find');
 
 const choose = (name: string) => {
   search().value = '';

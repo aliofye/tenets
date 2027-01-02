@@ -1,4 +1,4 @@
-import { find, isStill } from './dom';
+import { findA, isStill } from './dom';
 import { SINS } from './sins';
 
 const EVERY = 2600;
@@ -15,7 +15,7 @@ export const startRotator = () => {
   if (isStill()) {
     return;
   }
-  const link = find<HTMLAnchorElement>('#sin');
+  const link = findA(HTMLAnchorElement, '#sin');
   const first = link.hash.slice(1);
   const rest = shuffled(
     Object.entries(SINS).filter(([id]) => id !== first),

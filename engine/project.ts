@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { fieldsOf } from './json';
 import { filledIn, filledText } from './paths';
 import { diskOf, repoOf } from './repo';
 import type { Config, FilePattern, Folders, Job, Pack, Project, Repo, Tenet, Tool } from './types';
@@ -90,13 +91,18 @@ export const ignoredIn = ({ packs, config, repo }: Project): FilePattern[] => [
 /** Whether the project uses what a pack is about. */
 export const isUsed = (read: Repo['read'], { detects = {}, ignores }: Pack): boolean => isThere(read, detects) || (ignores?.(read).length ?? 0) > 0;
 
+/** Whether this is a config at all. Its own type check holds it to the rest. */
+const isConfig = (value: unknown): value is Config => Array.isArray(fieldsOf(value).packs);
+
 /** The project in a folder, as its tenets.config.ts describes it. */
 export const loadProject = async (root: string, always: Pack[], asked: Asked = {}): Promise<Project> => {
   const file = join(root, 'tenets.config.ts');
   if (!existsSync(file)) {
     throw new Error('There is no tenets.config.ts here: run this at the top of a project, or `tenets add` to make one.');
   }
-  // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the file's own type check holds it to Config.
-  const { default: config } = (await import(file)) as { default: Config };
+  const { default: config } = fieldsOf(await import(file));
+  if (!isConfig(config)) {
+    throw new Error('tenets.config.ts gives no `packs`: it ends in `export default defineTenets({ packs: [] })`');
+  }
   return projectOf(diskOf(root), config, always, asked);
 };

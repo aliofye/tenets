@@ -237,14 +237,9 @@ describe.concurrent('the tool for', () => {
     }
   });
 
-  it('linting leaves out what a missing type brings with it, and comments for a linter of the project itself', async () => {
-    const files = {
-      'one.ts': "import { gone } from './gone';\n\nexport const size = gone.list.length;\n",
-      'two.ts': '// eslint-disable-next-line their/rule -- theirs\nexport const two = 2;\n',
-    };
-    const besides = projectWith({ ...files, 'package.json': '{ "name": "samples", "type": "module", "devDependencies": { "eslint": "9.0.0" } }\n' });
-    expect(await besides.ask('lint')).toEqual([]);
-    expect(filesOf(await projectWith(files).ask('lint'))).toEqual(['two.ts']);
+  it('linting leaves out what a missing type brings with it', async () => {
+    const files = { 'one.ts': "import { gone } from './gone';\n\nexport const size = gone.list.length;\n" };
+    expect(await projectWith(files).ask('lint')).toEqual([]);
   });
 
   it("linting knows Chai's assertions in Vitest, and still one that checks nothing", async () => {

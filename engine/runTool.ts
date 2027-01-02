@@ -9,14 +9,19 @@ const upFrom = (folder: string): string[] => (dirname(folder) === folder ? [fold
 const toolsPath = (cwd: string): string =>
   [...[cwd, ...upFrom(join(import.meta.dirname, '..'))].map((folder) => join(folder, 'node_modules/.bin')), process.env.PATH ?? ''].join(delimiter);
 
+/** Whether nothing was left to end. macOS says EPERM of a group whose every process has ended and waits to be cleared. */
+const hasEnded = (error: unknown): boolean => error instanceof Error && 'code' in error && (error.code === 'ESRCH' || error.code === 'EPERM');
+
 /** Ends a command and whatever it started, which a group of its own holds together. */
 const killAll = ({ pid }: ChildProcess) => {
   try {
     if (pid !== undefined) {
       process.kill(-pid, 'SIGKILL');
     }
-  } catch {
-    // Dropped: it had ended by itself.
+  } catch (error) {
+    if (!hasEnded(error)) {
+      throw error;
+    }
   }
 };
 

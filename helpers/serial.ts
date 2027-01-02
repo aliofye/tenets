@@ -11,11 +11,11 @@ import { inBackground } from './background';
  * gets its own work's result or failure, and a failure does not stop the work queued after it.
  */
 export const serialQueue = () => {
-  const tails = new Map<string, Promise<void>>();
+  const tails = new Map<string, Promise<unknown>>();
   return async <T>(key: string, work: () => Promise<T>): Promise<T> => {
     const result = (tails.get(key) ?? Promise.resolve()).then(work);
-    // Dropped: the queue only waits for the work to settle; its result or failure goes to the caller above.
-    const tail = result.then(() => undefined).catch(() => undefined);
+    // The queue only waits for the work to settle: its result or failure goes to the caller.
+    const tail = Promise.allSettled([result]);
     tails.set(key, tail);
     inBackground(
       `The tidying of the queue for ${key}`,
@@ -44,13 +44,11 @@ export const coalescing = () => {
     }
     const current = running.get(key);
     if (current !== undefined) {
-      const after = current
-        // Dropped: the run in progress may fail; the next one goes ahead all the same, and its own failure reaches its callers.
-        .catch(() => undefined)
-        .then(async () => {
-          queued.delete(key);
-          return run(key, work);
-        });
+      // The run in progress may fail, which its own callers hear. The next one goes ahead all the same.
+      const after = Promise.allSettled([current]).then(async () => {
+        queued.delete(key);
+        return run(key, work);
+      });
       queued.set(key, after);
       return after;
     }

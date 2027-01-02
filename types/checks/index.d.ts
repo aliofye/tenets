@@ -1,4 +1,5 @@
 export { apiFiles, importing, LISTENS, serverFiles, SERVES } from './filesBy.js';
+export { suppressions } from './suppressions.js';
 export { swallowedErrors } from './swallowedErrors.js';
 export { type ImportRule, imports, sharedBy } from './imports.js';
 export { type LineRule, lines } from './lines.js';

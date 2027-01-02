@@ -81,7 +81,7 @@ export const addScripts = (root: string, tools: Tool[]) => {
 export const installerOf = (root: string): string[] => {
   const [, install] = MANAGERS.find(([lock]) => existsSync(join(root, lock))) ?? ['', ['bun', 'install']];
   const [manager = ''] = install;
-  if (runtime.which(manager) === null) {
+  if (runtime().which(manager) === null) {
     throw new Error(
       `This project installs its packages with ${manager}, by its lock file, and ${manager} is not on this computer: install it, and run this again`,
     );
@@ -144,5 +144,5 @@ export const update = (root: string) => {
   if (status === 0) {
     return;
   }
-  console.log('\nFix these. Too much at once? `bunx tenets baseline` lets them past, and from then on it may only get better');
+  console.log('\nFix these. `bun lint --fix -c node_modules/.tenets/lint.json` puts right what it can, and `bunx tenets format` lays it out');
 };

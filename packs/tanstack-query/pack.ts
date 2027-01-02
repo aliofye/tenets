@@ -37,7 +37,7 @@ const tenets: Tenet[] = [
     id: 'tanstack-query/error-handling',
     says: 'A query that failed never reads as an empty one',
     why: '"No orders yet" is a lie when the orders could not be read, and the person acts on it',
-    how: "Beside `data ?? []`, read the query's `error` and show it, with a way to try again. A hook that wraps the query hands `error` on. Where an extra may go missing unseen, say why in `// eslint-disable-next-line tenets/query-errors -- <reason>`",
+    how: "Beside `data ?? []`, read the query's `error` and show it, with a way to try again. A hook that wraps the query hands `error` on. An extra that may go missing says so too, in a word where it would have been",
     sign: 'you stop the server, and the page says there is nothing yet',
     source: { name: 'Dorfmeister, React Query Error Handling', url: 'https://tkdodo.eu/blog/react-query-error-handling' },
     check: lint({ 'tenets/query-errors': 'error' }, { files: unlessThrown, ignoreTests: true }),

@@ -6,6 +6,7 @@ interface Runtime {
   Transpiler: new (options: { loader: 'ts' | 'tsx' }) => { transformSync: (code: string) => string };
 }
 
-/** What Tenets uses of Bun, typed here: a project type checks Tenets too, and need not have the types of Bun. */
-// eslint-disable-next-line typescript/no-unsafe-type-assertion -- Tenets runs on Bun, and nothing else.
-export const runtime = (globalThis as unknown as { Bun: Runtime }).Bun;
+declare const Bun: Runtime;
+
+/** What Tenets uses of Bun, typed here: a project type checks Tenets too, and need not have the types of Bun. Asked for when it is used, as the site runs some of this in a browser. */
+export const runtime = (): Runtime => Bun;

@@ -4,7 +4,7 @@ import { madeUp } from '../../engine/repo';
 import type { Finding } from '../../engine/types';
 import { inBackground } from '../../helpers/background';
 import { architecture, git, hono, reactWeb, structure } from '../../packs';
-import { find, findAll } from './dom';
+import { find, findA, findAll } from './dom';
 import { TRIES } from './tries';
 import type { Try } from './tries';
 
@@ -39,7 +39,7 @@ const show = async (tried: Try, text: string) => {
 
 /** Runs the checks on what is in the editor, as it is typed. */
 export const startLive = () => {
-  const editor = find<HTMLTextAreaElement>('#code');
+  const editor = findA(HTMLTextAreaElement, '#code');
   const tabs = findAll<HTMLButtonElement>('[role=tab]');
   const chosen = () => TRIES[tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true')];
   const write = async (text?: string) => {

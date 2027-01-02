@@ -1,5 +1,5 @@
 import { MADE, writeMade } from '../../engine/guide';
-import { fieldsOf } from '../../engine/json';
+import { fieldsIn, fieldsOf } from '../../engine/json';
 import { runtime } from '../../engine/runtime';
 import type { Project, RuleOn } from '../../engine/types';
 import { isOn, lintOf, ruleSettings } from './ruleSettings';
@@ -24,13 +24,13 @@ const settingsIn = (text: string): Settings => {
   if (start === -1) {
     throw new Error(`bun lint: ${text}`);
   }
-  // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the part of the settings that is read.
-  return JSON.parse(text.slice(start)) as Settings;
+  const { rules, overrides } = fieldsIn(text.slice(start));
+  return { rules: fieldsOf(rules), overrides: Array.isArray(overrides) ? overrides.map((one: unknown) => ({ rules: fieldsOf(fieldsOf(one).rules) })) : [] };
 };
 
 /** What the project sets for itself, which comes on top. */
 const ownRules = ({ repo }: Project): Rules => {
-  const { lint } = fieldsOf(runtime.TOML.parse(repo.read('bunfig.toml') ?? ''));
+  const { lint } = fieldsOf(runtime().TOML.parse(repo.read('bunfig.toml') ?? ''));
   return fieldsOf(fieldsOf(lint).rules);
 };
 

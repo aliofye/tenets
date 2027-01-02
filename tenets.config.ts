@@ -30,7 +30,6 @@ export default defineTenets({
     'architecture/parse-dont-validate': {
       ignores: {
         'packs/architecture/pack.ts': 'it is the example of that very tenet',
-        tools: 'it reads what the version of a tool that is pinned here answers, and the examples of the tenets try all of it',
       },
     },
     'architecture/structured-concurrency': {

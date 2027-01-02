@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fieldsOf } from '../../engine/json';
 import type { Finding, Span } from '../../engine/types';
 
 interface Place {
@@ -12,6 +13,11 @@ interface Mutant {
   replacement?: string;
   location: { start: Place; end: Place };
 }
+
+const isMutant = (value: unknown): value is Mutant => {
+  const { fileName, status, location } = fieldsOf(value);
+  return typeof fileName === 'string' && typeof status === 'string' && fieldsOf(location).end !== undefined;
+};
 
 /** As many of the lines, each of which has room for about one bug, as there is time for, spread over all of them. */
 export const sampled = (spans: Span[], most: number): Span[] => {
@@ -46,11 +52,14 @@ const triedIn = (events: string): Mutant[] => {
   const files = existsSync(events) ? readdirSync(events).filter((name) => name.endsWith('-onMutantTested.json')) : [];
   return files.flatMap((name) => {
     try {
-      // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the part of Stryker's report that is read.
-      return [JSON.parse(readFileSync(join(events, name), 'utf8')) as Mutant];
-    } catch {
-      // Dropped: Stryker was stopped while it wrote this one, so nothing is known of it.
-      return [];
+      const tried: unknown = JSON.parse(readFileSync(join(events, name), 'utf8'));
+      return isMutant(tried) ? [tried] : [];
+    } catch (error) {
+      // Stryker was stopped while it wrote this one, so nothing is known of it.
+      if (error instanceof SyntaxError) {
+        return [];
+      }
+      throw error;
     }
   });
 };

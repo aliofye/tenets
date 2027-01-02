@@ -30,9 +30,12 @@ const above = (folder: string): string[] => (folder === '.' ? ['.'] : [folder, .
 const fieldsIn = (text: string): Record<string, unknown> => {
   try {
     return fieldsOf(parseLoose(text));
-  } catch {
-    // Dropped: Bun reads the same file next, and names what is wrong with it.
-    return {};
+  } catch (error) {
+    // Bun reads the same file next, and names what is wrong with it.
+    if (error instanceof SyntaxError) {
+      return {};
+    }
+    throw error;
   }
 };
 

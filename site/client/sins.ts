@@ -26,7 +26,7 @@ export const SINS: Record<string, string> = {
   'typescript/no-explicit-any': 'write any',
   'typescript/no-non-null-assertion': 'swear that it is there',
   'typescript/possible-problems': 'compare a thing with itself',
-  'typescript/ban-ts-comment': 'silence the compiler',
+  'typescript/no-suppression-comments': 'silence the checker',
   'typescript/no-empty': 'leave a block empty',
   'typescript/only-throw-error': 'throw a string',
   'typescript/switch-exhaustiveness-check': 'forget a case',

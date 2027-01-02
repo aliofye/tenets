@@ -12,6 +12,8 @@ Tenets is a lot stricter, mostly with ready-made lint rules, so an update will f
 ### Changed
 
 - **Breaking:** `library/changelog` is gone. Its place is `git/changelog`, which is off until a project turns it on, whatever packs it has: see below.
+- **Breaking:** no comment turns a check off any more. `typescript/no-suppression-comments`, which was `typescript/ban-ts-comment`, stops every `eslint-disable`, `@ts-expect-error`, `@ts-ignore` and the like, with a reason or without, in tests too. Fix the code. When a tenet is wrong for a file, name that file under `rules` in `tenets.config.ts` with the reason, so every exception is in one place.
+- **Breaking:** `// Dropped: <reason>` is gone, and `architecture/no-swallowed-errors` finds every error that is caught and forgotten, also in the second half of a `.then`. The update takes those comments out of your code, and the check then shows what was under them. Ask for the one error you expect, by its code or its type, and throw the rest.
 - **Breaking:** an update now starts from 0.15.1. Settings, hooks and parts of files that an older version wrote are no longer recognised: update to 0.15.1 first.
 - **Breaking:** the shape of an object is an `interface`, where it was a `type`. `bun lint --fix` rewrites them. TypeScript takes an `interface` for no `Record<string, …>`, as it may get more fields elsewhere: where that stops the build, pass `{ ...query }`.
 - **Breaking:** file names are checked by the linter's own rule, which takes an abbreviation for a word: `SvgIcon.tsx` and `parseUrl.ts`, not `SVGIcon.tsx` and `parseURL.ts`.
@@ -20,7 +22,6 @@ Tenets is a lot stricter, mostly with ready-made lint rules, so an update will f
 - `typescript/no-floating-promises` finds `void save()` everywhere, a function that gives a promise and is not `async`, a value handed back where none is wanted, a promise chain in another, and `return save()` in a `try`, whose `catch` never hears that it failed.
 - `typescript/no-type-coercion` finds `if (name)` where `name` is a text or a number that may be missing: an empty text and zero count as no there. Say which you mean, as in `name !== undefined`.
 - `typescript/no-explicit-any` finds an error in `.catch` that is not `unknown`, and `string | void`.
-- `typescript/ban-ts-comment` finds an `eslint-disable` that names no rule.
 - `style/consistent-syntax` has one way for a cast (`as`), a `Record`, a generic constructor, `+=`, `order.name`, a copied `Date`, a class that is switched on and off, and more, and no assignment in a `return`.
 - `style/no-default-export` wants imports first, with an empty line after them, types in an `import type` of their own, and `import path from 'node:path'` as `import { join } from 'node:path'`.
 - `style/jsx-shorthand` wants `<>` for a fragment, and `’` in place of a bare `'` in text.

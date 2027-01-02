@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { readBaseline, writeBaseline } from '../engine/baseline';
+import { diskOf, isCode } from '../engine/repo';
 import { runtime } from '../engine/runtime';
 import { tellClaude } from './agents';
 import { withPacks } from './configFile';
@@ -62,7 +63,7 @@ const passed = (root: string, migrations: Migration[]): Migration[] => {
   if (isDone) {
     return [];
   }
-  const since = migrations.filter((one) => runtime.semver.order(one.version, from) > 0);
+  const since = migrations.filter((one) => runtime().semver.order(one.version, from) > 0);
   if (since.length === 0) {
     return [];
   }
@@ -84,6 +85,21 @@ const withAdded = (text: string, packs: string[]): string => {
 const pointed = (root: string, since: Migration[]): string[] =>
   since.some(({ tellsClaude = false }) => tellsClaude) && existsSync(join(root, 'CLAUDE.md')) ? tellClaude(root) : [];
 
+/** Takes out the comments that Tenets no longer reads, and says in how many files. What each was about is for the check to find. */
+const dropComments = (root: string, since: Migration[]) => {
+  const starts = since.flatMap(({ comments = [] }) => comments);
+  const isGone = (line: string) => starts.some((start) => line.trimStart().startsWith(start));
+  const { files: all, read } = starts.length > 0 ? diskOf(root) : { files: [], read: () => null };
+  const files = all.filter((file) => isCode(file) && (read(file) ?? '').split('\n').some(isGone));
+  for (const file of files) {
+    const kept = (read(file) ?? '').split('\n').filter((line) => !isGone(line));
+    writeFileSync(join(root, file), kept.join('\n'));
+  }
+  if (files.length > 0) {
+    console.log(`Took the comments that start with \`${starts.join('` or `')}\` out of ${files.length} files: nothing reads them any more`);
+  }
+};
+
 /** Brings what a project says to Tenets up to this version. Answers with the files it changed. */
 export const migrate = (root: string, migrations = MIGRATIONS): string[] => {
   const text = readFile(root, CONFIG);
@@ -91,6 +107,7 @@ export const migrate = (root: string, migrations = MIGRATIONS): string[] => {
     return [];
   }
   const since = passed(root, migrations);
+  dropComments(root, since);
   const moved = Object.fromEntries(since.flatMap((one) => Object.entries(one.moved ?? {})));
   const renamed = Object.fromEntries(migrations.flatMap((one) => Object.entries(one.renamed ?? {})));
   const added = since.flatMap((one) => one.added ?? []);

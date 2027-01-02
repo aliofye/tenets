@@ -90,6 +90,8 @@ interface Report {
   issues: Issue[];
 }
 
+const isReport = (value: unknown): value is Report => Array.isArray(fieldsOf(value).issues);
+
 const itemsOf = (items: Kind | string): Item[] => (typeof items === 'string' ? [] : Object.values(items).flat());
 
 const findingsOf = ({ file, ...kinds }: Issue): Finding[] =>
@@ -106,8 +108,11 @@ const reportIn = (said: string): Finding[] => {
   if (line === undefined) {
     return [];
   }
-  // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the part of Knip's report that is read.
-  const { files = [], issues } = JSON.parse(line) as Report;
+  const report: unknown = JSON.parse(line);
+  if (!isReport(report)) {
+    return [{ says: said }];
+  }
+  const { files = [], issues } = report;
   return [...files.map((file) => ({ file, says: 'nothing uses this file' })), ...issues.flatMap(findingsOf)];
 };
 
