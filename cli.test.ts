@@ -54,3 +54,19 @@ it('does nothing when it is given an option it does not know', async () => {
   expect(remove).toMatchObject({ ok: false, files: UNTOUCHED });
   expect(remove.said).toContain('tenets remove has no option --quick. It has --force');
 });
+
+it('stops at a command it does not know, so a typo in CI is no pass', async () => {
+  const { ok, said, files } = await tried('chekc');
+  expect({ ok, files }).toEqual({ ok: false, files: UNTOUCHED });
+  expect(said).toContain('There is no `tenets chekc`');
+});
+
+it.each(['help', ''])('says what there is when asked for it by name, or for nothing: "%s"', async (asked) => {
+  const { ok, said } = await tried(...asked.split(' ').filter(Boolean));
+  expect({ ok, isHelp: said.includes('tenets update  ') }).toEqual({ ok: true, isHelp: true });
+});
+
+it.each(['--version', '-v'])('says which version it is: %s', async (asked) => {
+  const { version } = (await import('./package.json')).default;
+  expect(await tried(asked)).toMatchObject({ ok: true, said: version });
+});

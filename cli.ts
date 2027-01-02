@@ -9,6 +9,7 @@ import { allToReview, briefOf, markReviewed, openReview, withDoubts } from './en
 import { ruleList, rulesOf } from './engine/ruleList';
 import { runTool } from './engine/runTool';
 import type { Project } from './engine/types';
+import { version } from './package.json';
 import { ALWAYS, PACKS } from './packs/all';
 import { copyHelper, helperList } from './setup/copy';
 import { forgetRepo } from './setup/forgetRepo';
@@ -231,9 +232,14 @@ const refuseUnknown = (name: string, args: string[]) => {
   throw new Error(`tenets ${name} has no option ${unknown}. ${more}. Nothing was done: \`tenets --help\` says what there is`);
 };
 
+const HELP = new Set(['', 'help', '--help', '-h']);
+const VERSION = new Set(['--version', '-v']);
+
 const run = async ([name = '', ...args]: string[]) => {
+  if (HELP.has(name) || args.some((arg) => HELP.has(arg) && arg.startsWith('-'))) return help();
+  if (VERSION.has(name)) return console.log(version);
   const command = COMMANDS[name];
-  if (!command || args.some((arg) => arg === '--help' || arg === '-h')) return help();
+  if (!command) throw new Error(`There is no \`tenets ${name}\`, so nothing was done: \`tenets --help\` says what there is`);
   refuseUnknown(name, args);
   forgetRepo();
   return command(args);
