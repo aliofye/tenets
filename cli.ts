@@ -41,7 +41,7 @@ const help = () => {
   tenets copy [name] [folder]    Give the project a helper, as code of its own
   tenets link                    Bring its guides, skills and hooks up to date again
   tenets update                  Move to the newest version, bring tenets.config.ts up to it, and see what it finds
-  tenets remove                  Take Tenets out again, and leave what is yours
+  tenets remove [--force]        Take Tenets out again, and leave what is yours. --force: also when its settings are not committed
 
 Packs:
 ${packs.map(({ name, about }) => `  ${name.padEnd(14)} ${about}`).join('\n')}`);
@@ -220,10 +220,27 @@ const COMMANDS: Record<string, (args: string[]) => unknown> = {
   'commit-msg': commitMessage,
 };
 
-const [name = '', ...args] = process.argv.slice(2);
-try {
+/** The options a command takes. It is refused any other, since whoever asks for `--dry-run` must not get the real thing. */
+const OPTIONS: Record<string, string[]> = { check: ['--quick'], review: ['--all', '--done'], remove: ['--force'] };
+
+const refuseUnknown = (name: string, args: string[]) => {
+  const known = OPTIONS[name] ?? [];
+  const unknown = args.find((arg) => arg.startsWith('-') && !known.includes(arg));
+  if (unknown === undefined) return;
+  const more = known.length > 0 ? `It has ${known.join(' and ')}` : 'It has none';
+  throw new Error(`tenets ${name} has no option ${unknown}. ${more}. Nothing was done: \`tenets --help\` says what there is`);
+};
+
+const run = async ([name = '', ...args]: string[]) => {
+  const command = COMMANDS[name];
+  if (!command || args.some((arg) => arg === '--help' || arg === '-h')) return help();
+  refuseUnknown(name, args);
   forgetRepo();
-  await (COMMANDS[name] ?? help)(args);
+  return command(args);
+};
+
+try {
+  await run(process.argv.slice(2));
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;

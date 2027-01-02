@@ -3,6 +3,13 @@
 What each version changes for a project that uses Tenets, and what to do about it. Earlier versions are in the
 [commits](https://github.com/aliofye/tenets/commits/main).
 
+## 0.15.1
+
+### Fixed
+
+- `--help` and `-h` after any command say what there is and do nothing. `tenets update --help` updated, and `tenets remove --help` took Tenets out.
+- A command refuses an option it does not know, such as `tenets update --dry-run`, before it does anything. It used to go ahead as if nothing had been asked.
+
 ## 0.15.0
 
 Every pack was read against the documents it names. Where it asked for the wrong thing, or stopped what those documents recommend, it is put right. Run `bunx tenets update`.
