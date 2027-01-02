@@ -258,7 +258,7 @@ const run = async ([name = '', ...args]: string[]) => {
   // Git says which list of files a commit is made from, and only to its hooks.
   const index = process.env['GIT_INDEX_FILE'];
   forgetRepo();
-  return name === 'check' && index !== undefined ? checkCommit(resolve(index), args) : command(args);
+  return name === 'check' && index !== undefined ? checkCommit(index, args) : command(args);
 };
 
 try {
