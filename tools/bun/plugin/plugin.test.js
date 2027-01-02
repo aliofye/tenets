@@ -215,3 +215,24 @@ it('puts code right without breaking it', async () => {
   await Bun.spawn(['bun', 'lint', '--no-script', '--fix', '-c', 'rules.json', '.'], { cwd: fixed, stdout: 'ignore', stderr: 'ignore' }).exited;
   expect(FIXES.map(([file]) => [file, readFileSync(join(fixed, file), 'utf8')])).toEqual(FIXES.map(([file, , after]) => [file, after]));
 }, 30_000);
+
+it('counts the lines of a function right, whatever letters come before it', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'lines-'));
+  const settings = {
+    jsPlugins: [join(import.meta.dirname, 'plugin.js')],
+    categories: { correctness: 'off' },
+    rules: { 'tenets/function-length': ['error', { max: 5 }] },
+  };
+  const after = Array.from({ length: 40 }, (_, index) => `export const n${index} = ${index};`).join('\n');
+  try {
+    writeFileSync(join(folder, 'rules.json'), JSON.stringify(settings));
+    writeFileSync(join(folder, 'short.ts'), `export const one = () => {\n  say('${'😀'.repeat(200)}');\n};\n${after}\n`);
+    writeFileSync(join(folder, 'long.ts'), `// ${'😀'.repeat(200)}\nexport const two = () => {\n${'  say();\n'.repeat(6)}};\n${after}\n`);
+    const run = Bun.spawn(['bun', 'lint', '--no-script', '-c', 'rules.json', '--format', 'json', '.'], { cwd: folder, stdout: 'pipe', stderr: 'pipe' });
+    const text = await new Response(run.stdout).text();
+    const found = JSON.parse(text.slice(text.indexOf('{'))).diagnostics;
+    expect(found.map(({ filename, message }) => [filename, /has (\d+) lines/.exec(message)?.[1]])).toEqual([['long.ts', '8']]);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}, 30_000);

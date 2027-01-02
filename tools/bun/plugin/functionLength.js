@@ -5,8 +5,8 @@ const FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFu
 
 /** The line each offset of the text is on, as a lookup from line starts. */
 const lineIndex = (text) => {
-  const starts = [0];
-  for (const [index, char] of [...text].entries()) if (char === '\n') starts.push(index + 1);
+  // By the places of a string, as the linter counts, where an emoji takes two.
+  const starts = [0, ...[...text.matchAll(/\n/g)].map(({ index }) => index + 1)];
   return (offset) => {
     const found = starts.findLastIndex((start) => start <= offset);
     return found + 1;
