@@ -73,7 +73,13 @@ describe('tenets add', () => {
   it('lays out the config an update changed, and leaves unfinished work alone', async () => {
     const [config, unfinished] = [join(project, 'tenets.config.ts'), join(project, 'src/unfinished.ts')];
     const text = readFileSync(config, 'utf8');
-    writeFileSync(config, text.replace('packs:', "perf: 1,   rules: {  'style/filename-case': { severity: 'off', reason: 'ours' } },\n  packs:"));
+    writeFileSync(
+      config,
+      text.replace(
+        'packs:',
+        "rules: {  'library/changelog': { severity: 'off', reason: 'x' }, 'style/filename-case': { severity: 'off', reason: 'ours' } },\n  packs:",
+      ),
+    );
     writeFileSync(unfinished, 'export   const half = {');
     try {
       const { ok, said } = await run(project, 'node_modules/.bin/tenets', 'link');
