@@ -31,3 +31,8 @@ it('knows its part from before parts had an id', () => {
   expect(withPart(old, 'new', MARKDOWN)).toContain('-->\nnew\n<!--');
   expect(withoutPart(old, MARKDOWN)).toBe('# Ours\n');
 });
+
+it('takes its part out of a file whose lines now end another way', () => {
+  const text = (withPart('# Ours\n', 'one', MARKDOWN) ?? '').replaceAll('\n', '\r\n');
+  expect(withoutPart(text, MARKDOWN)).toBe('# Ours\r\n');
+});

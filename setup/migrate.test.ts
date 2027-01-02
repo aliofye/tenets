@@ -1,5 +1,5 @@
 import { afterAll, expect, it } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fieldsIn } from '../engine/json';
@@ -89,6 +89,12 @@ it('points a CLAUDE.md the project has already at AGENTS.md, and leaves it out o
   writeFileSync(join(root, 'CLAUDE.md'), '# Ours\n');
   expect(migrate(root)).toEqual([]);
   expect(read('CLAUDE.md')).toBe('# Ours\n');
+});
+
+it('leaves a CLAUDE.md that is a link to nowhere', () => {
+  const { root } = projectAt('0.15.1');
+  symlinkSync('gone/CLAUDE.md', join(root, 'CLAUDE.md'));
+  expect(migrate(root)).not.toContain('CLAUDE.md');
 });
 
 it('makes no CLAUDE.md in a project that has none, and leaves one that reads AGENTS.md', () => {

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { guidesOf, MADE } from '../engine/guide';
 import type { Project } from '../engine/types';
@@ -51,6 +51,8 @@ const isOne = (root: string): boolean =>
 
 /** Has Claude Code read AGENTS.md too, unless its own file brings that in already. Answers with that file when it changed. */
 export const tellClaude = (root: string): string[] => {
+  // A link that leads nowhere is the project's to mend.
+  if (!existsSync(join(root, CLAUDE)) && lstatSync(join(root, CLAUDE), { throwIfNoEntry: false }) !== undefined) return [];
   const text = read(root, CLAUDE) ?? '';
   if (/(?:^|\s)@(?:\.\/)?AGENTS\.md\b/.test(text) || isOne(root)) return [];
   const told = withPart(text, POINTER, MARKDOWN);

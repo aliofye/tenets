@@ -45,7 +45,7 @@ export const withoutPart = (text: string, marks: Marks): string | undefined => {
   if (!part) return text;
   if (part.isTheirs) return undefined;
   const [before, after] = [text.slice(0, part.start), text.slice(part.end).replace(/^\r?\n/, '')];
-  const own = before.replace(/\n$/, '');
+  const own = before.replace(/\r?\n$/, '');
   // What was written after the part since starts on a line of its own.
   return `${after === '' || own === '' || own.endsWith('\n') ? own : before}${after}`;
 };
