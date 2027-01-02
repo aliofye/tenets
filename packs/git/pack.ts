@@ -45,6 +45,7 @@ const others: Tenet[] = [
     // A project may start before it has anywhere to push to.
     severity: 'warn',
     check: ciMissing(),
+    review: { files: ['**/package.json', '.github', '.gitlab-ci.yml'], changes: /\btenets\b|\b(?:test|check)\b/ },
     example: { 'package.json': '{ "name": "orders" } // ✗ and no workflow beside it\n' },
   },
 ];

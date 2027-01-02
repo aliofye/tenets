@@ -14,6 +14,8 @@ export type Finding = {
     says: string;
     /** The rule of the tool's that found it, when a tenet names that rule. */
     rule?: string;
+    /** It is about the whole file, or the whole project, and the line only shows where it begins. */
+    isWide?: boolean;
     /** How long it took, for a limit to compare. */
     seconds?: number;
 };
@@ -53,6 +55,8 @@ export type LintRules = {
     /** Whether tests may break them. */
     ignoreTests?: boolean;
 };
+/** Whether what is found stops a commit, or is for a reviewer to judge. */
+type Severity = 'warn' | 'error';
 /** One way to see whether a tenet holds. */
 export type Check = {
     finds: (repo: Repo) => Finding[] | Promise<Finding[]>;
@@ -66,6 +70,8 @@ export type Check = {
     onCommit?: boolean;
     /** Runs for a review, on the change that is reviewed, and never for a commit or a push. */
     onReview?: boolean;
+    /** `warn` when what it finds may well be fine, so that it stops nobody: a reviewer is told where to look. When not said, as the tenet's. */
+    severity?: Severity;
     /** For the tool for tests, which names `SLOW_TEST_RUN` when all of them together take longer. */
     maxSeconds?: number;
     /** For the linter, which needs every tenet's rules before it runs. */
@@ -113,8 +119,8 @@ export type Tenet = {
     example?: Files;
     /** The pack it waits for: it holds only in a project that has that one too, such as `structure` for a tenet about folders. */
     withPack?: string;
-    /** `warn` shows what breaks it and fails nothing. A project can say otherwise under `rules`. */
-    severity?: 'warn' | 'error';
+    /** `warn` when its checks cannot be sure, so they stop nobody: see `Check`. A project can say otherwise under `rules`. */
+    severity?: Severity;
 };
 /** The rule a tool for tests names for one that takes over a second. */
 export declare const SLOW_TEST = "slow-test";

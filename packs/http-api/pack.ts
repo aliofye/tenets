@@ -15,6 +15,8 @@ const tenets: Tenet[] = [
     why: 'A browser, a cache or a crawler asks for one whenever it likes, and asks again',
     how: 'Use `POST` to make or do, `PUT` to replace, `PATCH` to change and `DELETE` to take away, each on the address of the thing: `DELETE /orders/7`',
     source: rfc(9110, 'HTTP Semantics: Safe Methods', '#name-safe-methods'),
+    // A name only hints at what it does: `/mail/send` may be the page to write it on.
+    severity: 'warn',
     check: lines({
       pattern: /\.get\(\s*(['"`])(?:(?!\1).)*\/(?:(?:delete|remove|cancel|approve|send)|(?:create|add|update|delete|remove|cancel|approve|send)[A-Z]\w*)\1/,
       files: serverFiles,
@@ -61,6 +63,7 @@ const tenets: Tenet[] = [
       needs: { pattern: /openapi/i },
       says: 'answers others, and nothing here describes it with OpenAPI',
     }),
+    review: { files: serverFiles, changes: /openapi/i },
     example: { 'src/routes/orders.ts': "const app = new Hono();\napp.get('/orders', list); // ✗\n" },
   },
   {
@@ -69,8 +72,6 @@ const tenets: Tenet[] = [
     why: 'One of them, or a bug in it, otherwise takes the service from all the rest',
     how: 'Answer 429 with `Retry-After`. Be strictest with signing in, and with what costs money',
     source: rfc(6585, '429 Too Many Requests', '#section-4'),
-    // What stands in front of the server may hold the limit, and the code doesn't say.
-    severity: 'warn',
     check: requires({
       when: { pattern: ROUTE, files: serverFiles },
       needs: { pattern: /rate-?_?limit|Retry-After|\b429\b/i },

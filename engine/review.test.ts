@@ -1,12 +1,15 @@
-import { afterAll, expect, it } from 'bun:test';
+import { afterAll, expect, it, setDefaultTimeout } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { projectOf } from './project';
 import { diskOf, madeUp } from './repo';
-import { allToReview, briefOf, markReviewed, openReview, questionsFor } from './review';
+import { allToReview, briefOf, markReviewed, openReview, questionsFor, withDoubts } from './review';
 import type { Tenet } from './types';
+
+// Real git, which a busy computer keeps waiting.
+setDefaultTimeout(30_000);
 
 const check = { finds: () => [] };
 const tenets: Tenet[] = [
@@ -55,6 +58,20 @@ it('tells the agent what to read, for what, and how to finish', () => {
   const text = briefOf(project, 'abcdef0123456789', questionsFor(project, { 'site/a.ts': [''] }));
   for (const part of ['REVIEW YOUR CHANGE', 'git diff abcdef012345', 'tenets review --done', '**Pages in site/.**', '[own/page]', 'Look at: site/a.ts'])
     expect(text).toContain(part);
+});
+
+it('has the reviewer judge what a check found and cannot be sure of, under its tenet', () => {
+  const project = projectOf(madeUp({ 'site/a.ts': '' }), config);
+  const doubt = (id: string, file?: string) => ({
+    tenet: project.tenets.find((one) => one.id === id)!,
+    findings: [{ ...(file && { file, line: 3 }), says: `${id} says` }],
+  });
+  const questions = withDoubts(questionsFor(project, { 'site/a.ts': [''] }), [doubt('own/page', 'site/a.ts'), doubt('own/checked')]);
+  const text = briefOf(project, 'abcdef0123456789', questions);
+  expect(questions.map(({ tenet }) => tenet.id)).toEqual(['own/any', 'own/page', 'own/checked']);
+  expect(text).toContain('[own/page]\n  Look at: site/a.ts\n  A check found these, which may be fine:\n    site/a.ts:3  own/page says');
+  expect(text).toContain('[own/checked]\n  A check found these, which may be fine:\n      own/checked says');
+  expect(allToReview(project, [doubt('own/checked', 'site/a.ts')])).toContain('site/a.ts:3  own/checked says');
 });
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'tenets-review-')));

@@ -29,7 +29,7 @@ export const slowIn = (report: string): Finding[] =>
   testsIn(report)
     .filter(({ took }) => took > LONG)
     .toSorted((one, two) => two.took - one.took)
-    .map(({ took, file, line, name }) => ({ file, ...(line > 0 && { line }), says: `takes ${took.toFixed(1)}s: ${name}`, rule: SLOW_TEST }));
+    .map(({ took, file, line, name }) => ({ file, ...(line > 0 && { line }), says: `takes ${took.toFixed(1)}s: ${name}`, rule: SLOW_TEST, isWide: true }));
 
 /** How long each file took, with what it sets up, the slowest first. The suite of a whole file is named after it. */
 const filesIn = (report: string): { file: string; took: number }[] =>

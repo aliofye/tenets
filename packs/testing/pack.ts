@@ -210,6 +210,8 @@ const fastRun = (maxSeconds: number): Tenet => ({
   why: 'They run at every commit and push, so slow ones hold up everyone, and are soon run less or skipped',
   how: 'Begin with the slowest files. Make what each test sets up, such as a repo or a database, once, and copy it. Split a file whose tests wait for each other, since files run side by side. A project that really needs longer gives the pack another limit in tenets.config.ts, as in `testing({ maxSeconds: 20 })`',
   source: { name: 'Fowler, Unit Test: Speed', url: 'https://martinfowler.com/bliki/UnitTest.html' },
+  // The same tests take twice as long on a busy computer.
+  severity: 'warn',
   check: slowTestRun(maxSeconds),
 });
 

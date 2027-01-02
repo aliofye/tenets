@@ -29,8 +29,12 @@ const textOf = (repo: Repo, file: string): string => {
   return isCode(file) ? withoutComments(text) : text;
 };
 
-/** A project that does one thing has another somewhere too, such as a server and what stops it. Named where the need first shows. */
+/**
+ * A project that does one thing has another somewhere too, such as a server and what stops it. Named where the need first shows.
+ * What is nowhere in the code may be in front of it, or not be needed here, so a reviewer judges what it finds.
+ */
 export const requires = ({ when, needs, says }: Requirement): Check => ({
+  severity: 'warn',
   ...(when.files && { files: when.files }),
   finds: (repo) => {
     const [shows, has] = [withoutPlace(when.pattern), withoutPlace(needs.pattern)];
@@ -38,6 +42,6 @@ export const requires = ({ when, needs, says }: Requirement): Check => ({
     const first = sourcesIn(repo, when.files).find((file) => (!isCode(file) || own.has(file)) && shows.test(textOf(repo, file)));
     if (first === undefined || sourcesIn(repo, needs.files).some((file) => has.test(textOf(repo, file)))) return [];
     const text = textOf(repo, first);
-    return [{ file: first, line: lineAt(text, text.search(shows)), says }];
+    return [{ file: first, line: lineAt(text, text.search(shows)), says, isWide: true }];
   },
 });

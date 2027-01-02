@@ -1,5 +1,4 @@
-import { checksOf } from '../engine/check';
-import { isOpinion, needsReview, sourcesOf } from '../engine/guide';
+import { heldBy, isOpinion, sourcesOf } from '../engine/guide';
 import type { Pack, Tenet } from '../engine/types';
 import { ALWAYS } from '../packs/all';
 import { code, command, escaped, sentence } from './html';
@@ -22,8 +21,8 @@ const sourceLine = (tenet: Tenet, pack: Pack): string => {
 
 const tenetRow = (tenet: Tenet, place: number, pack: Pack, fill: Fill): string => {
   const { id, says, why, how, sign } = tenet;
-  const mark = needsReview(tenet) ? 'checked in part' : 'checked';
-  return `<li id="${id}" data-tenet><details><summary><sup>${place}</sup><span>${sentence(fill(says))}</span>${checksOf(tenet).length > 0 ? `<em>${mark}</em>` : ''}</summary><div class="more">
+  const mark = { nothing: '', part: '<em>checked in part</em>', all: '<em>checked</em>' }[heldBy(tenet)];
+  return `<li id="${id}" data-tenet><details><summary><sup>${place}</sup><span>${sentence(fill(says))}</span>${mark}</summary><div class="more">
 <p>${sentence(fill(why))}.</p>
 ${how ? `<p><b>How</b> ${sentence(fill(how))}.</p>` : ''}${sign ? `<p><b>Thou hast broken it when</b> ${sentence(fill(sign))}.</p>` : ''}${exampleOf(tenet, fill)}
 ${sourceLine(tenet, pack)}<p class="source"><a href="#${id}">Link to this tenet</a></p></div></details></li>`;

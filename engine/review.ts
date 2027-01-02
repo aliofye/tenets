@@ -2,16 +2,17 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Change, changeOf } from './change';
+import type { Doubt } from './check';
 import { isNowhere } from './folders';
 import { MADE, needsReview, taught, writeMade } from './guide';
 import { fieldsIn } from './json';
 import { fileIn } from './paths';
 import { isModule } from './repo';
 import { withoutPlace } from './source';
-import type { Project, Span, Tenet } from './types';
+import type { Finding, Project, Span, Tenet } from './types';
 
-/** A tenet that a change puts in question, and the files that do. */
-export type Question = { tenet: Tenet; files: string[] };
+/** A tenet that a change puts in question, the files that do, and what a check found there and cannot be sure of. */
+export type Question = { tenet: Tenet; files: string[]; found?: Finding[] };
 
 /** The files that were reviewed, each with a hash of what it said then. Only this computer needs to know. */
 const RECORD = 'reviewed.json';
@@ -52,12 +53,42 @@ export const questionsFor = ({ tenets, repo, config }: Project, lines: Change['l
   });
 };
 
+/** The questions with what the checks found and leave to a reviewer, each under its tenet. */
+export const withDoubts = (questions: Question[], doubts: Doubt[]): Question[] => {
+  const ids = new Set(questions.map(({ tenet }) => tenet.id));
+  // A tenet may have a quick check and a slow one.
+  const foundFor = (id: string) => doubts.filter(({ tenet }) => tenet.id === id).flatMap(({ findings }) => findings);
+  const others = [...new Map(doubts.filter(({ tenet }) => !ids.has(tenet.id)).map(({ tenet }) => [tenet.id, tenet])).values()];
+  return [
+    ...questions.map((question) => ({ ...question, found: foundFor(question.tenet.id) })),
+    ...others.map((tenet) => {
+      const found = foundFor(tenet.id);
+      return { tenet, files: [...new Set(found.flatMap(({ file }) => file ?? []))], found };
+    }),
+  ];
+};
+
 /** As many files as help to find the place. */
 const SHOWN = 6;
 const named = (files: string[]): string => [...files.slice(0, SHOWN), ...(files.length > SHOWN ? [`and ${files.length - SHOWN} more`] : [])].join(', ');
 
+/** As many places as a reviewer can judge one by one. */
+const PLACES = 20;
+const placed = (found: Finding[]): string[] => [
+  ...found.slice(0, PLACES).map(({ file, line, says }) => `    ${[file, line].filter((part) => part !== undefined).join(':')}  ${says}`),
+  ...(found.length > PLACES ? [`    and ${found.length - PLACES} more`] : []),
+];
+
+/** A tenet to read for, and where. */
+const asked = ({ fill, config }: Project, { tenet, files, found = [] }: Question): string =>
+  [
+    `${fill(taught(tenet, config))} [${tenet.id}]`,
+    ...(files.length > 0 ? [`  Look at: ${named(files)}`] : []),
+    ...(found.length > 0 ? ['  A check found these, which may be fine:', ...placed(found)] : []),
+  ].join('\n');
+
 /** What to tell the agent that made the change, and the reviewer it starts. */
-export const briefOf = ({ fill }: Project, base: string, questions: Question[], since = ''): string => {
+export const briefOf = (project: Project, base: string, questions: Question[], since = ''): string => {
   const files = new Set(questions.flatMap((question) => question.files));
   return [
     `REVIEW YOUR CHANGE. No check can tell whether it keeps ${questions.length === 1 ? 'this tenet' : `these ${questions.length} tenets`}. Do this once, now that the work is finished:`,
@@ -70,7 +101,7 @@ export const briefOf = ({ fill }: Project, base: string, questions: Question[], 
     '',
     `Files in question: ${files.size}`,
     '',
-    ...questions.map(({ tenet, files: about }) => `${fill(taught(tenet))} [${tenet.id}]\n  Look at: ${named(about)}`),
+    ...questions.map((question) => asked(project, question)),
   ].join('\n');
 };
 
@@ -93,9 +124,11 @@ export const markReviewed = (project: Project, since?: string): number => {
   return files.length;
 };
 
-/** Every tenet someone has to read for, whatever changed. */
-export const allToReview = ({ tenets, fill }: Project): string =>
-  tenets
-    .filter(needsReview)
-    .map((tenet) => fill(`${taught(tenet)} [${tenet.id}]`))
+/** Every tenet someone has to read for, whatever changed, with what the checks found anywhere and cannot be sure of. */
+export const allToReview = (project: Project, doubts: Doubt[] = []): string =>
+  withDoubts(
+    project.tenets.filter(needsReview).map((tenet) => ({ tenet, files: [] })),
+    doubts,
+  )
+    .map((question) => asked(project, { ...question, files: [] }))
     .join('\n');

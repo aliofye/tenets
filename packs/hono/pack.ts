@@ -104,6 +104,8 @@ const tenets: Tenet[] = [
     why: 'Its type then holds them all, and the apps get a typed client from it with `hc`, taking only the type from the server',
     source: { name: 'Hono, RPC', url: 'https://hono.dev/docs/guides/rpc#using-rpc-with-larger-applications' },
     how: '`export const orders = new Hono().get(…).post(…)`, and `app.route` in the same chain',
+    // Only a typed client needs it, and routes added in a loop cannot be chained.
+    severity: 'warn',
     check: lines({ pattern: /^\s*\w+\.(?:get|post|put|patch|delete|route)\(\s*(['"`])\/[^'"`]*\1\s*,/, files: serverFiles }),
     example: {
       'src/orders.ts': "const orders = new Hono();\norders.get('/', list); // ✗\n",

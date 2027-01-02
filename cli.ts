@@ -1,11 +1,11 @@
 #!/usr/bin/env -S bun --no-env-file
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { check, messageProblems, reviewProblems, takeBaseline } from './engine/check';
+import { check, doubtsIn, messageProblems, reviewProblems, takeBaseline, toldDoubt } from './engine/check';
 import { exampleProblems } from './engine/examples';
 import { explained, guidesOf, listed, textIn, writeGuides } from './engine/guide';
 import { loadProject } from './engine/project';
-import { allToReview, briefOf, markReviewed, openReview } from './engine/review';
+import { allToReview, briefOf, markReviewed, openReview, withDoubts } from './engine/review';
 import { ruleList, rulesOf } from './engine/ruleList';
 import { runTool } from './engine/runTool';
 import type { Project } from './engine/types';
@@ -84,28 +84,35 @@ const add = async (packs: string[]) => {
     );
   }
   return console.log(
-    `\nLay the files out with \`bunx tenets format\`, and see what is broken with \`bunx tenets check\`. Too much at once? \`bunx tenets baseline\` lets it past, and from then on it may only get better. When your build compiles every file, leave tenets.config.ts out of it. For a part the project doesn't have yet: bunx tenets setup ${packs.join(' ')}`,
+    `\nLay the files out with \`bunx tenets format\`, and see what is broken with \`bunx tenets check\`. Too much at once? \`bunx tenets baseline\` lets it past, and from then on it may only get better. What a check cannot be sure of is in \`bunx tenets review --all\`. When your build compiles every file, leave tenets.config.ts out of it. For a part the project doesn't have yet: bunx tenets setup ${packs.join(' ')}`,
   );
 };
 
 /** Names what no check can tell, for the change at hand. */
 const handOver = (here: Project) => {
-  const count = openReview(here)?.questions.length ?? 0;
-  if (count > 0) console.log(`Once the whole work is finished, have it reviewed: \`bunx tenets review\` says how (${count} tenets that no check can tell)`);
+  const { questions, spans } = openReview(here) ?? { questions: [], spans: [] };
+  if (questions.length + spans.length > 0)
+    console.log(`Once the whole work is finished, have it reviewed: \`bunx tenets review\` says how, and what the checks could not be sure of`);
 };
 
 const review = async (args: string[]) => {
   const here = await project();
   const since = args.find((arg) => !arg.startsWith('--'));
-  if (args.includes('--all')) return console.log(allToReview(here));
+  if (args.includes('--all')) return console.log(allToReview(here, [...(await doubtsIn(here, false)), ...(await doubtsIn(here, true))]));
   if (args.includes('--done')) return console.log(`Reviewed as they are now: ${markReviewed(here, since)} files`);
   const open = openReview(here, since);
   if (!open) throw new Error('Git cannot say what your change starts from: there is no such commit, none yet, or this is a clone without its history');
-  if (open.questions.length > 0) console.log(briefOf(here, open.base, open.questions, since));
-  // The reviewer can begin with the list while the tests run.
-  const weak = await reviewProblems(await project({ changed: { base: open.base, spans: open.spans } }));
-  if (weak.length > 0) console.log(`\nYOUR TESTS, while the reviewer reads:\n\n${weak.join('\n\n')}`);
-  if (open.questions.length + weak.length > 0) return;
+  const changed = await project({ changed: { base: open.base, spans: open.spans } });
+  // Once a change was reviewed, nothing in it is in question.
+  const isOpen = open.questions.length + open.spans.length > 0;
+  const questioned = open.questions.map(({ tenet }) => tenet);
+  const questions = withDoubts(open.questions, isOpen ? await doubtsIn(changed, false, questioned) : []);
+  if (questions.length > 0) console.log(briefOf(here, open.base, questions, since));
+  // The reviewer can begin with the list while the tests run. They are timed before bugs are tried on them, which takes all the computer has.
+  const slow = isOpen ? (await doubtsIn(changed, true, questioned)).map((doubt) => toldDoubt(doubt, changed)) : [];
+  const weak = [...slow, ...(await reviewProblems(changed))];
+  if (weak.length > 0) console.log(`\nWHAT TOOK LONGER TO CHECK, while the reviewer reads:\n\n${weak.join('\n\n')}`);
+  if (questions.length + weak.length > 0) return;
   console.log(
     `Nothing to review since ${open.base.slice(0, 12)}. If your work is in commits on the main branch already, name the one before it: \`bunx tenets review <commit>\``,
   );
@@ -115,8 +122,10 @@ const checkAll = async (args: string[]) => {
   const isQuick = args.includes('--quick');
   const here = await project({ onlyAffected: isQuick });
   writeGuides(here);
-  if (await check(here)) handOver(here);
-  else process.exitCode = 1;
+  if (!(await check(here))) process.exitCode = 1;
+  // A commit says only what stops it. The rest is for a push, or for whoever asks.
+  else if (!isQuick) handOver(here);
+  if (isQuick) return;
   const found = unlisted(here.repo.read, here.packs).map(({ name }) => name);
   if (found.length > 0) console.log(`This project uses ${found.join(' and ')}, which its packs don't cover yet: bunx tenets add ${found.join(' ')}`);
 };
@@ -150,9 +159,8 @@ const tryExamples = async () => {
 const commitMessage = async ([file]: string[]) => {
   if (!file) throw new Error('commit-msg: give the file with the message');
   const problems = await messageProblems(await project(), readFileSync(file, 'utf8'));
-  if (problems.length === 0) return;
-  console.error(problems.join('\n\n'));
-  process.exitCode = 1;
+  if (problems.length > 0) console.error(problems.map(({ says }) => says).join('\n\n'));
+  if (problems.some(({ stops }) => stops)) process.exitCode = 1;
 };
 
 /** Where a helper goes when nobody says: the folder for such code, in a project that holds to a layout. */

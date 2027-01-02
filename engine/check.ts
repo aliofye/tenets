@@ -1,81 +1,86 @@
 import { type Baseline, beyond, nextBaseline, readBaseline, writeBaseline } from './baseline';
 import { byPlace, toldNowhere, toldUnseen, toldWaiting } from './folders';
 import { fileIn } from './paths';
-import type { Check, Finding, Project, Tenet } from './types';
+import type { Check, Config, Finding, Project, Tenet } from './types';
 
 /** What came of checking one tenet. A `fault` is a check that couldn't run, which says nothing of the code. */
 type Result = { tenet: Tenet; findings: Finding[]; fault?: string };
 
 export const checksOf = ({ check = [] }: Tenet): Check[] => [check].flat();
 
+/** Whether what a check finds is for a reviewer to judge, since it may be fine. What the project says of the tenet comes first. */
+const isUnsure = (tenet: Tenet, check: Check, { rules }: Pick<Config, 'rules'> = {}): boolean =>
+  (rules?.[tenet.id]?.severity ?? check.severity ?? tenet.severity) === 'warn';
+
+/** The checks of a tenet that can stop someone. */
+export const sureChecksOf = (tenet: Tenet, config?: Pick<Config, 'rules'>): Check[] => checksOf(tenet).filter((check) => !isUnsure(tenet, check, config));
+
+/** Those that run for a commit or a push. */
+const stopping = ({ config }: Project, tenet: Tenet): Check[] => sureChecksOf(tenet, config).filter(({ onCommit, onReview }) => !onCommit && !onReview);
+
 /** Whether a tool looked at only what a change affects, which says nothing of the rest. */
 const isPart = ({ onlyAffected }: Project, tenet: Tenet): boolean =>
   onlyAffected && checksOf(tenet).some(({ job, slow = false, onReview = false }) => (slow || onReview) && job !== undefined);
 
 /** Without the files the project ignores, and with those it no longer needs to. */
-const withoutIgnored = (project: Project, tenet: Tenet, findings: Finding[]): Finding[] => {
+const withoutIgnored = (project: Project, tenet: Tenet, findings: Finding[], asked: Check[]): Finding[] => {
   const { config, repo } = project;
   const ignored = Object.keys(config.rules?.[tenet.id]?.ignores ?? {}).map((pattern) => ({ pattern, isIn: fileIn(repo.where([pattern])) }));
-  const unused = isPart(project, tenet) ? [] : ignored.filter(({ isIn }) => !findings.some(({ file }) => file !== undefined && isIn(file)));
+  // One of its checks may not have been asked.
+  const isAll = !isPart(project, tenet) && asked.length === checksOf(tenet).length;
+  const unused = isAll ? ignored.filter(({ isIn }) => !findings.some(({ file }) => file !== undefined && isIn(file))) : [];
   return [
     ...findings.filter(({ file }) => file === undefined || !ignored.some(({ isIn }) => isIn(file))),
     ...unused.map(({ pattern }) => ({ file: pattern, says: 'breaks it no more: take it out of `ignores` in tenets.config.ts' })),
   ];
 };
 
-const resultOf = async (project: Project, tenet: Tenet): Promise<Result> => {
+const resultOf = async (project: Project, tenet: Tenet, checks = stopping(project, tenet)): Promise<Result> => {
   try {
-    const found = await Promise.all(checksOf(tenet).map(async ({ finds, onCommit, onReview }) => (onCommit || onReview ? [] : finds(project.repo))));
+    const found = await Promise.all(checks.map(async ({ finds }) => finds(project.repo)));
     const unique = new Map(found.flat().map((finding) => [JSON.stringify(finding), finding]));
     const inOrder = [...unique.values()].toSorted((one, two) => (one.file ?? '').localeCompare(two.file ?? '') || (one.line ?? 0) - (two.line ?? 0));
-    return { tenet, findings: withoutIgnored(project, tenet, inOrder) };
+    return { tenet, findings: withoutIgnored(project, tenet, inOrder, checks) };
   } catch (error) {
     return { tenet, findings: [], fault: error instanceof Error ? error.message : String(error) };
   }
 };
 
-/** Every tenet with a check, the quick ones or the slow. A tenet with quick and slow ones waits for the slow. */
-const tenetsToCheck = ({ tenets }: Project, isSlow: boolean): Tenet[] =>
-  tenets.filter(
-    (tenet) => checksOf(tenet).some(({ onCommit, onReview }) => !onCommit && !onReview) && checksOf(tenet).some(({ slow = false }) => slow) === isSlow,
-  );
+/** Every tenet with a check that can stop someone, the quick ones or the slow. A tenet with quick and slow ones waits for the slow. */
+const tenetsToCheck = (project: Project, isSlow: boolean): Tenet[] =>
+  project.tenets.filter((tenet) => {
+    const checks = stopping(project, tenet);
+    return checks.length > 0 && checks.some(({ slow = false }) => slow) === isSlow;
+  });
 
 /** The slow ones to run now: for a commit only those whose tool can look at just what the change affects. */
 const slowOnes = (project: Project): Tenet[] => {
   const canNarrow = ({ slow = false, job }: Check) => !slow || project.tools.some((tool) => tool.job === job && tool.incremental === true);
-  return tenetsToCheck(project, true).filter((tenet) => !project.onlyAffected || checksOf(tenet).every(canNarrow));
+  return tenetsToCheck(project, true).filter((tenet) => !project.onlyAffected || stopping(project, tenet).every(canNarrow));
 };
 
 const resultsOf = (project: Project, tenets: Tenet[]): Promise<Result[]> => Promise.all(tenets.map((tenet) => resultOf(project, tenet)));
 
 const placeOf = ({ file, line }: Finding): string => (file === undefined ? '' : `${file}${line === undefined ? '' : `:${line}`}  `);
+/** Goes before a tenet that a check cannot be sure is broken. */
+const DOUBTED = 'May break';
+
 const indented = (text: string, by: number): string => text.replace(/^/gm, ' '.repeat(by));
 
 /** A broken tenet as text: what it holds, why, how to keep it, and where it is broken. */
-const told = ({ tenet: { id, says, why, how }, findings }: Result, { fill }: Project, isWarning: boolean): string => {
-  const about = [`${isWarning ? 'Warning' : '✗'} ${id}: ${fill(says)}`, indented(`Why: ${fill(why)}`, 2), ...(how ? [indented(`How: ${fill(how)}`, 2)] : [])];
+const told = ({ tenet: { id, says, why, how }, findings }: Result, { fill }: Project, mark = '✗'): string => {
+  const about = [`${mark} ${id}: ${fill(says)}`, indented(`Why: ${fill(why)}`, 2), ...(how ? [indented(`How: ${fill(how)}`, 2)] : [])];
   return [...about, '', ...findings.map((finding) => indented(`${placeOf(finding)}${finding.says}`, 4))].join('\n');
 };
 
-const warnsOnly = ({ config }: Project, { id, severity }: Tenet): boolean => (config.rules?.[id]?.severity ?? severity) === 'warn';
-
-const packOf = ({ id }: Tenet): string => id.split('/')[0] ?? '';
-
-/** Prints a line for each pack, then each tenet that is broken; answers with how many of them fail the check. */
+/** Prints each tenet that is broken, and nothing of those that hold; answers with how many there are. */
 const report = (project: Project, results: Result[], baseline: Baseline | null): number => {
   const left = results.map((result) => ({ ...result, findings: beyond(result.findings, baseline?.[result.tenet.id], isPart(project, result.tenet)) }));
   const broken = left.filter(({ findings }) => findings.length > 0);
-  const failed = broken.filter(({ tenet }) => !warnsOnly(project, tenet));
   const faults = [...new Set(left.flatMap(({ fault }) => fault ?? []))];
-  for (const pack of new Set(left.map(({ tenet }) => packOf(tenet)))) {
-    const own = (list: Result[]) => list.filter(({ tenet }) => packOf(tenet) === pack).length;
-    const wrong = own(failed) + left.filter(({ tenet, fault }) => packOf(tenet) === pack && fault !== undefined).length;
-    console.log(`${wrong > 0 ? '✗' : '✓'} ${pack.padEnd(16)} ${wrong > 0 ? `${wrong} of ${own(left)} broken` : `${own(left)} checked`}`);
-  }
-  for (const result of broken) console.log(`\n${told(result, project, warnsOnly(project, result.tenet))}`);
-  for (const fault of faults) console.log(`\n✗ A check could not run\n${indented(fault, 4)}`);
-  if (broken.length > 0 || faults.length > 0) console.log('');
-  return failed.length + faults.length;
+  for (const result of broken) console.log(`${told(result, project)}\n`);
+  for (const fault of faults) console.log(`✗ A check could not run\n${indented(fault, 4)}\n`);
+  return broken.length + faults.length;
 };
 
 /**
@@ -91,36 +96,36 @@ export const check = async (project: Project): Promise<boolean> => {
   const waiting = slowOnes(project);
   const slow = brokenQuick > 0 ? [] : await resultsOf(project, waiting);
   if (slow.length < waiting.length) console.log(`Not run until these hold: ${waiting.map(({ id }) => id).join(', ')}`);
-  const left = tenetsToCheck(project, true).filter((tenet) => !waiting.includes(tenet));
-  if (left.length > 0) console.log(`Left for a push: ${left.map(({ id }) => id).join(', ')}`);
-  for (const unseen of [toldNowhere(project, nowhere), toldUnseen(nowhere), toldWaiting(project)]) if (unseen !== undefined) console.log(unseen);
+  // A commit is no time to look at how the project is set up.
+  const unseen = project.onlyAffected ? [] : [toldNowhere(project, nowhere), toldUnseen(nowhere), toldWaiting(project)];
+  for (const says of unseen) if (says !== undefined) console.log(says);
   const broken = brokenQuick + (slow.length > 0 ? report(project, slow, baseline) : 0);
   const took = `${((performance.now() - start) / 1000).toFixed(1)}s`;
   const all = quick.length + slow.length;
-  console.log(
-    broken > 0 ? `\n${broken} of ${all} checked tenets ${broken === 1 ? 'is' : 'are'} broken (${took})` : `\nAll ${all} checked tenets hold (${took})`,
-  );
+  console.log(broken > 0 ? `${broken} of ${all} checked tenets ${broken === 1 ? 'is' : 'are'} broken (${took})` : `All ${all} checked tenets hold (${took})`);
   return broken === 0;
 };
 
-/** What is wrong with a commit's message, as text to show, or nothing. */
-export const messageProblems = async (project: Project, message: string): Promise<string[]> => {
+/** What is wrong with a commit's message, as text to show, and whether it stops the commit. No review sees the message, so what is only doubted is said here. */
+export const messageProblems = async (project: Project, message: string): Promise<{ says: string; stops: boolean }[]> => {
   const repo = { ...project.repo, files: ['COMMIT_MSG'], modules: [], read: (file: string) => (file === 'COMMIT_MSG' ? message : null) };
   const results = project.tenets.map(async (tenet) => {
     const asked = checksOf(tenet).filter(({ onCommit }) => onCommit);
-    const findings = (await Promise.all(asked.map(async ({ finds }) => finds(repo)))).flat();
-    return findings.length > 0 ? [told({ tenet, findings: findings.map(({ says }) => ({ says })) }, project, false)] : [];
+    const found = await Promise.all(asked.map(async (one) => ({ stops: !isUnsure(tenet, one, project.config), findings: await one.finds(repo) })));
+    return found.flatMap(({ stops, findings }) =>
+      findings.length > 0 ? [{ stops, says: told({ tenet, findings: findings.map(({ says }) => ({ says })) }, project, stops ? '✗' : DOUBTED) }] : [],
+    );
   });
   return (await Promise.all(results)).flat();
 };
 
 /** What the checks for a review find in the change, as text to show. One that could not run says so, and leaves the rest of the review as it is. */
 export const reviewProblems = async (project: Project): Promise<string[]> => {
-  const asked = project.tenets.flatMap((tenet) => checksOf(tenet).flatMap(({ onReview, finds }) => (onReview ? [{ tenet, finds }] : [])));
-  const all = asked.map(async ({ tenet, finds }) => {
+  const asked = project.tenets.flatMap((tenet) => checksOf(tenet).flatMap((one) => (one.onReview ? [{ tenet, one }] : [])));
+  const all = asked.map(async ({ tenet, one }) => {
     try {
-      const findings = withoutIgnored({ ...project, onlyAffected: true }, tenet, await finds(project.repo));
-      return findings.length > 0 ? [told({ tenet, findings }, project, warnsOnly(project, tenet))] : [];
+      const findings = withoutIgnored({ ...project, onlyAffected: true }, tenet, await one.finds(project.repo), [one]);
+      return findings.length > 0 ? [told({ tenet, findings }, project, isUnsure(tenet, one, project.config) ? DOUBTED : '✗')] : [];
     } catch (error) {
       return [`✗ ${tenet.id} could not be checked\n${indented(error instanceof Error ? error.message : String(error), 4)}`];
     }
@@ -128,13 +133,45 @@ export const reviewProblems = async (project: Project): Promise<string[]> => {
   return (await Promise.all(all)).flat();
 };
 
+/** What a check found and cannot be sure of. */
+export type Doubt = { tenet: Tenet; findings: Finding[] };
+
+/** Whether a finding is in the change that is reviewed. What names no file is about all of it, and what is about a whole project also when the change puts its tenet in question. */
+const isInChange = ({ changed }: Project, { file, line, isWide = false }: Finding, isAsked: boolean): boolean =>
+  changed === undefined ||
+  file === undefined ||
+  (isWide && isAsked) ||
+  changed.spans.some((span) => span.file === file && (isWide || line === undefined || (line >= span.from && line <= span.to)));
+
+/** What the quick or the slow checks that cannot be sure find in the change, or everywhere when none is reviewed. `questioned` are the tenets the change puts in question. One that could not run says so. */
+export const doubtsIn = async (project: Project, isSlow: boolean, questioned: Tenet[] = []): Promise<Doubt[]> => {
+  const asked = project.tenets.flatMap((tenet) => {
+    const checks = checksOf(tenet).filter((one) => isUnsure(tenet, one, project.config) && !one.onCommit && !one.onReview && (one.slow ?? false) === isSlow);
+    return checks.length > 0 ? [{ tenet, checks }] : [];
+  });
+  const results = await Promise.all(asked.map(({ tenet, checks }) => resultOf(project, tenet, checks)));
+  return results.flatMap(({ tenet, findings, fault }) => {
+    const isAsked = questioned.some(({ id }) => id === tenet.id);
+    const here = fault === undefined ? findings.filter((finding) => isInChange(project, finding, isAsked)) : [{ says: `could not be checked: ${fault}` }];
+    return here.length > 0 ? [{ tenet, findings: here }] : [];
+  });
+};
+
+/** Where to look, for what a check cannot be sure of. */
+export const toldDoubt = ({ tenet, findings }: Doubt, project: Project): string => told({ tenet, findings }, project, DOUBTED);
+
 /** Writes down what the project breaks today, or lowers what is written; answers with how many breaks that lets past. */
 export const takeBaseline = async (project: Project, asked: string[]): Promise<number> => {
   const { root } = project.repo;
   const results = [...(await resultsOf(project, tenetsToCheck(project, false))), ...(await resultsOf(project, tenetsToCheck(project, true)))];
   const fault = results.find((result) => result.fault !== undefined)?.fault;
   if (fault !== undefined) throw new Error(`Nothing is written, since a check could not run:\n${fault}`);
-  const next = nextBaseline(readBaseline(root), Object.fromEntries(results.map(({ tenet, findings }) => [tenet.id, findings])), asked);
+  const before = readBaseline(root);
+  // A tenet that stops nobody now was not looked at, and may stop someone again.
+  const looked = new Set(results.map(({ tenet }) => tenet.id));
+  const kept = Object.entries(before ?? {}).filter(([id]) => !looked.has(id) && project.tenets.some((tenet) => tenet.id === id));
+  const found = nextBaseline(before, Object.fromEntries(results.map(({ tenet, findings }) => [tenet.id, findings])), asked);
+  const next = { ...found, ...Object.fromEntries(kept) };
   writeBaseline(root, next);
   return Object.values(next)
     .flatMap((files) => Object.values(files))

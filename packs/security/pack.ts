@@ -129,9 +129,9 @@ const accessTenets: Tenet[] = [
     why: 'When the data leaks, a quick hash such as SHA-256 is guessed by the billion',
     how: '`Bun.password.hash` does it by default. Better still, leave passwords to an identity provider',
     source: owasp('Password Storage', 'Password_Storage'),
-    check: lines({
-      pattern: quickHashes,
-    }),
+    // Not every password that is hashed is kept: a list of leaked ones is asked by a quick hash.
+    severity: 'warn',
+    check: lines({ pattern: quickHashes }),
     review: { changes: /passw/i },
     example: {
       'server/users.ts':

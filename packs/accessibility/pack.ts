@@ -122,6 +122,8 @@ const seen: Tenet[] = [
     why: 'Whoever uses the keyboard is otherwise lost on the page',
     how: 'Style `:focus-visible`, and never take an outline away without putting something as clear in its place',
     source: wcag('Focus Visible', 'focus-visible'),
+    // Another file, or the element around it, may show the focus.
+    severity: 'warn',
     check: lines({ pattern: hiddenFocus, files: ['**/*.css', '**/*.tsx', '**/*.jsx'], inTexts: true }),
     review: { files: ['**/*.css', '**/*.tsx'], changes: /outline|focus|\bring-/ },
     example: {

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'bun:test';
-import { check, messageProblems } from './check';
+import { check, doubtsIn, messageProblems } from './check';
 import { projectOf } from './project';
 import { madeUp } from './repo';
-import type { Config, Tenet, Tool } from './types';
+import type { Config, Project, Tenet, Tool } from './types';
 
 const tenet: Tenet = {
   id: 'own/no-bad',
@@ -38,10 +38,10 @@ describe('check', () => {
     expect(text).toContain('lib/one.ts  breaks it no more');
   });
 
-  it('shows a warning, and does not fail for it', async () => {
-    const { ok, text } = await said({ rules: { 'own/no-bad': { severity: 'warn', reason: 'not there yet' } } });
+  it('says one thing when all holds', async () => {
+    const { ok, text } = await said({}, { 'src/one.ts': 'good' });
     expect(ok).toBe(true);
-    expect(text).toContain('Warning own/no-bad');
+    expect(text).toMatch(/^All 1 checked tenets hold \(\S+s\)$/);
   });
 
   it('fails when a check cannot run, whatever the code is like', async () => {
@@ -49,6 +49,64 @@ describe('check', () => {
     const { ok, text } = await said({ tenets: [broken] });
     expect(ok).toBe(false);
     expect(text).toContain('no linter');
+  });
+});
+
+describe('what a check cannot be sure of', () => {
+  const unsure: Tenet = { ...tenet, id: 'own/maybe', severity: 'warn' };
+  const project = (config: Partial<Config>, changed?: Project['changed']) =>
+    projectOf(madeUp(FILES), { packs: [], tenets: [unsure], ...config }, [], { changed });
+  const found = async (...given: Parameters<typeof project>) =>
+    (await doubtsIn(project(...given), false)).map(({ tenet: { id }, findings }) => [id, ...findings.map(({ file, says }) => file ?? says)]);
+
+  it('stops nobody and is not spoken of, unless the project is sure', async () => {
+    const { ok, text } = await said({ tenets: [tenet, unsure], rules: { 'own/no-bad': { severity: 'warn', reason: 'not there yet' } } });
+    expect([ok, text]).toEqual([true, expect.stringMatching(/^All 0 checked tenets hold/)]);
+    expect(await said({ tenets: [unsure], rules: { 'own/maybe': { severity: 'error' } } })).toMatchObject({ ok: false });
+  });
+
+  it('is for the review: what is in the change, or all of it when nothing is reviewed', async () => {
+    expect(await found({})).toEqual([['own/maybe', 'src/one.ts', 'src/two.ts']]);
+    const spans = [
+      { file: 'src/one.ts', from: 1, to: 3 },
+      { file: 'src/two.ts', from: 2, to: 3 },
+    ];
+    expect(await found({}, { base: 'a', spans })).toEqual([['own/maybe', 'src/one.ts']]);
+    expect(await found({ rules: { 'own/maybe': { ignores: { 'src/one.ts': 'fine' } } } })).toEqual([['own/maybe', 'src/two.ts']]);
+    expect(await found({ tenets: [tenet] })).toEqual([]);
+  });
+
+  it('may be one check of a tenet, whose others still stop', async () => {
+    const both: Tenet = {
+      ...tenet,
+      check: [{ finds: () => [{ file: 'src/fine.ts', says: 'sure' }] }, { severity: 'warn', finds: () => [{ file: 'src/one.ts', says: 'maybe' }] }],
+    };
+    const { ok, text } = await said({ tenets: [both] });
+    expect([ok, text.includes('sure'), text.includes('maybe')]).toEqual([false, true, false]);
+    // A file ignored for what one check says is not called needless by the other.
+    const rules: Config['rules'] = { 'own/no-bad': { ignores: { 'src/fine.ts': 'ours', 'src/one.ts': 'ours' } } };
+    expect(await said({ tenets: [both], rules })).toMatchObject({ ok: true });
+    expect(await found({ tenets: [both] })).toEqual([['own/no-bad', 'src/one.ts']]);
+  });
+
+  it('is shown for a whole project once the change touches the file, or puts its tenet in question', async () => {
+    const wide: Tenet = { ...unsure, check: { finds: () => [{ file: 'src/one.ts', line: 1, says: 'has none', isWide: true }] } };
+    const shown = async (file: string, questioned: Tenet[]) => {
+      const reviewed = project({ tenets: [wide] }, { base: 'a', spans: [{ file, from: 9, to: 9 }] });
+      return (await doubtsIn(reviewed, false, questioned)).length;
+    };
+    expect([await shown('src/one.ts', []), await shown('src/two.ts', []), await shown('src/two.ts', [wide])]).toEqual([1, 0, 1]);
+  });
+
+  it('tells of a file that is ignored for no reason any more, when all is asked for', async () => {
+    const rules: Config['rules'] = { 'own/maybe': { ignores: { 'src/fine.ts': 'old' } } };
+    expect(await found({ rules })).toEqual([['own/maybe', 'src/one.ts', 'src/two.ts', 'src/fine.ts']]);
+    expect(await found({ rules }, { base: 'a', spans: [] })).toEqual([]);
+  });
+
+  it('says so when it could not look', async () => {
+    const broken: Tenet = { ...unsure, check: { finds: () => Promise.reject(new Error('no network')) } };
+    expect(await found({ tenets: [broken] }, { base: 'a', spans: [] })).toEqual([['own/maybe', 'could not be checked: no network']]);
   });
 });
 
@@ -74,7 +132,6 @@ describe('a slow check', () => {
     const files = { 'src/one.ts': 'good' };
     expect(await ran(files, { onlyAffected: true, incremental: true })).toEqual(['tests']);
     expect(await ran(files, { onlyAffected: true })).toEqual([]);
-    expect(vi.mocked(console.log).mock.calls.flat().join('\n')).toContain('Left for a push: own/tests, own/network');
   });
 });
 
@@ -87,5 +144,7 @@ it('tries a commit message with the tenets about one, and no other', async () =>
   };
   const project = projectOf(madeUp(FILES), { packs: [], tenets: [tenet, short] });
   expect(await messageProblems(project, 'fine')).toEqual([]);
-  expect((await messageProblems(project, 'far too long')).join('')).toContain('✗ own/short');
+  expect(await messageProblems(project, 'far too long')).toMatchObject([{ stops: true, says: expect.stringContaining('✗ own/short') }]);
+  const lenient = projectOf(madeUp(FILES), { packs: [], tenets: [short], rules: { 'own/short': { severity: 'warn', reason: 'for now' } } });
+  expect(await messageProblems(lenient, 'far too long')).toMatchObject([{ stops: false, says: expect.stringContaining('May break own/short') }]);
 });

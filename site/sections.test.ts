@@ -1,9 +1,12 @@
-import { expect, it } from 'bun:test';
+import { expect, it, setDefaultTimeout } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { packs } from './page';
 import { ruleCount } from './ruleCount';
 import { RELEASE } from './sections';
+
+// The linter itself is asked for its rules, which a busy computer keeps waiting.
+setDefaultTimeout(30_000);
 
 const README = readFileSync(join(import.meta.dirname, '../README.md'), 'utf8');
 

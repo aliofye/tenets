@@ -6,6 +6,8 @@ git config core.hooksPath .githooks
 bun check
 ```
 
+[PRINCIPLES.md](PRINCIPLES.md) says what a change here is held to, and what wins when two aims conflict.
+
 Tenets holds to its own tenets, and its tests plant real projects, which takes the network and about ten seconds.
 
 ## How it is built
@@ -29,7 +31,8 @@ A pack uses only what anyone's pack can. If one needs a shortcut, the engine is 
 3. **Call it what the field calls it.** A tenet has the name of its paradigm or lint rule (`parse-dont-validate`, `no-floating-promises`), and an option the word ESLint or tsconfig has for it. Coin no term.
 4. **Give the reason as what goes wrong without it.**
 5. **Say how to keep it.** This is what a person or an agent reads when they have broken it.
-6. **Check it if a check can tell.** One that is often wrong teaches people to look away: leave it for a reviewer, and use `sign` to say how to notice.
+6. **Check it if a check can tell.** It may stop a commit only for what it is sure of ([principle 3](PRINCIPLES.md)). When what it finds may be fine, set `severity: 'warn'`, and the review says where to look. `requires` does so by itself: what is nowhere in the code may be elsewhere. One that is mostly wrong teaches people to look away: leave it out, and use `sign` to say how to notice.
+   Try it on projects nobody here wrote before it stops anyone.
    Set `review` to the files and the changed lines that put it in question, so it is asked about then and not every time. Keep `review` beside a check that sees only a part.
 7. **Give an example,** with `✗` on each wrong line and a good line beside it. It is the test of the check.
 8. **Say `{folder}` for a folder,** never its path, so it holds wherever a project keeps things.

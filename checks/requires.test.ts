@@ -8,7 +8,7 @@ const check = requires({ when: { pattern: /serve\(/, files: ['server'] }, needs:
 const found = async (files: Files) => check.finds(projectOf(madeUp(files), { packs: [] }).repo);
 
 it('names the place where the need first shows', async () => {
-  expect(await found({ 'server/a.ts': 'one();\nserve();' })).toEqual([{ file: 'server/a.ts', line: 2, says: 'never stops' }]);
+  expect(await found({ 'server/a.ts': 'one();\nserve();' })).toEqual([{ file: 'server/a.ts', line: 2, says: 'never stops', isWide: true }]);
 });
 
 it('is content when it is anywhere, or nothing needs it', async () => {
@@ -25,5 +25,5 @@ it('does not take its own name in what Tenets wrote down for the thing it asks f
   const needs = requires({ when: { pattern: /serve\(/ }, needs: { pattern: /problem-details/ }, says: 'has none' });
   const files = { 'src/main.ts': 'serve();\n', 'tenets.baseline.json': '{ "own/problem-details": { "src/main.ts": 1 } }\n' };
   const { repo } = projectOf(madeUp(files), { packs: [] });
-  expect(await needs.finds(repo)).toEqual([{ file: 'src/main.ts', line: 1, says: 'has none' }]);
+  expect(await needs.finds(repo)).toEqual([{ file: 'src/main.ts', line: 1, says: 'has none', isWide: true }]);
 });
