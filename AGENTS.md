@@ -1,6 +1,8 @@
 # AGENTS.md
 
-Guidance for anyone working in this repo, people and agents alike. `README.md` says what Tenets is, and `CONTRIBUTING.md` how it is built and how to add to it: read both first.
+Guidance for anyone working in this repo, people and agents alike. `PRINCIPLES.md` says what
+Tenets is for and what wins when two aims conflict, `README.md` what it is, and `CONTRIBUTING.md` how it is built and how to add to
+it: read all three first.
 
 - `bun check` checks what Tenets holds to, and `bun run format` lays out the files.
 - A tenet that is new or stricter reaches every project that updates, so say in the commit what it finds and why.
