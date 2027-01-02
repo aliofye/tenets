@@ -1,4 +1,4 @@
-import { lineAt } from '../engine/source';
+import { lineAt, quotedIn } from '../engine/source';
 import type { Check } from '../engine/types';
 import { lines } from './lines';
 
@@ -29,12 +29,15 @@ const SWALLOWS = new RegExp(
 const REASON = new RegExp(`${DROPPED.replaceAll('/', '\\/')}\\S.{9,}`);
 
 /** The lines where an error is dropped with no `// Dropped: <reason>` directly above, or inside the block. */
-const droppedAt = (source: string): number[] =>
-  [...source.matchAll(SWALLOWS)].flatMap((match) => {
+const droppedAt = (source: string): number[] => {
+  const isQuoted = quotedIn(source);
+  return [...source.matchAll(SWALLOWS)].flatMap((match) => {
+    if (isQuoted(match.index)) return [];
     const lineStart = source.lastIndexOf('\n', match.index - 1);
     const lineAbove = source.lastIndexOf('\n', lineStart - 1) + 1;
     return REASON.test(source.slice(lineAbove, match.index + match[0].length)) ? [] : [lineAt(source, match.index)];
   });
+};
 
 /** No error is caught and forgotten without a reason. */
 export const swallowedErrors = (): Check => lines({ pattern: droppedAt });

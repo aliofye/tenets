@@ -1,0 +1,29 @@
+import { expect, it } from 'bun:test';
+import { projectOf } from '../engine/project';
+import { madeUp } from '../engine/repo';
+import { swallowedErrors } from './swallowedErrors';
+
+const linesIn = async (...code: string[]) => {
+  const found = await swallowedErrors().finds(projectOf(madeUp({ 'src/a.ts': code.join('\n') }), { packs: [] }).repo);
+  return found.map(({ line }) => line);
+};
+
+it('finds an error that is dropped, and lets past one with its reason', async () => {
+  expect(await linesIn('try { a(); } catch {}', 'b().catch(() => undefined);')).toEqual([1, 2]);
+  expect(await linesIn('// Dropped: the folder may be gone already', 'b().catch(() => undefined);')).toEqual([]);
+});
+
+it('takes no code in a comment or a text for the real thing', async () => {
+  expect(await linesIn('// b().catch(() => true)', 'const made = `try{form()}catch{}`;', "const text = 'b().catch(() => null)';")).toEqual([]);
+});
+
+it.each([
+  ['code that a template puts in', ["const all = `x ${await get().catch(() => '')} y`;"]],
+  ['a pattern with two slashes', ['if (/^https?:\\/\\//.test(url)) load(url).catch(() => undefined);']],
+  ['a pattern with a backtick, and one further on', ['const r = /`/;', 'a().catch(() => null);', 'const t = `x`;']],
+  ['a pattern that looks like a comment', ['const r = /[/*]/;', 'a().catch(() => null);', '/* x */']],
+  ["a quote in a page's words", ["const p = <p>Don't</p>; a().catch(() => null); const q = 'x';"]],
+  ['an address', ["const url = 'http://a'; b().catch(() => null);"]],
+])('still finds one beside %s', async (_, code) => {
+  expect(await linesIn(...code)).toHaveLength(1);
+});

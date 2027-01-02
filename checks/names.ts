@@ -19,7 +19,7 @@ export const filenameCase = (cases: Record<FilePattern, Case>): Check => ({
   finds: (repo) => {
     const rules = Object.entries(cases).map(([pattern, wanted]) => ({ isIn: fileIn(repo.where([pattern])), wanted }));
     return repo.files
-      .filter((file) => !repo.isIgnored(file) && !basename(file).startsWith('.'))
+      .filter((file) => !repo.isIgnored(file) && !basename(file).startsWith('.') && !/\.d\.[cm]?ts$/.test(file))
       .flatMap((file) => {
         const wanted = rules.find(({ isIn }) => isIn(file))?.wanted;
         return wanted === undefined || CASES[wanted].test(stemOf(file)) ? [] : [{ file, says: `the name should be ${wanted}` }];

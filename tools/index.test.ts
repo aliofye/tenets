@@ -57,6 +57,19 @@ describe.concurrent('the tool for', () => {
     ]);
   });
 
+  it('unused code knows what a package gives out by what it is built from', async () => {
+    const files = {
+      'package.json': '{ "name": "samples", "type": "module", "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/esm/index.js" } } }\n',
+      'src/index.ts': "export { one } from './one';\n",
+      'src/one.ts': 'export const one = 1;\nexport const spare = 2;\n',
+      'src/orphan.ts': 'export const orphan = 1;\n',
+    };
+    expect((await projectWith(files).ask('unused')).map(({ file = '', says }) => `${file}: ${says}`).toSorted()).toEqual([
+      'src/one.ts: nothing else uses spare',
+      'src/orphan.ts: nothing uses this file',
+    ]);
+  });
+
   it('unused code follows a page to its script, and what shadcn wrote to its packages', async () => {
     const files = {
       'package.json': '{ "name": "samples", "type": "module", "scripts": { "start": "bun main.ts" }, "dependencies": { "left": "1.0.0", "right": "1.0.0" } }\n',
@@ -181,6 +194,25 @@ describe.concurrent('the tool for', () => {
     const besides = projectWith({ ...files, 'package.json': '{ "name": "samples", "type": "module", "devDependencies": { "eslint": "9.0.0" } }\n' });
     expect(await besides.ask('lint')).toEqual([]);
     expect((await projectWith(files).ask('lint')).map(({ file }) => file)).toEqual(['two.ts']);
+  });
+
+  it("linting knows Chai's assertions in Vitest, and still one that checks nothing", async () => {
+    const test = "import { expect, it } from 'vitest';\n\nit('adds', () => {\n  expect(1 + 1).to.equal(2);\n  expect(1 + 1);\n});\n";
+    expect((await projectWith({ 'sum.test.ts': test }).ask('lint')).filter(({ says }) => says.includes('valid-expect'))).toMatchObject([{ line: 5 }]);
+  });
+
+  it('linting calls a question needless only where the settings of the project say so', async () => {
+    const asks = "const names: string[] = [];\nconst sure: string = 'a';\n\nexport const first = (): string => (names[0] ?? 'b') + (sure ?? 'b');\n";
+    const settings = '{ "compilerOptions": { "strict": true, "noUncheckedIndexedAccess": true }, "include": ["src"] }\n';
+    const found = await projectWith({
+      'tsconfig.json': settings,
+      'src/one.ts': asks,
+      'other/one.ts': asks,
+      'part/tsconfig.json': settings,
+      'part/src/one.ts': asks,
+    }).ask('lint');
+    const files = new Set(found.filter(({ rule }) => rule === 'typescript/no-unnecessary-condition').map(({ file }) => file));
+    expect(files).toEqual(new Set(['src/one.ts', 'part/src/one.ts']));
   });
 
   it('types finds nothing wrong in Tenets for a project without the types of Bun', async () => {

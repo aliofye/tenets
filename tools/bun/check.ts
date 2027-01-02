@@ -1,8 +1,8 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative } from 'node:path';
 import { fileIn } from '../../engine/paths';
 import { ignoredIn } from '../../engine/project';
-import { type Finding, type Repo, STRICTER, type Tool } from '../../engine/types';
+import { type Finding, type Project, type Repo, STRICTER, type Tool } from '../../engine/types';
 import { runBun } from './runBun';
 import { looseIn, madeStrict } from './strictSettings';
 
@@ -52,6 +52,19 @@ const errorsWith = async (root: string, config: string[], flags: string[]): Prom
     root,
   );
   return ok ? [] : errorsIn(said);
+};
+
+/** The files that some settings of the project take in, from its root. Types of any other are read by looser settings than these. */
+export const typedFiles = async (project: Project): Promise<Set<string>> => {
+  const { repo } = project;
+  const [ignored, root] = [ignoredIn(project), realpathSync(repo.root)];
+  const isIgnored = fileIn(repo.where(ignored));
+  // Those nothing points to as well: the linter reads each file by the nearest.
+  const below = repo.files.filter((file) => file.endsWith('/tsconfig.json') && !isIgnored(file));
+  const configs = [...new Set([...settingsIn(repo, ignored), ...below])].filter((file) => repo.read(file) !== null);
+  const said = await Promise.all(configs.map((file) => runBun(['check', '--no-script', '--project', file, '--listFilesOnly'], repo.root)));
+  const lines = said.flatMap((one) => one.said.split('\n')).filter((line) => isAbsolute(line));
+  return new Set(lines.map((line) => relative(root, line)));
 };
 
 export const check: Tool = {

@@ -22,10 +22,27 @@ const ownSettings = ({ read }: Project['repo']): string | undefined => {
   return said === undefined ? undefined : `const own = ${JSON.stringify(said)};`;
 };
 
+const textsIn = (value: unknown): string[] => {
+  if (typeof value === 'string') return [value];
+  return typeof value === 'object' && value !== null ? Object.values(value).flatMap(textsIn) : [];
+};
+
+/** What a package gives out is often built, and not there yet: then the sources it may be built from, as `src/index` for `dist/index.js`. */
+const builtFrom = ({ read, files }: Project['repo']): string[] => {
+  const { exports, main, module, types, bin } = fieldsOf(parseLoose(read('package.json') ?? '{}'));
+  const there = new Set(files);
+  const built = textsIn([exports, main, module, types, bin])
+    .map((path) => path.replace(/^\.\//, ''))
+    .filter((path) => path.includes('/') && !there.has(path))
+    .map((path) => path.replace(/(?:\.d)?\.[cm]?[jt]sx?$/, '').split('/'));
+  const sources = built.flatMap((parts) => parts.slice(1).map((_, index) => `src/${parts.slice(index + 1).join('/')}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}`));
+  return [...new Set(sources)];
+};
+
 const mergedSettings = (project: Project): string => {
   const own = ownSettings(project.repo);
   const folders = ignoredIn(project).map((folder) => `**/${folder}/**`);
-  const config = ['tenets.config.ts', ...SETTINGS.filter((name) => !name.includes('.json') && project.repo.read(name) !== null)];
+  const config = ['tenets.config.ts', ...SETTINGS.filter((name) => !name.includes('.json') && project.repo.read(name) !== null), ...builtFrom(project.repo)];
   // What is in a folder nobody looks at still uses what it imports.
   const more = JSON.stringify({ config, folders, start: own === undefined ? START : DEFAULT });
   return `${own ?? 'const own = {};'}

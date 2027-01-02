@@ -1,6 +1,7 @@
 import { MADE, writeMade } from '../../engine/guide';
 import { ignoredIn } from '../../engine/project';
 import { type Finding, type Project, STRICTER, type Tool } from '../../engine/types';
+import { typedFiles } from './check';
 import { lintOf, ruleSettings } from './ruleSettings';
 import { rulesOn } from './rulesOn';
 import { runBun } from './runBun';
@@ -30,6 +31,12 @@ const hasEslint = ({ read }: Project['repo']): boolean => /"(?:eslint|xo)"\s*:/.
 /** What follows from a type that is wrong or missing, which the type check says once, where it is. */
 const isEcho = ({ message }: Diagnostic): boolean => /`?error`? type(?:d\b|\b)/.test(message);
 
+/** Chai's `expect(x).to.equal(y)`, which Vitest takes too. Any other word that is no matcher is wrong by its type. */
+const isChai = ({ message, code = '' }: Diagnostic): boolean => code.includes('(valid-expect)') && message.includes('unknown modifier');
+
+/** Says that a question is settled by its types, which is so only when they are read by the project's own settings. */
+const isSettled = ({ code = '' }: Diagnostic): boolean => /\(no-unnecessary-(?:condition|type-assertion)\)/.test(code);
+
 /** A rule that cannot work here, since types do not say what may be missing. */
 const needsStrict = ({ message }: Diagnostic): boolean => message.includes('`strictNullChecks`');
 
@@ -54,8 +61,10 @@ const finds = async (project: Project): Promise<Finding[]> => {
     lintOf(project.tenets).flatMap(({ rules }) => Object.keys(rules).flatMap((rule) => [[bare(rule), rule] as const, [rule, rule] as const])),
   );
   const all = diagnosticsIn(said);
+  const typed = all.some(isSettled) ? await typedFiles(project) : new Set<string>();
+  const isLoose = (diagnostic: Diagnostic) => isSettled(diagnostic) && typed.size > 0 && !typed.has(diagnostic.filename);
   const found = all
-    .filter((diagnostic) => !isEcho(diagnostic) && !needsStrict(diagnostic))
+    .filter((diagnostic) => ![isEcho, needsStrict, isChai, isLoose].some((isWrong) => isWrong(diagnostic)))
     .map(({ message, code = '', filename, labels }) => {
       const [, plugin = '', name = ''] = /^(.*)\(([^)]+)\)$/.exec(code) ?? [];
       const rule = named.get(`${plugin}/${name}`) ?? named.get(name);

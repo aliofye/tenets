@@ -2,6 +2,18 @@
 export const withoutComments = (source: string): string =>
   source.replace(/^\s*\/\*[\s\S]*?\*\//gm, (comment) => comment.replace(/[^\n]/g, '')).replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
 
+/**
+ * A comment with a line of its own, or a text that begins and ends on one line. Only what is surely one of them: a quote in a
+ * pattern or in the words of a page opens no text, and what a template puts in is code.
+ */
+const QUOTED = /^[ \t]*\/\/.*|(?<=^|[\s(=,:[{+?|&!])(?:'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|\$(?!\{)|[^`\\$\n])*`)/gm;
+
+/** What tells whether a place in the source is in a comment or a text, which may show code as an example. */
+export const quotedIn = (source: string): ((index: number) => boolean) => {
+  const spans = [...source.matchAll(QUOTED)].map(({ index, 0: text }) => ({ from: index, to: index + text.length }));
+  return (index) => spans.some(({ from, to }) => index > from && index < to);
+};
+
 /** A pattern that keeps no place between two tries, as one with the `g` or `y` flag does. */
 export const withoutPlace = (pattern: RegExp): RegExp => new RegExp(pattern, pattern.flags.replaceAll(/[gy]/g, ''));
 

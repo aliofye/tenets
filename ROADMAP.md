@@ -21,12 +21,11 @@ Next.js, TanStack Router and Prisma, each from its own docs.
 
 ## What it still gets wrong
 
-- Tests that write Chai's `expect(x).to.equal(y)` in Vitest are told that the assertion is not finished.
-- Tests outside `include` in `tsconfig.json` are read without their types, so some conditions in them are called needless.
-- A package whose `exports` point at built files has its public exports called unused until the entry is named for Knip.
+- A package whose `exports` point at built files has its public exports called unused when they are built from elsewhere than `src/`, or when it is one of several in a repo, until the entry is named for Knip.
 - Whether a review was really done is the agent's word: `tenets review --done` only writes down that it says so.
 - `accessibility/contrast` reads the pairs a theme names (`--card` and `--card-foreground`). Colours put together in the markup it lets by.
-- `testing/no-sleep` can't tell a test that waits from a pretend server that is slow on purpose, so it only warns.
+- `testing/no-sleep` can't tell a test that waits from a pretend server that is slow on purpose, so it is for the review.
 - `server/timeouts` sees `fetch` with its options written in the call. Options made elsewhere, and other clients, it lets by.
 - `testing/no-focused-tests` and the two beside it know Vitest and Bun. Playwright has `forbidOnly` for the first.
+- `observability/no-secrets-in-logs` goes by names, so it stops a harmless value that is called `token`.
 - `security/no-injection` sees SQL put together inside the call. Put together a line earlier, it goes by.
