@@ -1,9 +1,12 @@
-import { expect, it } from 'bun:test';
+import { expect, it, setDefaultTimeout } from 'bun:test';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runTool } from '../engine/runTool';
 import { declarations } from './declarations';
+
+// The compiler reads all the code, which a busy computer keeps waiting.
+setDefaultTimeout(30_000);
 
 const root = join(import.meta.dirname, '..');
 

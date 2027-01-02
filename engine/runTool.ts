@@ -7,10 +7,7 @@ const upFrom = (folder: string): string[] => (dirname(folder) === folder ? [fold
 
 /** Where a command is looked for: the project's own tools, then the ones Tenets brings, then the computer's. */
 const toolsPath = (cwd: string): string =>
-  [cwd, ...upFrom(join(import.meta.dirname, '..'))]
-    .map((folder) => join(folder, 'node_modules/.bin'))
-    .concat(process.env.PATH ?? '')
-    .join(delimiter);
+  [...[cwd, ...upFrom(join(import.meta.dirname, '..'))].map((folder) => join(folder, 'node_modules/.bin')), process.env.PATH ?? ''].join(delimiter);
 
 /** Ends a command and whatever it started, which a group of its own holds together. */
 const killAll = ({ pid }: ChildProcess) => {

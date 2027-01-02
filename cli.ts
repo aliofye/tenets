@@ -74,7 +74,7 @@ const layOut = async (own: Project, files: string[]) => {
 };
 
 const start = async ([folder, ...packs]: string[]) => {
-  if (folder === undefined) {
+  if (folder === undefined || folder === '') {
     help();
     return;
   }

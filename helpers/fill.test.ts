@@ -65,3 +65,7 @@ describe('fill', () => {
     expect(() => fill('PR{{/pr}}', { pr: true })).toThrow('{{/pr}} has no matching tag');
   });
 });
+
+it.each([null, undefined, '', 0, false, Number.NaN])('leaves a section out for %p', (value) => {
+  expect(fill('{{#one}}shown{{/one}}rest\n', { one: value })).toBe('rest');
+});

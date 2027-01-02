@@ -7,6 +7,7 @@ const ARRAYS = [
   'unicorn/prefer-array-flat',
   'unicorn/prefer-negative-index',
   'typescript/prefer-find',
+  'unicorn/prefer-spread',
   'unicorn/prefer-array-index-of',
   'unicorn/no-unnecessary-array-flat-depth',
   'unicorn/no-unnecessary-array-splice-count',
@@ -14,7 +15,18 @@ const ARRAYS = [
   'unicorn/no-length-as-slice-end',
   'unicorn/no-useless-collection-argument',
 ];
-const TEXTS = ['unicorn/prefer-string-slice', 'unicorn/prefer-string-trim-start-end', 'unicorn/prefer-response-static-json'];
+const PAGES = [
+  'unicorn/prefer-dom-node-remove',
+  'unicorn/prefer-dom-node-text-content',
+  'unicorn/prefer-modern-dom-apis',
+  'unicorn/prefer-blob-reading-methods',
+];
+const TEXTS = [
+  'unicorn/text-encoding-identifier-case',
+  'unicorn/prefer-string-slice',
+  'unicorn/prefer-string-trim-start-end',
+  'unicorn/prefer-response-static-json',
+];
 const NUMBERS = [
   'unicorn/prefer-number-properties',
   'unicorn/prefer-math-min-max',
@@ -29,10 +41,24 @@ const QUESTIONS = [
   'unicorn/no-typeof-undefined',
   'unicorn/prefer-logical-operator-over-ternary',
   'logical-assignment-operators',
+  'unicorn/prefer-native-coercion-functions',
+  'unicorn/prefer-import-meta-properties',
 ];
-const ALL = [...ARRAYS, ...TEXTS, ...NUMBERS, ...OBJECTS, ...QUESTIONS, 'unicorn/prefer-dom-node-remove', 'unicorn/prefer-optional-catch-binding'];
+const ALL = [
+  ...ARRAYS,
+  ...TEXTS,
+  ...NUMBERS,
+  ...OBJECTS,
+  ...QUESTIONS,
+  ...PAGES,
+  'unicorn/prefer-optional-catch-binding',
+  'unicorn/no-useless-error-capture-stack-trace',
+];
 
-const example = `declare const list: string[];
+const example = `import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+declare const list: string[];
 declare const text: string;
 declare const count: number;
 declare const order: { name?: string; total: number };
@@ -75,7 +101,24 @@ export const fill = () => {
 };
 export const show = (item: HTMLElement) => {
   item.parentNode?.removeChild(item); // ✗
+  item.innerText = 'one'; // ✗
+  page.item.insertBefore(item, page.item.firstChild); // right: nothing else says it
+  page.item.insertAdjacentElement('afterend', item); // ✗
 };
+export const many = BigInt(1); // ✗
+export const copied = Array.from(list); // ✗
+export const filled = list.filter((one) => Boolean(one)); // ✗
+export const bytes = new TextDecoder('UTF-8'); // ✗
+export const here = dirname(fileURLToPath(import.meta.url)); // ✗
+export const reads = (file: Blob, reader: FileReader) => {
+  reader.readAsText(file); // ✗
+};
+export class LostError extends Error {
+  constructor() {
+    super('Lost');
+    Error.captureStackTrace(this, LostError); // ✗
+  }
+}
 export const isJson = () => {
   try {
     JSON.parse(text);
@@ -93,6 +136,7 @@ export const builtIns: Tenet = {
   how: 'For example `list.at(-1)`, `text.replaceAll(…)`, `Number.parseInt`, `Math.min`, `{ ...order }`. Most are put right by `bun lint --fix -c node_modules/.tenets/lint.json`',
   check: [
     lint(allOn(...ALL)),
+    lint(allOn('unicorn/prefer-bigint-literals'), { lib: 2020 }),
     // What TypeScript knows only from that year on.
     lint(allOn('unicorn/prefer-string-replace-all'), { lib: 2021 }),
     lint(allOn('unicorn/prefer-at', 'prefer-object-has-own'), { lib: 2022 }),

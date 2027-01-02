@@ -13,11 +13,15 @@ export const steps = () => {
 };
 `;
 
+// A comment that a tool reads has to be right where it is, as `@vite-ignore` in an `import()`.
+const TO_A_TOOL = String.raw`^\*?\s*(?:[@#]__\w+__|@vite-ignore|@type\b|@ts-|(?:webpack|turbopack)\w*:|(?:c8|v8|istanbul) ignore)`;
+
 const commentsExample = `export const first = 1; // ✗ beside the code
+export const third = /* @__PURE__ */ Symbol('third');
 // Above the line it is about.
 export const second = 2;
 // TODO ✗ say what it is for
-export const third = 3;
+export const fourth = 4;
 `;
 
 const explicitExample = `declare const list: string[];
@@ -47,10 +51,6 @@ export const isIn = at >= 0; // ✗
 export const isOne = (value: string) => 'one' === value; // ✗
 export const label = ({ name }: { name: string } = { name: 'one' }) => name; // ✗
 export const named = (name = 'one', size: number) => name + String(size); // ✗
-export const falls = (name?: string) => {
-  const given = name ?? 'one'; // ✗
-  return given;
-};
 export const checked = (value: unknown) => {
   if (typeof value !== 'string') {
     throw new Error('It is no text'); // ✗
@@ -101,6 +101,7 @@ const classExample = `interface Shape { // ✗ there are two classes in here
 
 export class Box { // right
   #size = 1;
+  colour: string;
   get kind() { // ✗
     return 'box';
   }
@@ -119,6 +120,9 @@ export class Box { // right
   }
   hello() { // ✗ needs no Box
     return 'hello';
+  }
+  constructor() {
+    this.colour = 'red'; // ✗
   }
   both() {
     const self = this; // ✗
@@ -173,7 +177,6 @@ const EXPLICIT = [
   'unicorn/no-magic-array-flat-depth',
   'unicorn/no-object-as-default-parameter',
   'unicorn/no-unreadable-array-destructuring',
-  'unicorn/prefer-default-parameters',
   'unicorn/prefer-dom-node-dataset',
   'unicorn/prefer-query-selector',
   'unicorn/prefer-single-call',
@@ -199,7 +202,7 @@ export const strictTenets: Tenet[] = [
     why: 'Beside the code it is cut off or missed, and a TODO in the code is on no list anyone works through',
     how: 'Put it above the line it is about. What is left to do goes where the work is kept',
     source: [eslint('no-inline-comments'), eslint('no-warning-comments')],
-    check: lint({ 'no-inline-comments': 'error', 'no-warning-comments': 'error' }),
+    check: lint({ 'no-inline-comments': ['error', { ignorePattern: TO_A_TOOL }], 'no-warning-comments': 'error' }),
     example: { 'comments.ts': commentsExample },
   },
   {
@@ -218,7 +221,7 @@ export const strictTenets: Tenet[] = [
     how: 'A method that reads no `this` is a function beside the class. What reads and what sets one thing stand together',
     source: [eslint('max-classes-per-file'), eslint('class-methods-use-this')],
     check: lint({
-      ...allOn('max-classes-per-file', 'accessor-pairs', 'grouped-accessor-pairs', 'unicorn/no-this-assignment'),
+      ...allOn('max-classes-per-file', 'unicorn/prefer-class-fields', 'accessor-pairs', 'grouped-accessor-pairs', 'unicorn/no-this-assignment'),
       ...allOn('typescript/class-literal-property-style', 'typescript/prefer-return-this-type'),
       ...allOn('typescript/adjacent-overload-signatures', 'typescript/unified-signatures'),
       // What an interface or a base class asks for has to be there, whether it needs the class or not.

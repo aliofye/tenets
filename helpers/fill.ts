@@ -17,16 +17,14 @@ const TAG_LINE = /^(?<tag>\{\{[#/]\w+\}\})\n/gm;
 /** Every name the template uses, in placeholders and sections. */
 const namesIn = (template: string): Set<string> => new Set([...template.matchAll(/\{\{[#/]?(?<key>\w+)\}\}/g)].map((match) => match[1] ?? ''));
 
-/** Zero, an empty text and `false` leave a section out. */
-const isShown = (value: Values[string] | undefined): boolean => value !== undefined && value !== '' && value !== 0 && value !== false;
-
 /** The template with its sections shown or left out by their values, inner sections first. */
 const sections = (template: string, values: Values, name: string): string =>
   template.replace(SECTION, (_whole, key: string, body: string) => {
     if (!(key in values)) {
       throw new Error(`Template ${name}: no value for the section {{#${key}}}`);
     }
-    return isShown(values[key]) ? sections(body, values, name) : '';
+    const isShown = Boolean(values[key]);
+    return isShown ? sections(body, values, name) : '';
   });
 
 const placeholders = (text: string, values: Values, name: string): string =>
