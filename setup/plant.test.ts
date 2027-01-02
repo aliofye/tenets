@@ -6,12 +6,13 @@ import { home, packsTenets, run, tenets } from './tests/planting';
 packsTenets();
 
 describe.concurrent('tenets new', () => {
-  it.each(['', 'react-web style', 'react-native', 'react-web hono style'])('starts a project with "%s" that every tenet holds for', async (packs) => {
+  it.each(['', 'react-web', 'react-native', 'react-web hono'])('starts a project with "%s" that every tenet holds for', async (packs) => {
     const stack = packs.split(' ').filter(Boolean);
     const name = stack.join('-and-') || 'plain';
     const project = join(home, name);
     expect((await tenets(home, 'new', name, ...stack)).said).toContain('has its tenets and checks');
     expect(readFileSync(join(project, '.claude/skills/architect/SKILL.md'), 'utf8')).toContain('name: architect');
+    for (const pack of ['structure()', 'style()', 'testing()', 'security()']) expect(readFileSync(join(project, 'tenets.config.ts'), 'utf8')).toContain(pack);
     expect((await run(project, 'node_modules/.bin/tenets', 'check')).said).toMatch(/All \d+ checked tenets hold/);
     // The hooks run too: one lets this commit through, and one stops the next.
     await run(project, 'git', 'add', '-A');

@@ -3,6 +3,27 @@
 What each version changes for a project that uses Tenets, and what to do about it. Earlier versions are in the
 [commits](https://github.com/aliofye/tenets/commits/main).
 
+## Unreleased
+
+A check now stops a commit only for what it is sure of, and a commit that passes says one line. [PRINCIPLES.md](PRINCIPLES.md)
+says what Tenets is for, and what wins when two aims conflict.
+
+### Changed
+
+- **Breaking:** what a check cannot be sure of no longer shows in `bunx tenets check`. `bunx tenets review` names it, with the place, when it is in your change, and `bunx tenets review --all` wherever it is. That goes for every tenet that only warned, and for what you set to `warn` under `rules`. A commit message is the exception: what is doubted of it is said as you commit, and lets it through.
+- **Breaking:** `tenets new` starts a project with `style`, `testing` and `security` too, besides `structure`. Take out of `tenets.config.ts` what you don't want. `tenets add` only says that they are there.
+- **Breaking:** these stopped a commit, and are for the review now, since the code alone cannot tell: `accessibility/focus-visible`, `accessibility/reduced-motion`, `hono/chained-routes`, `hono/problem-details`, `http-api/openapi`, `http-api/safe-methods`, `observability/context-propagation`, `observability/health-checks`, `performance/code-splitting`, `security/password-storage`, `security/security-headers`, `server/graceful-shutdown`, `testing/fast-test-run`, and the size limit in `security/file-upload`. To have one stop a commit as before, set it under `rules`: `'server/graceful-shutdown': { severity: 'error' }`.
+- `tenets check` no longer lists the packs that hold, and `--quick` says only what stops the commit. The reminder to have the work reviewed comes with a full check.
+- For whoever writes a check: `severity: 'warn'` can be set on one check of a tenet, and `requires` has it by itself.
+
+### Fixed
+
+- What a package gives out is no longer called unused when `exports` points at files that are not built yet, and `src/` has what they are built from.
+- Chai's `expect(x).to.equal(y)` in Vitest is no longer called unfinished.
+- In a project with a `tsconfig.json`, a condition in a file that none of them takes in is no longer called needless.
+- `architecture/no-swallowed-errors` no longer takes code in a text of one line, or in a comment with a line of its own, for the real thing. An `ignores` you have for that can go, and the check says so.
+- `style/filename-case` leaves `.d.ts` files alone, whose names tools choose.
+
 ## 0.13.0
 
 Tenets no longer changes the settings of your tools, and can be taken out without a trace. Run `bunx tenets update`, look at the

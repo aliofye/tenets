@@ -65,7 +65,7 @@ const start = async ([folder, ...packs]: string[]) => {
   if (!folder) return help();
   const target = resolve(folder);
   // Whatever else it becomes, it is written in TypeScript.
-  await plant(target, [...new Set([...(packs.length > 0 ? packs : ['typescript']), 'structure'])], true);
+  await plant(target, [...new Set([...(packs.length > 0 ? packs : ['typescript']), ...DEFAULTS])], true);
   const { ok, said } = await runTool(['tenets', 'format'], target);
   if (!ok) throw new Error(said);
   const more =
@@ -83,10 +83,16 @@ const add = async (packs: string[]) => {
       `These git hooks are your own, so they stay as they are: ${kept.join(', ')}. To have Tenets check each commit, run \`tenets check --quick\` and \`tenets commit-msg\` from them`,
     );
   }
+  const { packs: here } = await project();
+  const more = DEFAULTS.filter((name) => !here.some((pack) => pack.name === name));
+  if (more.length > 0) console.log(`\nA new project starts with these packs too, and here they wait for you to ask: bunx tenets add ${more.join(' ')}`);
   return console.log(
     `\nLay the files out with \`bunx tenets format\`, and see what is broken with \`bunx tenets check\`. Too much at once? \`bunx tenets baseline\` lets it past, and from then on it may only get better. What a check cannot be sure of is in \`bunx tenets review --all\`. When your build compiles every file, leave tenets.config.ts out of it. For a part the project doesn't have yet: bunx tenets setup ${packs.join(' ')}`,
   );
 };
+
+/** What a new project starts with besides its stack: each can be taken out of its config again. */
+const DEFAULTS = ['structure', 'style', 'testing', 'security'];
 
 /** Names what no check can tell, for the change at hand. */
 const handOver = (here: Project) => {

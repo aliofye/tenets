@@ -4,14 +4,16 @@
 > **Tenets is pre-alpha. Do not use it in production.** Any version may break what the last one did, and an update may turn a green
 > check red. Pin the version you use, and read the [changelog](CHANGELOG.md) before you take the next.
 
-What recognised experts and the authors of your tools say good code is, taught to whoever writes it and checked as it grows.
+Tenets is for people who build with AI agents. It keeps the code easy to change, so the tenth feature is as easy to add as the
+first: what recognised experts and the authors of your tools say good code is, taught to whoever writes it and checked as it
+grows. [Its principles](PRINCIPLES.md) say what it will and won't do.
 
 A **tenet** is one sentence about good code, with its reason: "A route only translates HTTP", because then a job or a test can
 ask for the same work without pretending to be a browser. You write it once. People and coding agents read it before they
 write, a check stops the commit that breaks it and says why, and its example proves the check.
 
-Each tenet names its **source**: a standard, a tool's own docs, or the author who named the idea. One that nobody else says is marked as an opinion, and the
-most opinionated packs are only there when you ask for them.
+Each tenet names its **source**: a standard, a tool's own docs, or the author who named the idea. One that nobody else says is marked as an opinion. A new
+project starts with the opinions that help, and you can turn off each of them. In a project you have, they wait for you to ask.
 
 Tenets come in **packs**, for TypeScript, React, Hono and more. Take the ones you believe in, leave out what you don't, and add
 your own.
@@ -24,8 +26,7 @@ You need [Bun](https://bun.sh) 1.5 or newer, and git. The project itself can use
 bunx github:aliofye/tenets#v0.13.0 new my-app react-web hono
 ```
 
-That makes `my-app` with everything but the app (name no packs for plain TypeScript): types, lint, formatting, tests, git hooks and guides for agents. It also gets the `structure` pack, which says where each part
-of an app goes. For the app itself, run `bunx tenets setup` there and follow what it says, or have your agent do so.
+That makes `my-app` with everything but the app (name no packs for plain TypeScript): types, lint, formatting, tests, git hooks and guides for agents. It also gets four packs for any stack: `structure`, `style`, `testing` and `security`. Take out of `tenets.config.ts` what you don't want. For the app itself, run `bunx tenets setup` there and follow what it says, or have your agent do so.
 
 **In a project you have,** your own files and settings stay as they are, and so does your layout. Tenets never asks where you keep things:
 
@@ -34,7 +35,8 @@ bunx github:aliofye/tenets#v0.13.0 add react-web hono
 ```
 
 Is too much broken at once? `bunx tenets baseline` lets past what is there today, in `tenets.baseline.json`. Each count may only
-go down, so new code holds to every tenet from the first day, and old code gets there bit by bit.
+go down, so new code holds to every tenet from the first day, and old code gets there bit by bit. What may be wrong, and a check
+cannot be sure of, stops nobody: `bunx tenets review --all` lists it.
 
 ## Packs
 
@@ -53,13 +55,13 @@ go down, so new code holds to every tenet from the first day, and old code gets 
 | `react` | React's own rules for components and hooks, wherever they are drawn |
 | `react-native` | A React Native app for iOS and Android, built with Expo |
 | `react-web` | A React app for the browser, served and built by Bun |
-| `security` | What OWASP asks of a web app: secrets, input, access, and the packages it is made of |
+| `security` | What OWASP asks of a web app: secrets, input, access, and the packages it is made of (in a new project from the start) |
 | `server` | A program that answers requests: how it starts, stops, and lives with what fails |
 | `shadcn` | Components from shadcn/ui, which are yours to change |
-| `structure` | Where each part of an app goes, and which may import which (in every project `new` makes) |
-| `style` | An opinion on how code reads: small, plain and written one way |
+| `structure` | Where each part of an app goes, and which may import which (in a new project from the start) |
+| `style` | An opinion on how code reads: small, plain and written one way (in a new project from the start) |
 | `tanstack-query` | Server state with TanStack Query |
-| `testing` | Tests that fail when something is broken, and only then |
+| `testing` | Tests that fail when something is broken, and only then (in a new project from the start) |
 | `typescript` | Strict types, sound code, tests, and nothing left behind |
 | `ui-design` | What makes a screen clear: the usability heuristics, design tokens, hierarchy and narrow windows |
 | `zod` | Schemas that check what comes in, and never drift from their types |
@@ -96,7 +98,7 @@ export default defineTenets({
 ```
 
 - **`folders`** says where the parts of your app are, for the `structure` pack. Without that pack, nothing asks. With it, a tenet says `{routes}`, and the guides, checks and examples then all use your path. `false` says you have none. The check says which tenets it could not check, for lack of their folder.
-- **`rules`** sets a tenet to `off`, `warn` or `error`, with the reason, or lists the files it `ignores`. You hear when a file no longer needs it.
+- **`rules`** sets a tenet to `off`, `warn` or `error`, or lists the files it `ignores`, with the reason. `warn` leaves what its checks find to the review, and `error` has it stop a commit. You hear when a file no longer needs it.
 - **`tools`** swaps the tool for a job, or takes it out with `false`. A project that has Vitest runs its tests with it: `tools: { test: bunTest }`, from `@aliofye/tenets/tools`, keeps them on Bun's.
 - **`include`** and **`ignores`** say which files are your code, and which no tenet looks at, such as what a tool wrote.
 
@@ -122,7 +124,8 @@ export default defineTenets({
 ```
 
 Only `id`, `says` and `why` are needed: a tenet without a check is still taught. In an example, each line that ends in `✗` is
-wrong and no other is, and `bunx tenets test` tries the check on it.
+wrong and no other is, and `bunx tenets test` tries the check on it. When what it finds may well be fine, give the tenet
+`severity: 'warn'`: it then stops nobody, and the review says where to look.
 
 | Check | What it looks for |
 |---|---|
@@ -130,7 +133,7 @@ wrong and no other is, and `bunx tenets test` tries the check on it.
 | `sharedBy` | What is shared, and used by one side only |
 | `pure` | Code that should only compute, and reads the clock, a file or chance |
 | `lines` | Lines that match a pattern |
-| `requires` | A project that does one thing, and lacks what goes with it: a server, and nothing that hears `SIGTERM` |
+| `requires` | A project that does one thing, and lacks what goes with it: a server, and nothing that hears `SIGTERM`. That may be elsewhere, so it is for the review |
 | `filenameCase`, `colocatedTests` | How files are named, and where tests are |
 | `lint` | Any rule `bun lint` has |
 | `slowTests` | Tests that take over a second |
@@ -166,7 +169,7 @@ skills for agents. Anyone can make one with `definePack`, in a package of their 
 
 `AGENTS.md` gets a section that points at the guides of your packs. Claude Code loads them by itself, and other agents are told
 to open them. A tenet marked ✓ is also a check, so an agent that misses it can't commit. For the rest, `bunx tenets review`
-has its diff reviewed once the work is finished, and says about what. What only your project knows goes in
+has its diff reviewed once the work is finished, and says about what, with the places a check found and could not be sure of. What only your project knows goes in
 its own `docs/architecture.md`. Agents also get three skills, in `.agents/skills`:
 
 | Skill | What it does |
@@ -179,10 +182,10 @@ its own `docs/architecture.md`. Agents also get three skills, in `.agents/skills
 
 | Command | What it does |
 |---|---|
-| `bunx tenets check` | Checks what the project holds to. A commit checks the code and runs the tests that import what changed. A push and CI run everything |
+| `bunx tenets check` | Checks what the project holds to. A commit checks the code and runs the tests that import what changed, and says only what stops it. A push and CI run everything |
 | `bunx tenets format` | Lays out every file |
 | `bunx tenets guide` | Prints how code is written here |
-| `bunx tenets review` | Tells the agent to review its diff, for the tenets the diff puts in question and no check can tell. Name a commit to start from that one. With the `testing` pack it also names the bugs your tests miss. `--done` writes down that it was, `--all` prints every one |
+| `bunx tenets review` | Tells the agent to review its diff, for the tenets the diff puts in question and no check can tell. Name a commit to start from that one. With the `testing` pack it also names the bugs your tests miss. `--done` writes down that it was, `--all` prints every one, with what may be wrong anywhere in the code |
 | `bunx tenets rules` | Lists every lint rule that is on, and the tenet or preset it comes from |
 | `bunx tenets explain <tenet>` | One tenet: why, how, and an example |
 | `bunx tenets baseline` | Lets past what the project breaks today |
