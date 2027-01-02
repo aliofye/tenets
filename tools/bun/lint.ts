@@ -1,8 +1,9 @@
 import { MADE, writeMade } from '../../engine/guide';
+import { fileIn } from '../../engine/paths';
 import { ignoredIn } from '../../engine/project';
 import { type Finding, type Project, STRICTER, type Tool } from '../../engine/types';
 import { typedFiles } from './check';
-import { lintOf, ruleSettings } from './ruleSettings';
+import { isOn, lintOf, ruleSettings } from './ruleSettings';
 import { rulesOn } from './rulesOn';
 import { runBun } from './runBun';
 
@@ -47,6 +48,19 @@ const withoutStrict = (diagnostics: Diagnostic[]): Finding[] => {
   return rules.size === 0 ? [] : [{ file: 'tsconfig.json', says, rule: STRICTER }];
 };
 
+/** Which rule of a tenet a finding in a file is about, if any: where a tenet only turns the rule off, or holds other files to it, what the linter finds by itself is nobody's. */
+const ruleNamer = ({ tenets, repo }: Project): ((file: string, plugin: string, name: string) => string | undefined) => {
+  const claims = lintOf(tenets).map(({ rules, files }) => ({
+    isIn: files === undefined ? () => true : fileIn(repo.where(files)),
+    names: Object.keys(rules).filter((rule) => isOn(rules[rule])),
+  }));
+  return (file, plugin, name) => {
+    const here = claims.filter(({ isIn }) => isIn(file)).flatMap(({ names }) => names);
+    // By its whole name first: two plugins may have a rule of one name, as those for tests do.
+    return here.findLast((rule) => rule === `${plugin}/${name}`) ?? here.findLast((rule) => bare(rule) === name);
+  };
+};
+
 const finds = async (project: Project): Promise<Finding[]> => {
   const { root } = project.repo;
   writeMade(root, RULES, ruleSettings(project));
@@ -56,10 +70,7 @@ const finds = async (project: Project): Promise<Finding[]> => {
   ]);
   const unused = hasEslint(project.repo) ? [] : ['--report-unused-disable-directives-severity=error'];
   const { said } = await runBun([...LINT, '--type-aware', ...unused, '--format', 'json', ...ignored], root);
-  // By its whole name first: two plugins may have a rule of one name, as those for tests do.
-  const named = new Map(
-    lintOf(project.tenets).flatMap(({ rules }) => Object.keys(rules).flatMap((rule) => [[bare(rule), rule] as const, [rule, rule] as const])),
-  );
+  const ruleOf = ruleNamer(project);
   const all = diagnosticsIn(said);
   const typed = all.some(isSettled) ? await typedFiles(project) : new Set<string>();
   const isLoose = (diagnostic: Diagnostic) => isSettled(diagnostic) && typed.size > 0 && !typed.has(diagnostic.filename);
@@ -67,7 +78,7 @@ const finds = async (project: Project): Promise<Finding[]> => {
     .filter((diagnostic) => ![isEcho, needsStrict, isChai, isLoose].some((isWrong) => isWrong(diagnostic)))
     .map(({ message, code = '', filename, labels }) => {
       const [, plugin = '', name = ''] = /^(.*)\(([^)]+)\)$/.exec(code) ?? [];
-      const rule = named.get(`${plugin}/${name}`) ?? named.get(name);
+      const rule = ruleOf(filename, plugin, name);
       const line = labels[0]?.span.line;
       return {
         file: filename,

@@ -8,6 +8,9 @@ const PLUGINS = ['typescript', 'unicorn', 'oxc', 'import', 'vitest', 'promise', 
 
 type Rules = Record<string, unknown>;
 
+const OFF = new Set<unknown>(['off', 'allow', 0]);
+export const isOn = (setting: unknown): boolean => !OFF.has([setting].flat()[0]);
+
 export const lintOf = (tenets: Tenet[]): LintRules[] => tenets.flatMap(({ check = [] }) => [check].flat().flatMap(({ lint }: Check) => (lint ? [lint] : [])));
 
 /** `typescript/no-explicit-any` is a rule of `typescript`, and `eqeqeq` of none. Those of `bun:test` come with `vitest`, which is always on. */

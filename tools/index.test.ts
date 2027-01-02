@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { checksOf } from '../engine/check';
 import { projectOf } from '../engine/project';
 import { diskOf, madeUp } from '../engine/repo';
 import { rulesOf } from '../engine/ruleList';
@@ -41,6 +42,19 @@ describe.concurrent('the tool for', () => {
     expect((await ask('format')).map(({ file }) => file)).toContain('messy.ts');
     await Promise.all(project.tools.flatMap(({ fix }) => (fix ? [runTool(fix(project), root)] : [])));
     expect(readFileSync(join(root, 'messy.ts'), 'utf8')).toMatch(/^export const file = .one.;\n$/);
+  });
+
+  it('linting says what is wrong outside the tests, where a rule is off only for those', async () => {
+    const cast = 'declare const wide: { a: number } | string;\nexport const narrow = wide as unknown as { a: number };\n';
+    const { project } = projectWith({ 'cast.ts': cast, 'cast.test.ts': cast, 'tsconfig.json': '{ "compilerOptions": { "strict": true, "types": [] } }\n' });
+    const found = await Promise.all(
+      project.tenets
+        .filter(({ id }) => id === 'typescript/recommended-rules')
+        .flatMap(checksOf)
+        .map(async ({ finds }) => finds(project.repo)),
+    );
+    const casts = found.flat().filter(({ says }) => says.includes('no-unsafe-type-assertion'));
+    expect(casts.map(({ file }) => file)).toEqual(['cast.ts']);
   });
 
   it('unused code names a file, an export and a package', async () => {

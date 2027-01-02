@@ -50,7 +50,7 @@ const optionsOf = (file: string, read: Read, seen: string[] = []): Record<string
   if (seen.includes(file)) return {};
   const { extends: bases, compilerOptions } = fieldsIn(read(file) ?? '{}');
   const under = extendedBy(file, bases, read).map((base) => optionsOf(base, read, [...seen, file]));
-  return Object.assign({}, ...under, fieldsOf(compilerOptions)) as Record<string, unknown>;
+  return Object.fromEntries([...under, fieldsOf(compilerOptions)].flatMap((options) => Object.entries(options)));
 };
 
 /** The strict settings that are off for a tsconfig.json, once what it builds on is counted. */

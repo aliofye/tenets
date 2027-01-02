@@ -12,6 +12,8 @@ const leftBy = (node, label) => {
   return isLast ? [around] : [around, ...leftBy(around, label)];
 };
 
+const isQuery = ({ type, callee }) => type === 'CallExpression' && (callee.property?.name ?? callee.name) === 'query';
+
 export default {
   meta: { type: 'problem', messages: { left: 'This leaves the session without saying how it ended. Read it to its end, and then look at the result.' } },
   create: (context) => {
@@ -21,7 +23,6 @@ export default {
       const variable = scope.set.get(node.name);
       return variable ? (variable.defs[0]?.node.init ?? node) : valueOf(node, scope.upper);
     };
-    const isQuery = ({ type, callee }) => type === 'CallExpression' && (callee.property?.name ?? callee.name) === 'query';
     const isSession = ({ type, await: isAwaited, right, body }) =>
       type === 'ForOfStatement' && isAwaited && (isQuery(valueOf(right)) || READS_RESULT.test(context.sourceCode.getText(body)));
     return {

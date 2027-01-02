@@ -1,7 +1,8 @@
 import { MADE, writeMade } from '../../engine/guide';
+import { fieldsOf } from '../../engine/json';
 import { runtime } from '../../engine/runtime';
 import type { Project, RuleOn } from '../../engine/types';
-import { lintOf, ruleSettings } from './ruleSettings';
+import { isOn, lintOf, ruleSettings } from './ruleSettings';
 import { runBun } from './runBun';
 
 /** The settings the linter is asked about, apart from those it runs with, which a check may be reading. */
@@ -10,8 +11,6 @@ const ASKED = 'lint.asked.json';
 type Rules = Record<string, unknown>;
 type Settings = { rules?: Rules; overrides?: { rules?: Rules }[] };
 
-const OFF = new Set<unknown>(['off', 'allow', 0]);
-const isOn = (setting: unknown): boolean => !OFF.has([setting].flat()[0]);
 const namesOf = (rules: Rules = {}, on = true): string[] => Object.keys(rules).filter((name) => isOn(rules[name]) === on);
 
 /** Bun prints one plugin's name in another way than it is written in settings. */
@@ -26,8 +25,8 @@ const settingsIn = (text: string): Settings => {
 
 /** What the project sets for itself, which comes on top. */
 const ownRules = ({ repo }: Project): Rules => {
-  const { lint } = runtime.TOML.parse(repo.read('bunfig.toml') ?? '') as { lint?: Settings };
-  return lint?.rules ?? {};
+  const { lint } = fieldsOf(runtime.TOML.parse(repo.read('bunfig.toml') ?? ''));
+  return fieldsOf(fieldsOf(lint)['rules']);
 };
 
 /** Every rule that is on, wherever in the project it holds: those tenets name, those of the groups that are on, and the project's own. */
