@@ -1,5 +1,5 @@
 import { afterAll, expect, it } from 'bun:test';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fieldsIn } from '../engine/json';
@@ -76,4 +76,26 @@ it('takes out what was let past a check that is gone, and has an install go on w
   writeFileSync(join(root, 'tenets.config.ts'), rule("ignores: { 'web/main.ts': 'small' }"));
   migrate(root);
   expect(read('tenets.config.ts')).not.toContain('performance-budget');
+});
+
+it('points a CLAUDE.md the project has already at AGENTS.md, and leaves it out once that is taken back out', () => {
+  const { root, read } = projectAt('0.15.1');
+  writeFileSync(join(root, 'CLAUDE.md'), '# Ours\n\nUse tabs.\n');
+  expect(migrate(root)).toContain('CLAUDE.md');
+  expect(read('CLAUDE.md')).toMatch(/^# Ours\n\nUse tabs\.\n\n<!-- tenets [^\n]*\n@AGENTS\.md\n<!-- \/tenets -->\n$/);
+  expect(migrate(root)).toEqual([]);
+  run(['git', 'add', '-A'], root);
+  run(['git', '-c', 'user.name=Tenets', '-c', 'user.email=tenets@example.com', 'commit', '-qm', 'update'], root);
+  writeFileSync(join(root, 'CLAUDE.md'), '# Ours\n');
+  expect(migrate(root)).toEqual([]);
+  expect(read('CLAUDE.md')).toBe('# Ours\n');
+});
+
+it('makes no CLAUDE.md in a project that has none, and leaves one that reads AGENTS.md', () => {
+  const { root, read } = projectAt('0.15.1');
+  migrate(root);
+  expect(existsSync(join(root, 'CLAUDE.md'))).toBe(false);
+  writeFileSync(join(root, 'CLAUDE.md'), 'Read @AGENTS.md first.\n');
+  migrate(root);
+  expect(read('CLAUDE.md')).toBe('Read @AGENTS.md first.\n');
 });

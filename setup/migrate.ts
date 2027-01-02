@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { readBaseline, writeBaseline } from '../engine/baseline';
 import { runtime } from '../engine/runtime';
+import { tellClaude } from './agents';
 import { withPacks } from './configFile';
 import { changePackage, PREPARE, readPackage, version } from './install';
 import { changed, dropIgnores, dropOption, dropPack, dropRules, renameRules } from './migrateConfig';
@@ -75,6 +76,10 @@ const withAdded = (text: string, packs: string[]): string => {
   return now ?? text;
 };
 
+/** Once, and not where the project has no such file: it may have taken that out. */
+const pointed = (root: string, since: typeof MIGRATIONS): string[] =>
+  since.some(({ tellsClaude = false }) => tellsClaude) && existsSync(join(root, 'CLAUDE.md')) ? tellClaude(root) : [];
+
 /** Brings what a project says to Tenets up to this version. Answers with the files it changed. */
 export const migrate = (root: string): string[] => {
   const text = readFile(root, CONFIG);
@@ -86,5 +91,5 @@ export const migrate = (root: string): string[] => {
   const held = changed(withoutGone(text), [renameRules(moved)]);
   const now = added.length > 0 ? withAdded(held, added) : held;
   if (now !== text) writeFileSync(join(root, CONFIG), now);
-  return [...(now === text ? [] : [CONFIG]), ...renameBaseline(root, { ...renamed, ...moved }), ...updateScripts(root)];
+  return [...(now === text ? [] : [CONFIG]), ...renameBaseline(root, { ...renamed, ...moved }), ...updateScripts(root), ...pointed(root, since)];
 };

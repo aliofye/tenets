@@ -49,12 +49,14 @@ export const tellAgents = (project: Project): string[] => {
 const isOne = (root: string): boolean =>
   [CLAUDE, AGENTS].every((name) => existsSync(join(root, name))) && realpathSync(join(root, CLAUDE)) === realpathSync(join(root, AGENTS));
 
-/** Has Claude Code read AGENTS.md too, unless its own file brings that in already. */
-export const tellClaude = (root: string) => {
+/** Has Claude Code read AGENTS.md too, unless its own file brings that in already. Answers with that file when it changed. */
+export const tellClaude = (root: string): string[] => {
   const text = read(root, CLAUDE) ?? '';
-  if (/(?:^|\s)@(?:\.\/)?AGENTS\.md\b/.test(text) || isOne(root)) return;
+  if (/(?:^|\s)@(?:\.\/)?AGENTS\.md\b/.test(text) || isOne(root)) return [];
   const told = withPart(text, POINTER, MARKDOWN);
-  if (told !== undefined) writeFileSync(join(root, CLAUDE), told);
+  if (told === undefined) return [];
+  writeFileSync(join(root, CLAUDE), told);
+  return [CLAUDE];
 };
 
 /** Takes Tenets' part out of a file, and the file with it when nothing of the project's is left. Answers with its name when someone changed the part. */

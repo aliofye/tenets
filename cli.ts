@@ -225,7 +225,10 @@ const COMMANDS: Record<string, (args: string[]) => unknown> = {
     if (migrated.length === 0) return;
     console.log(`Changed: ${migrated.join(', ')}`);
     // What was added there is not laid out yet, which the check would stop at.
-    await layOut(here, migrated);
+    await layOut(
+      here,
+      migrated.filter((file) => !file.endsWith('.md')),
+    );
   },
   update: () => update(root),
   remove: (args) => remove(root, args.includes('--force')),

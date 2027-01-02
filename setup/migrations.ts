@@ -20,6 +20,8 @@ type Migration = {
   moved?: Record<string, string>;
   /** Packs that now hold what every project held to before. */
   added?: string[];
+  /** Whether a CLAUDE.md of the project's own now gets a part that has Claude Code read AGENTS.md. */
+  tellsClaude?: boolean;
 };
 
 /** What an older version had an install run. */
@@ -41,4 +43,5 @@ export const MIGRATIONS: Migration[] = [
   },
   { version: '0.13.0', unchecked: ['performance/performance-budget'] },
   { version: '0.15.0', tenets: ['tanstack-query/custom-hooks'] },
+  { version: '0.16.0', tellsClaude: true },
 ];
