@@ -99,14 +99,15 @@ const noCrossApp = ({ pack, app }: App): Tenet => {
 const gateway = ({ pack, app }: App): Tenet => ({
   id: `${pack}/gateway`,
   withPack: 'structure',
-  says: `Only {${app}Api}/ calls the server`,
+  says: `Only {${app}Api}/, or the \`api\` of a feature, calls the server`,
   why: 'An address, a header and what a failure looks like are then known in one place, and a screen can be tested without a network',
-  how: `Name the call for what the app wants in {${app}Api}/, and use it from a hook`,
+  how: `Name the call for what the app wants in {${app}Api}/, and use that`,
   source: GATEWAY,
-  check: lint({ 'tenets/no-direct-network': 'error' }, { files: [`{${app}}`], ignores: [`{${app}Api}`], ignoreTests: true }),
+  check: lint({ 'tenets/no-direct-network': 'error' }, { files: [`{${app}}`], ignores: [`{${app}Api}`, `{${app}Features}/*/api`], ignoreTests: true }),
   review: { files: [`{${app}}`], changes: /axios|\bfetch|https?:|socket/i },
   example: {
     [`{${app}Features}/orders/useOrders.ts`]: "export const load = () => fetch('/api/orders'); // ✗\nexport const again = (query: Query) => query.refetch();\n",
+    [`{${app}Features}/orders/api/orders.ts`]: "export const orders = () => fetch('/api/orders');\n",
     [`{${app}Api}/orders.ts`]: "export const orders = () => fetch('/api/orders');\n",
   },
 });

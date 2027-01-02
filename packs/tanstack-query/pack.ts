@@ -1,31 +1,29 @@
-import { imports, lint } from '../../checks';
-import type { Pack, Tenet } from '../../engine/types';
+import { lint, withoutComments } from '../../checks';
+import type { Pack, Repo, Tenet } from '../../engine/types';
 import { react } from '../react/pack';
 
 const PRACTICAL = { name: 'Dorfmeister, Practical React Query', url: 'https://tkdodo.eu/blog/practical-react-query' };
-const COMPONENTS = ['{web}/**/*.tsx', '{mobile}/**/*.tsx'];
+
+/** The client's own setting that every query throws, unless it says `false`. */
+const THROWS =
+  /\bdefaultOptions\s*:\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*?\bqueries\s*:\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*?\bthrowOnError\s*:\s*(?!false\b|\s)/;
+
+/** Whether a query that fails goes to an error boundary here, which shows it, so the place that uses it need not. */
+export const queriesThrow = (repo: Repo): boolean => repo.modules.some((file) => THROWS.test(withoutComments(repo.read(file) ?? '')));
+
+const unlessThrown = (repo: Repo): string[] => (queriesThrow(repo) ? [] : ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx']);
 
 const tenets: Tenet[] = [
   {
-    id: 'tanstack-query/custom-hooks',
-    withPack: 'structure',
-    says: 'A query is in a custom hook, never in a component',
-    why: 'The fetching stays out of what is drawn, and every use of one query key is in one place',
-    how: 'Put it in a `use<Name>.ts` hook, which the component calls',
-    source: PRACTICAL,
-    check: [
-      imports({ files: COMPONENTS, disallow: ['{webApi}', '{mobileApi}'], allowTypeImports: true }),
-      imports({ files: COMPONENTS, disallow: ['@tanstack/react-query'], importNames: ['use*'] }), // A provider or a client is for the app to set up.
+    id: 'tanstack-query/query-options',
+    says: "A query's key and the function that fetches it are together, in `queryOptions`",
+    why: 'Every use of it, also a prefetch or an update of the cache, then has the same key and the same types',
+    how: 'Export `ordersOptions = (shop: string) => queryOptions({ queryKey, queryFn })`, and give it to `useQuery` where the data is needed: in a component, or in a custom hook when it does more',
+    source: [
+      { name: 'TanStack Query, Query Options', url: 'https://tanstack.com/query/latest/docs/framework/react/guides/query-options' },
+      { name: 'Dorfmeister, Creating Query Abstractions', url: 'https://tkdodo.eu/blog/creating-query-abstractions' },
     ],
-    example: {
-      '{web}/features/orders/Orders.tsx': [
-        "import type { Order } from '../../api/orders';",
-        "import { useQuery } from '@tanstack/react-query'; // ✗",
-        "import { client } from '../../api/client'; // ✗",
-      ].join('\n'),
-      '{web}/features/orders/useOrders.ts': "import { useQuery } from '@tanstack/react-query';\nimport { client } from '../../api/client';\n",
-      '{web}/app/App.tsx': "import { QueryClientProvider } from '@tanstack/react-query';\n",
-    },
+    review: { changes: /\bqueryKey\b|\bqueryFn\b|QueryData\(/ },
   },
   {
     id: 'tanstack-query/server-state-stays-in-the-cache',
@@ -42,7 +40,8 @@ const tenets: Tenet[] = [
     how: "Beside `data ?? []`, read the query's `error` and show it, with a way to try again. A hook that wraps the query hands `error` on. Where an extra may go missing unseen, say why in `// eslint-disable-next-line tenets/query-errors -- <reason>`",
     sign: 'you stop the server, and the page says there is nothing yet',
     source: { name: 'Dorfmeister, React Query Error Handling', url: 'https://tkdodo.eu/blog/react-query-error-handling' },
-    check: lint({ 'tenets/query-errors': 'error' }, { ignoreTests: true }),
+    check: lint({ 'tenets/query-errors': 'error' }, { files: unlessThrown, ignoreTests: true }),
+    review: { changes: /\buse\w*Query\b|throwOnError|\bdata\b.*\?\?/ },
     example: {
       'src/features/orders/useOrders.ts': [
         "import { useQuery } from '@tanstack/react-query';",
@@ -74,7 +73,6 @@ const tenets: Tenet[] = [
         '  return { query, first: query.data ?? [] };',
         '};',
         'export const useLatest = () => useQuery(queries.latest()).data ?? null;',
-        'export const useThrown = () => useQuery({ ...queries.orders(), throwOnError: true }).data ?? [];',
       ].join('\n'),
       'src/features/orders/useRecent.ts':
         "import { useOrders } from './useOrderList';\n\nexport const useRecent = () => {\n  const orders = useOrders();\n  return orders.data ?? []; // ✗\n};\n",
@@ -87,7 +85,6 @@ export const tanstackQuery = (): Pack => ({
   about: 'Server state with TanStack Query',
   directory: import.meta.dirname,
   needs: [react()],
-  folders: { webApi: '{web}/api', mobileApi: '{mobile}/api' },
   detects: { packages: ['@tanstack/react-query'] },
   tenets,
 });

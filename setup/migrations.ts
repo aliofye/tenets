@@ -40,4 +40,5 @@ export const MIGRATIONS: Migration[] = [
     added: ['structure'],
   },
   { version: '0.13.0', unchecked: ['performance/performance-budget'] },
+  { version: '0.15.0', tenets: ['tanstack-query/custom-hooks'] },
 ];

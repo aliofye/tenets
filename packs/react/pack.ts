@@ -3,7 +3,7 @@ import type { Pack, Tenet } from '../../engine/types';
 import { typescript } from '../typescript/pack';
 import { hookTenets } from './hookTenets';
 
-/** What a framework reads from a route's own file, beside its component: React Router's route module, and Next.js's page. */
+/** What a framework reads from a route's own file, beside its component: React Router's route module, and the pages of Next.js, Expo Router and TanStack Router. */
 const ROUTE_EXPORTS = [
   'loader',
   'clientLoader',
@@ -25,6 +25,16 @@ const ROUTE_EXPORTS = [
   'dynamic',
   'dynamicParams',
   'runtime',
+  'preferredRegion',
+  'maxDuration',
+  'fetchCache',
+  'generateImageMetadata',
+  'generateSitemaps',
+  'size',
+  'alt',
+  'contentType',
+  'unstable_settings',
+  'Route',
 ];
 
 const tenets: Tenet[] = [
@@ -41,6 +51,7 @@ const tenets: Tenet[] = [
     example: {
       'web/Card.tsx': 'export const Card = () => null;\nexport const WIDTH = 4;\n',
       'web/OrderRoute.tsx': 'export const loader = () => fetch("/api/orders");\nexport const OrderRoute = () => null;\n',
+      'web/Icon.tsx': 'export const size = { width: 32, height: 32 };\nexport const Icon = () => null;\n',
       'web/Mixed.tsx': 'export const Mixed = () => null;\nexport const total = (one: number) => one + 1; // ✗\n',
     },
   },
