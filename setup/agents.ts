@@ -40,8 +40,12 @@ export const tellAgents = (project: Project): string[] => {
   const { root } = project.repo;
   const text = read(root, AGENTS);
   const told = withPart(text ?? START, agentsSection(project), MARKDOWN);
-  if (told === undefined) return [AGENTS];
-  if (told !== text) writeFileSync(join(root, AGENTS), told);
+  if (told === undefined) {
+    return [AGENTS];
+  }
+  if (told !== text) {
+    writeFileSync(join(root, AGENTS), told);
+  }
   return [];
 };
 
@@ -52,11 +56,17 @@ const isOne = (root: string): boolean =>
 /** Has Claude Code read AGENTS.md too, unless its own file brings that in already. Answers with that file when it changed. */
 export const tellClaude = (root: string): string[] => {
   // A link that leads nowhere is the project's to mend.
-  if (!existsSync(join(root, CLAUDE)) && lstatSync(join(root, CLAUDE), { throwIfNoEntry: false }) !== undefined) return [];
+  if (!existsSync(join(root, CLAUDE)) && lstatSync(join(root, CLAUDE), { throwIfNoEntry: false }) !== undefined) {
+    return [];
+  }
   const text = read(root, CLAUDE) ?? '';
-  if (/(?:^|\s)@(?:\.\/)?AGENTS\.md\b/.test(text) || isOne(root)) return [];
+  if (/(?:^|\s)@(?:\.\/)?AGENTS\.md\b/.test(text) || isOne(root)) {
+    return [];
+  }
   const told = withPart(text, POINTER, MARKDOWN);
-  if (told === undefined) return [];
+  if (told === undefined) {
+    return [];
+  }
   writeFileSync(join(root, CLAUDE), told);
   return [CLAUDE];
 };
@@ -65,9 +75,14 @@ export const tellClaude = (root: string): string[] => {
 const removePart = (root: string, name: string, isEmpty: (text: string) => boolean): string[] => {
   const text = read(root, name);
   const now = text === undefined ? undefined : withoutPart(text, MARKDOWN);
-  if (now === undefined) return text === undefined ? [] : [name];
-  if (isEmpty(now)) rmSync(join(root, name));
-  else if (now !== text) writeFileSync(join(root, name), now);
+  if (now === undefined) {
+    return text === undefined ? [] : [name];
+  }
+  if (isEmpty(now)) {
+    rmSync(join(root, name));
+  } else if (now !== text) {
+    writeFileSync(join(root, name), now);
+  }
   return [];
 };
 

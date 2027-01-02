@@ -9,7 +9,10 @@ import { runBun } from './runBun';
 const ASKED = 'lint.asked.json';
 
 type Rules = Record<string, unknown>;
-type Settings = { rules?: Rules; overrides?: { rules?: Rules }[] };
+interface Settings {
+  rules?: Rules;
+  overrides?: { rules?: Rules }[];
+}
 
 const namesOf = (rules: Rules = {}, on = true): string[] => Object.keys(rules).filter((name) => isOn(rules[name]) === on);
 
@@ -18,7 +21,9 @@ const asWritten = (rule: string): string => rule.replace(/^jsx_a11y\//, 'jsx-a11
 
 const settingsIn = (text: string): Settings => {
   const start = text.indexOf('{');
-  if (start === -1) throw new Error(`bun lint: ${text}`);
+  if (start === -1) {
+    throw new Error(`bun lint: ${text}`);
+  }
   // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the part of the settings that is read.
   return JSON.parse(text.slice(start)) as Settings;
 };
@@ -26,7 +31,7 @@ const settingsIn = (text: string): Settings => {
 /** What the project sets for itself, which comes on top. */
 const ownRules = ({ repo }: Project): Rules => {
   const { lint } = fieldsOf(runtime.TOML.parse(repo.read('bunfig.toml') ?? ''));
-  return fieldsOf(fieldsOf(lint)['rules']);
+  return fieldsOf(fieldsOf(lint).rules);
 };
 
 /** Every rule that is on, wherever in the project it holds: those tenets name, those of the groups that are on, and the project's own. */
@@ -35,7 +40,9 @@ export const rulesOn = async (project: Project): Promise<RuleOn[]> => {
   writeMade(project.repo.root, ASKED, text);
   // Any name will do: Bun answers with the rules of every group written out, and those of some files apart.
   const { ok, said } = await runBun(['lint', '--no-script', '-c', `${MADE}/${ASKED}`, '--print-config', 'any.ts'], project.repo.root);
-  if (!ok) throw new Error(`bun lint: ${said}`);
+  if (!ok) {
+    throw new Error(`bun lint: ${said}`);
+  }
   const { rules, overrides = [] } = settingsIn(text);
   const own = ownRules(project);
   const off = new Set(namesOf(own, false));

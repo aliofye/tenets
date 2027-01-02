@@ -2,7 +2,8 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative } from 'node:path';
 import { fileIn } from '../../engine/paths';
 import { ignoredIn } from '../../engine/project';
-import { type Finding, type Project, type Repo, STRICTER, type Tool } from '../../engine/types';
+import { STRICTER } from '../../engine/types';
+import type { Finding, Project, Repo, Tool } from '../../engine/types';
 import { runBun } from './runBun';
 import { looseIn, madeStrict } from './strictSettings';
 
@@ -10,7 +11,7 @@ type Read = Repo['read'];
 
 /** The configs a tsconfig.json points to. */
 const referencesIn = (file: string, text: string): string[] =>
-  [...(/"references"\s*:\s*\[([^\]]*)\]/.exec(text)?.[1] ?? '').matchAll(/"path"\s*:\s*"([^"]+)"/g)].map(([, path = '']) =>
+  [...(/"references"\s*:\s*\[(?<list>[^\]]*)\]/.exec(text)?.groups?.list ?? '').matchAll(/"path"\s*:\s*"(?<path>[^"]+)"/g)].map(([, path = '']) =>
     join(dirname(file), path.endsWith('.json') ? path : `${path}/tsconfig.json`),
   );
 
@@ -28,7 +29,7 @@ const settingsIn = ({ files, read, where }: Repo, ignored: string[]): string[] =
 };
 
 const errorIn = (text: string): Finding => {
-  const [, file, line, says = text] = /^(\S[^(\n]*)\((\d+),\d+\): (?:error )?([\s\S]*)$/.exec(text) ?? [];
+  const [, file, line, says = text] = /^(?<file>\S[^(\n]*)\((?<line>\d+),\d+\): (?:error )?(?<says>[\s\S]*)$/.exec(text) ?? [];
   return file === undefined ? { says: text } : { file, line: Number(line), says };
 };
 
@@ -62,7 +63,7 @@ export const typedFiles = async (project: Project): Promise<Set<string>> => {
   // Those nothing points to as well: the linter reads each file by the nearest.
   const below = repo.files.filter((file) => file.endsWith('/tsconfig.json') && !isIgnored(file));
   const configs = [...new Set([...settingsIn(repo, ignored), ...below])].filter((file) => repo.read(file) !== null);
-  const said = await Promise.all(configs.map((file) => runBun(['check', '--no-script', '--project', file, '--listFilesOnly'], repo.root)));
+  const said = await Promise.all(configs.map(async (file) => runBun(['check', '--no-script', '--project', file, '--listFilesOnly'], repo.root)));
   const lines = said.flatMap((one) => one.said.split('\n')).filter((line) => isAbsolute(line));
   return new Set(lines.map((line) => relative(root, line)));
 };
@@ -90,6 +91,8 @@ export const check: Tool = {
   },
   begin: (root) => {
     const file = join(root, 'tsconfig.json');
-    if (existsSync(file)) writeFileSync(file, madeStrict(readFileSync(file, 'utf8')));
+    if (existsSync(file)) {
+      writeFileSync(file, madeStrict(readFileSync(file, 'utf8')));
+    }
   },
 };

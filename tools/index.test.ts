@@ -8,21 +8,28 @@ import { projectOf } from '../engine/project';
 import { diskOf, madeUp } from '../engine/repo';
 import { rulesOf } from '../engine/ruleList';
 import { runTool } from '../engine/runTool';
-import type { Files, Job, Pack } from '../engine/types';
+import type { Files, Finding, Job, Pack } from '../engine/types';
 import { hono, shadcn, structure, style, testing } from '../packs';
+
+const linesOf = (found: Finding[]): string[] => found.map(({ file = '', says }) => `${file}: ${says}`).toSorted();
+const filesOf = (found: Finding[]): string[] => found.map(({ file = '' }) => file);
 
 // What holds any tool that does one of these jobs, today's or the next. What a linter has to find is in the packs' examples.
 const PACKAGE = join(import.meta.dirname, '..');
 const HOME = mkdtempSync(join(tmpdir(), 'tenets-tools-'));
 setDefaultTimeout(60_000);
-afterAll(() => rmSync(HOME, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(HOME, { recursive: true, force: true });
+});
 
 /** A project that holds these files, with every tool set up as `tenets add` would, without installing a thing. */
 const projectWith = (files: Files, more: Pack[] = [], isNew = false) => {
   const root = realpathSync(mkdtempSync(join(HOME, 'project-')));
   mkdirSync(join(root, 'node_modules/@aliofye'), { recursive: true });
   symlinkSync(PACKAGE, join(root, 'node_modules/@aliofye/tenets'));
-  for (const name of ['@types', '.bin']) symlinkSync(join(PACKAGE, 'node_modules', name), join(root, 'node_modules', name));
+  for (const name of ['@types', '.bin']) {
+    symlinkSync(join(PACKAGE, 'node_modules', name), join(root, 'node_modules', name));
+  }
   const all = { '.gitignore': 'node_modules\n', 'package.json': '{ "name": "samples", "type": "module" }\n', ...files };
   for (const [name, text] of Object.entries(all)) {
     mkdirSync(dirname(join(root, name)), { recursive: true });
@@ -31,15 +38,17 @@ const projectWith = (files: Files, more: Pack[] = [], isNew = false) => {
   const project = projectOf({ ...madeUp(all), root }, { packs: [style(), ...more] });
   for (const { configure, begin } of project.tools) {
     configure?.(project);
-    if (isNew) begin?.(root);
+    if (isNew) {
+      begin?.(root);
+    }
   }
-  return { root, project, ask: (job: Job) => project.repo.ask(job) };
+  return { root, project, ask: async (job: Job) => project.repo.ask(job) };
 };
 
 describe.concurrent('the tool for', () => {
   it('formatting names a file that is not laid out as the rest, and lays it out', async () => {
     const { root, project, ask } = projectWith({ 'messy.ts': "  export const file = 'one'" });
-    expect((await ask('format')).map(({ file }) => file)).toContain('messy.ts');
+    expect(filesOf(await ask('format'))).toContain('messy.ts');
     await Promise.all(project.tools.flatMap(({ fix }) => (fix ? [runTool(fix(project), root)] : [])));
     expect(readFileSync(join(root, 'messy.ts'), 'utf8')).toMatch(/^export const file = .one.;\n$/);
   });
@@ -62,8 +71,21 @@ describe.concurrent('the tool for', () => {
     const inside = "export const Hello = () => {\n  const hello = () => console.log('hello');\n  return hello;\n};\n";
     const files = { 'server/http/routes/a.ts': long, 'examples/server/http/routes/a.ts': long, 'hello.tsx': inside, 'hello.ts': inside };
     const { ask } = projectWith(files, [structure(), hono()]);
-    const found = (await ask('lint')).filter(({ says }) => /max-statements|function-scoping/.test(says));
-    expect(found.map(({ file = '' }) => file).toSorted()).toEqual(['hello.ts', 'server/http/routes/a.ts']);
+    const all = await ask('lint');
+    const found = all.filter(({ says }) => /max-statements|function-scoping/.test(says));
+    expect(filesOf(found).toSorted()).toEqual(['hello.ts', 'server/http/routes/a.ts']);
+  });
+
+  it('linting asks for no newer JavaScript than the nearest tsconfig.json has', async () => {
+    const last = 'declare const list: string[];\nexport const last = list[list.length - 1];\n';
+    const { ask } = projectWith({
+      'tsconfig.json': '{ "compilerOptions": { "strict": true, "target": "ES2019", "types": [] }, "exclude": ["new"] }\n',
+      'new/tsconfig.json': '{ "compilerOptions": { "strict": true, "target": "ES2022", "types": [] } }\n',
+      'old.ts': last,
+      'new/one.ts': last,
+    });
+    const all = await ask('lint');
+    expect(filesOf(all.filter(({ rule }) => rule === 'unicorn/prefer-at'))).toEqual(['new/one.ts']);
   });
 
   it('unused code names a file, an export and a package', async () => {
@@ -73,7 +95,7 @@ describe.concurrent('the tool for', () => {
       'parts.ts': 'export const used = 1;\nexport const spare = 2;\n',
       'orphan.ts': 'export const orphan = 1;\n',
     });
-    expect((await ask('unused')).map(({ file = '', says }) => `${file}: ${says}`).toSorted()).toEqual([
+    expect(linesOf(await ask('unused'))).toEqual([
       'orphan.ts: nothing uses this file',
       'package.json: nothing uses the package left',
       'parts.ts: nothing else uses spare',
@@ -87,10 +109,7 @@ describe.concurrent('the tool for', () => {
       'src/one.ts': 'export const one = 1;\nexport const spare = 2;\n',
       'src/orphan.ts': 'export const orphan = 1;\n',
     };
-    expect((await projectWith(files).ask('unused')).map(({ file = '', says }) => `${file}: ${says}`).toSorted()).toEqual([
-      'src/one.ts: nothing else uses spare',
-      'src/orphan.ts: nothing uses this file',
-    ]);
+    expect(linesOf(await projectWith(files).ask('unused'))).toEqual(['src/one.ts: nothing else uses spare', 'src/orphan.ts: nothing uses this file']);
   });
 
   it('unused code follows a page to its script, and what shadcn wrote to its packages', async () => {
@@ -122,12 +141,13 @@ describe.concurrent('the tool for', () => {
 
   it('formatting leaves the file of old breaks alone, whose layout is its own', async () => {
     const { ask } = projectWith({ 'tenets.baseline.json': '{\n      "own/one": { "a.ts": 1 } }\n' });
-    expect((await ask('format')).map(({ file }) => file)).not.toContain('tenets.baseline.json');
+    expect(filesOf(await ask('format'))).not.toContain('tenets.baseline.json');
   });
 
   it('linting names every rule that is on, and what turned it on', async () => {
     const { project } = projectWith({ 'bunfig.toml': '[lint.rules]\nno-debugger = "off"\nno-alert = "error"\n' });
-    const on = new Map((await rulesOf(project)).map(({ name, from }) => [name, from]));
+    const rules = await rulesOf(project);
+    const on = new Map(rules.map(({ name, from }) => [name, from]));
     expect(on.get('typescript/no-explicit-any')).toBe('typescript/no-explicit-any');
     expect(on.get('no-alert')).toBe('bunfig.toml');
     expect(on.has('no-debugger')).toBe(false);
@@ -152,13 +172,18 @@ describe.concurrent('the tool for', () => {
       `import { expect, it } from 'bun:test';\nimport { ${name} } from './${name}';\n\nit('${name}', () => expect(${name}).toBe(0));\n`;
     const files = { 'one.ts': 'export const one = 1;\n', 'two.ts': 'export const two = 2;\n', 'one.test.ts': failing('one'), 'two.test.ts': failing('two') };
     const { root, project } = projectWith(files);
-    const git = (...args: string[]) => runTool(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], root);
+    const git = async (...args: string[]) => runTool(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], root);
     const commits = { ...project, onlyAffected: true };
-    const said = async () => (await project.tools.find(({ job }) => job === 'test')?.finds(commits))?.map(({ says }) => says).join('\n');
+    const said = async () => {
+      const found = await project.tools.find(({ job }) => job === 'test')?.finds(commits);
+      return found?.map(({ says }) => says).join('\n');
+    };
     await git('init', '-q');
     // Before the first commit there is nothing to compare with, so all of them run.
     const all = await said();
-    for (const file of ['one.test.ts', 'two.test.ts']) expect(all).toContain(file);
+    for (const file of ['one.test.ts', 'two.test.ts']) {
+      expect(all).toContain(file);
+    }
     await git('add', '.');
     await git('commit', '-qm', 'one');
     expect(await said()).toBe('');
@@ -191,7 +216,8 @@ describe.concurrent('the tool for', () => {
     }
     const fresh = projectWith({ 'tsconfig.json': settings, 'one.ts': wrong }, [], true);
     expect(readFileSync(join(fresh.root, 'tsconfig.json'), 'utf8')).toMatch(/noUncheckedIndexedAccess/);
-    expect((await fresh.ask('types')).map(({ rule }) => rule)).toEqual([undefined, undefined]);
+    const found = await fresh.ask('types');
+    expect(found.map(({ rule }) => rule)).toEqual([undefined, undefined]);
   });
 
   it('linting says once that some of its rules need strict types', async () => {
@@ -206,7 +232,9 @@ describe.concurrent('the tool for', () => {
       { 'knip.ts': "export default () => ({ entry: ['one.ts'] });\n" },
       { 'package.json': '{ "name": "samples", "type": "module", "knip": { "entry": ["one.ts"] } }\n' },
     ];
-    for (const files of own) expect((await projectWith({ ...code, ...files }).ask('unused')).map(({ file }) => file)).toEqual(['two.ts']);
+    for (const files of own) {
+      expect(filesOf(await projectWith({ ...code, ...files }).ask('unused'))).toEqual(['two.ts']);
+    }
   });
 
   it('linting leaves out what a missing type brings with it, and comments for a linter of the project itself', async () => {
@@ -216,12 +244,13 @@ describe.concurrent('the tool for', () => {
     };
     const besides = projectWith({ ...files, 'package.json': '{ "name": "samples", "type": "module", "devDependencies": { "eslint": "9.0.0" } }\n' });
     expect(await besides.ask('lint')).toEqual([]);
-    expect((await projectWith(files).ask('lint')).map(({ file }) => file)).toEqual(['two.ts']);
+    expect(filesOf(await projectWith(files).ask('lint'))).toEqual(['two.ts']);
   });
 
   it("linting knows Chai's assertions in Vitest, and still one that checks nothing", async () => {
     const test = "import { expect, it } from 'vitest';\n\nit('adds', () => {\n  expect(1 + 1).to.equal(2);\n  expect(1 + 1);\n});\n";
-    expect((await projectWith({ 'sum.test.ts': test }).ask('lint')).filter(({ says }) => says.includes('valid-expect'))).toMatchObject([{ line: 5 }]);
+    const found = await projectWith({ 'sum.test.ts': test }).ask('lint');
+    expect(found.filter(({ says }) => says.includes('valid-expect'))).toMatchObject([{ line: 5 }]);
   });
 
   it('linting calls a question needless only where the settings of the project say so', async () => {
@@ -264,8 +293,9 @@ describe.concurrent('the tool for', () => {
     for (const own of [
       '{ "workspaces": { "packages/a": {} } }\n',
       '{ "workspaces": { ".": {}, "packages/a": { "entry": "one.ts" } }, "treatConfigHintsAsErrors": true }\n',
-    ])
-      expect((await projectWith({ ...files, 'knip.json': own }).ask('unused')).map(({ file }) => file)).toEqual(['packages/a/two.ts']);
+    ]) {
+      expect(filesOf(await projectWith({ ...files, 'knip.json': own }).ask('unused'))).toEqual(['packages/a/two.ts']);
+    }
   });
 
   it('types are checked in each part of a project with no config at the top, and with none at all', async () => {
@@ -306,7 +336,9 @@ describe.concurrent('the tool for', () => {
     };
     const { root, ask } = projectWith(files);
     await Promise.all((['lint', 'format', 'unused', 'types'] as const).map(ask));
-    for (const [name, text] of Object.entries(files)) expect(readFileSync(join(root, name), 'utf8')).toBe(text);
+    for (const [name, text] of Object.entries(files)) {
+      expect(readFileSync(join(root, name), 'utf8')).toBe(text);
+    }
     expect(readdirSync(root).toSorted()).toEqual([...Object.keys(files), '.gitignore', 'package.json', 'node_modules'].toSorted());
   });
 });
@@ -322,13 +354,16 @@ it('the tests may take as long as the testing pack says, and it names the files 
   };
   const { CI } = process.env;
   try {
-    process.env['CI'] = '';
+    process.env.CI = '';
     expect(await broken(0.1)).toMatchObject([[{ says: expect.stringMatching(/may take 0\.1s[^]*setup\.test\.ts[^]*quick\.test\.ts/) }], []]);
     expect(await broken(60)).toEqual([[], []]);
-    process.env['CI'] = 'true';
+    process.env.CI = 'true';
     expect(await broken(0.1)).toEqual([[], []]);
   } finally {
-    if (CI === undefined) delete process.env['CI'];
-    else process.env['CI'] = CI;
+    if (CI === undefined) {
+      delete process.env.CI;
+    } else {
+      process.env.CI = CI;
+    }
   }
 });

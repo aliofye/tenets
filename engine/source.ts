@@ -1,6 +1,6 @@
 /** The source without its comments, which may name anything as an example, each line kept where it was. */
 export const withoutComments = (source: string): string =>
-  source.replaceAll(/^\s*\/\*[\s\S]*?\*\//gm, (comment) => comment.replaceAll(/[^\n]/g, '')).replaceAll(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+  source.replaceAll(/^\s*\/\*[\s\S]*?\*\//gm, (comment) => comment.replaceAll(/[^\n]/g, '')).replaceAll(/(?<before>^|[^:'"`\\])\/\/.*$/gm, '$<before>');
 
 /**
  * A comment with a line of its own, or a text that begins and ends on one line. Only what is surely one of them: a quote in a
@@ -24,6 +24,6 @@ export const lineAt = (source: string, index: number): number => source.slice(0,
 export const parseLoose = (text: string): unknown =>
   JSON.parse(
     text
-      .replaceAll(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_, words?: string) => words ?? '')
-      .replaceAll(/("(?:\\.|[^"\\])*")|,(?=\s*[}\]])/g, (_, words?: string) => words ?? ''),
+      .replaceAll(/(?<words>"(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_, words?: string) => words ?? '')
+      .replaceAll(/(?<words>"(?:\\.|[^"\\])*")|,(?=\s*[}\]])/g, (_, words?: string) => words ?? ''),
   );

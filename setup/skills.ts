@@ -12,7 +12,9 @@ const packageOf = (folder: string): string => (existsSync(join(folder, 'package.
 
 /** Puts a link there, unless something is: found through `.claude/skills` too, when that is itself a link to the shared folder. */
 const link = (path: string, target: string) => {
-  if (existsSync(path) || isLink(path)) return;
+  if (existsSync(path) || isLink(path)) {
+    return;
+  }
   mkdirSync(dirname(path), { recursive: true });
   // From where the folder really is, which may be somewhere else when it is a link.
   symlinkSync(relative(realpathSync(dirname(path)), target), path);
@@ -21,7 +23,9 @@ const link = (path: string, target: string) => {
 /** The skills a pack brings, by where the project finds its package: in node_modules, or in the project itself. */
 const skillsOf = (root: string, { directory }: Pack): string[] => {
   const skills = directory === undefined ? '' : join(directory, 'skills');
-  if (!existsSync(skills)) return [];
+  if (!existsSync(skills)) {
+    return [];
+  }
   const home = packageOf(realpathSync(skills));
   const { name = '' } = textsOf(JSON.parse(readFileSync(join(home, 'package.json'), 'utf8')));
   const from = home === realpathSync(root) ? '' : join('node_modules', name);
@@ -50,7 +54,9 @@ const ourLinks = (root: string): string[] => {
  * project's own by the same name stays, and a link to one a pack no longer has goes.
  */
 export const linkSkills = (root: string, packs: Pack[]) => {
-  for (const lost of ourLinks(root).filter((path) => !existsSync(path))) rmSync(lost);
+  for (const lost of ourLinks(root).filter((path) => !existsSync(path))) {
+    rmSync(lost);
+  }
   const top = realpathSync(root);
   for (const skill of packs.flatMap((pack) => skillsOf(root, pack))) {
     const name = basename(skill);
@@ -62,8 +68,15 @@ export const linkSkills = (root: string, packs: Pack[]) => {
 /** Takes the links to Tenets' skills out, and each folder that leaves empty. */
 export const unlinkSkills = (root: string) => {
   const links = ourLinks(root);
-  for (const path of links) rmSync(path);
-  if (links.length === 0) return;
-  for (const folder of [SHARED, CLAUDE].flatMap((one) => [one, dirname(one)]).map((one) => join(root, one)))
-    if (existsSync(folder) && readdirSync(folder).length === 0) rmSync(folder, { recursive: true });
+  for (const path of links) {
+    rmSync(path);
+  }
+  if (links.length === 0) {
+    return;
+  }
+  for (const folder of [SHARED, CLAUDE].flatMap((one) => [one, dirname(one)]).map((one) => join(root, one))) {
+    if (existsSync(folder) && readdirSync(folder).length === 0) {
+      rmSync(folder, { recursive: true });
+    }
+  }
 };

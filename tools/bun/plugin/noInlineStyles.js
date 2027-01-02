@@ -8,7 +8,9 @@ export default {
   create: (context) => ({
     'JSXAttribute > JSXExpressionContainer ObjectExpression > Property': (node) => {
       const attribute = context.sourceCode.getAncestors(node).findLast(({ type }) => type === 'JSXAttribute');
-      if (/[sS]tyle$/.test(String(attribute?.name.name)) && isFixed(node.value)) context.report({ node, messageId: 'inline' });
+      if (/[sS]tyle$/.test(String(attribute?.name.name)) && isFixed(node.value)) {
+        context.report({ node, messageId: 'inline' });
+      }
     },
   }),
 };

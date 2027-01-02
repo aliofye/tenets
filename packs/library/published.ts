@@ -16,7 +16,13 @@ const manifestOf = (text: string): Manifest => {
 
 const isTest = fileIn(TESTS);
 
-type Published = { manifest: Manifest; text: string; folder: string; files: string[]; read: (file: string) => string | null };
+interface Published {
+  manifest: Manifest;
+  text: string;
+  folder: string;
+  files: string[];
+  read: (file: string) => string | null;
+}
 
 const isPublished = ({ name, private: isPrivate }: Manifest): boolean => typeof name === 'string' && isPrivate !== true;
 

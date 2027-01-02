@@ -19,7 +19,9 @@ const foldersOf = (packs: Pack[], config: Config): Folders => Object.fromEntries
 /** Whether the project has one of the files something is known by, or its package.json one of the packages. */
 const isThere = (read: Repo['read'], { packages = [], files = [] }: NonNullable<Pack['detects']>): boolean => {
   // By its text, so one with a mistake in it is for the tool that reads it to speak of.
-  const needed = [...(read('package.json') ?? '').matchAll(/"(?:devD|peerD|d)ependencies"\s*:\s*\{([^}]*)\}/g)].map(([, names = '']) => names).join('\n');
+  const needed = [...(read('package.json') ?? '').matchAll(/"(?:devD|peerD|d)ependencies"\s*:\s*\{(?<names>[^}]*)\}/g)]
+    .map(([, names = '']) => names)
+    .join('\n');
   return files.some((file) => read(file) !== null) || packages.some((name) => needed.includes(`"${name}":`));
 };
 
@@ -36,13 +38,20 @@ const toolsOf = (packs: Pack[], { tools = {} }: Config, read: Repo['read']): Too
 const checkIds = (tenets: Tenet[], { rules = {} }: Config) => {
   const ids = tenets.map(({ id }) => id);
   const twice = ids.find((id, index) => ids.indexOf(id) !== index);
-  if (twice !== undefined) throw new Error(`Two tenets are called ${twice}`);
+  if (twice !== undefined) {
+    throw new Error(`Two tenets are called ${twice}`);
+  }
   const unknown = Object.keys(rules).find((id) => !ids.includes(id));
-  if (unknown !== undefined) throw new Error(`tenets.config.ts speaks of ${unknown}, and there is no such tenet. \`tenets list\` shows them all`);
+  if (unknown !== undefined) {
+    throw new Error(`tenets.config.ts speaks of ${unknown}, and there is no such tenet. \`tenets list\` shows them all`);
+  }
 };
 
 type Disk = Parameters<typeof repoOf>[0];
-type Asked = { onlyAffected?: boolean; changed?: Project['changed'] };
+interface Asked {
+  onlyAffected?: boolean;
+  changed?: Project['changed'];
+}
 
 /** Everything about a project, from its files and its config. `always` are packs every project has. What is asked about is all of it, unless it is for a commit or a review: see `Project`. */
 export const projectOf = (disk: Disk, config: Config, always: Pack[] = [], { onlyAffected = false, changed }: Asked = {}): Project => {
@@ -68,7 +77,7 @@ export const projectOf = (disk: Disk, config: Config, always: Pack[] = [], { onl
     tools,
     fill: (text) => filledText(folders, text),
   };
-  const ask = (job: Job, repo: Repo) => tools.find((tool) => tool.job === job)?.finds({ ...about, repo }) ?? Promise.resolve([]);
+  const ask = async (job: Job, repo: Repo) => tools.find((tool) => tool.job === job)?.finds({ ...about, repo }) ?? Promise.resolve([]);
   return { ...about, repo: repoOf(disk, { folders, ignores, include: config.include, ask }) };
 };
 
@@ -84,7 +93,9 @@ export const isUsed = (read: Repo['read'], { detects = {}, ignores }: Pack): boo
 /** The project in a folder, as its tenets.config.ts describes it. */
 export const loadProject = async (root: string, always: Pack[], asked: Asked = {}): Promise<Project> => {
   const file = join(root, 'tenets.config.ts');
-  if (!existsSync(file)) throw new Error('There is no tenets.config.ts here: run this at the top of a project, or `tenets add` to make one.');
+  if (!existsSync(file)) {
+    throw new Error('There is no tenets.config.ts here: run this at the top of a project, or `tenets add` to make one.');
+  }
   // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the file's own type check holds it to Config.
   const { default: config } = (await import(file)) as { default: Config };
   return projectOf(diskOf(root), config, always, asked);

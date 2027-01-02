@@ -1,7 +1,10 @@
 import { expect, it } from 'bun:test';
 import { exactly } from './exactly';
 
-type Run = { id: string; note?: string };
+interface Run {
+  id: string;
+  note?: string;
+}
 
 const schemaOf = <T>(output: T) => ({ _zod: { output } });
 

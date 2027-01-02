@@ -9,9 +9,13 @@ const bare = (name) => name.replace(/^(?:is|has|did)(?=[A-Z])/, '');
 const excludes = (one, other) => {
   const both = [bare(one), bare(other)];
   const ends = both.filter((name) => ENDS.test(name)).length;
-  if (ends === 2) return true;
+  if (ends === 2) {
+    return true;
+  }
   // One that ends goes with any course, and two that don't have to be of the same.
-  if (ends === 1) return both.some((name) => COURSES.some((course) => course.test(name)));
+  if (ends === 1) {
+    return both.some((name) => COURSES.some((course) => course.test(name)));
+  }
   return COURSES.some((course) => both.every((name) => course.test(name)));
 };
 
@@ -32,7 +36,9 @@ export default {
           .at(-1)
           .slice(0, index)
           .find((before) => excludes(before.name, name));
-        if (other) context.report({ node, messageId: 'both', data: { other: other.name } });
+        if (other) {
+          context.report({ node, messageId: 'both', data: { other: other.name } });
+        }
       }
       around.pop();
     };
@@ -42,7 +48,9 @@ export default {
       VariableDeclarator: (node) => {
         const name = node.id.type === 'ArrayPattern' ? node.id.elements[0]?.name : undefined;
         const callee = node.init?.type === 'CallExpression' ? (node.init.callee.property?.name ?? node.init.callee.name) : '';
-        if (name && callee === 'useState' && isFlag(node)) around.at(-1)?.push({ name, node });
+        if (name && callee === 'useState' && isFlag(node)) {
+          around.at(-1)?.push({ name, node });
+        }
       },
     };
   },

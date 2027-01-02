@@ -6,7 +6,7 @@ const rfc = (id: number, name: string, part = '') => ({ name: `RFC ${id}, ${name
 const aip = (id: number, name: string) => ({ name: `Google AIP-${id}, ${name}`, url: `https://google.aip.dev/${id}` });
 
 /** A route, and no call to the API of someone else, which takes its settings after the address. */
-const ROUTE = /\.(?:get|post)\(\s*(['"`])\/[^'"`]*\1\s*,\s*(?!\{)/;
+const ROUTE = /\.(?:get|post)\(\s*(?<quote>['"`])\/[^'"`]*\k<quote>\s*,\s*(?!\{)/;
 
 const tenets: Tenet[] = [
   {
@@ -18,7 +18,8 @@ const tenets: Tenet[] = [
     // A name only hints at what it does: `/mail/send` may be the page to write it on.
     severity: 'warn',
     check: lines({
-      pattern: /\.get\(\s*(['"`])(?:(?!\1).)*\/(?:(?:delete|remove|cancel|approve|send)|(?:create|add|update|delete|remove|cancel|approve|send)[A-Z]\w*)\1/,
+      pattern:
+        /\.get\(\s*(?<quote>['"`])(?:(?!\k<quote>).)*\/(?:(?:delete|remove|cancel|approve|send)|(?:create|add|update|delete|remove|cancel|approve|send)[A-Z]\w*)\k<quote>/,
       files: serverFiles,
     }),
     example: {

@@ -39,7 +39,9 @@ const functionLength = {
     );
     const isCode = (line) => {
       const content = lines[line - 1]?.trim() ?? '';
-      if (!content) return false;
+      if (!content) {
+        return false;
+      }
       // A line that is only a comment doesn't count; one with code before a trailing comment does.
       return !(commentLines.has(line) && (content.startsWith('//') || content.startsWith('/*') || content.startsWith('*')));
     };
@@ -55,7 +57,9 @@ const functionLength = {
         }),
       );
       const own = Array.from({ length: last - first + 1 }, (_, offset) => first + offset).filter((line) => !nested.has(line) && isCode(line));
-      if (own.length > max) context.report({ node, messageId: 'long', data: { lines: String(own.length), max: String(max) } });
+      if (own.length > max) {
+        context.report({ node, messageId: 'long', data: { lines: String(own.length), max: String(max) } });
+      }
     };
     return { FunctionDeclaration: check, FunctionExpression: check, ArrowFunctionExpression: check };
   },

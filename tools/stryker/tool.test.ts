@@ -11,7 +11,9 @@ import { testing } from '../../packs';
 import { strykerWithin } from './tool';
 
 const HOME = realpathSync(mkdtempSync(join(tmpdir(), 'tenets-stryker-')));
-afterAll(() => rmSync(HOME, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(HOME, { recursive: true, force: true });
+});
 
 const PACKAGE = { 'package.json': '{ "name": "fees", "type": "module" }\n', '.gitignore': 'node_modules\n' };
 

@@ -1,21 +1,9 @@
 import { lint } from '../../checks';
 import type { Tenet } from '../../engine/types';
+import { learn } from './learn';
+import { REACT } from './typesOfReact';
 
 const TESTS = ['**/__tests__/**', '**/*.test.*', '**/*.spec.*'];
-const REACT = `declare module 'react' {
-  export const useState: <Value>(start: Value) => [Value, (next: Value) => void];
-  export const useEffect: (effect: () => void, needs?: unknown[]) => void;
-  export const useRef: <Value>(start: Value) => { current: Value };
-}
-declare module 'react/jsx-runtime' {
-  export namespace JSX {
-    type Element = object;
-    type IntrinsicElements = Record<string, object>;
-  }
-}
-`;
-
-const learn = (name: string, page: string) => ({ name: `React, ${name}`, url: `https://react.dev/${page}` });
 
 /** What React asks of components and hooks. */
 export const hookTenets: Tenet[] = [
@@ -121,8 +109,10 @@ export const Forgets = ({ id }: { id: number }) => {
         'react/static-components': 'error',
         'react/error-boundaries': 'error',
       }),
-      lint({ 'react/react-in-jsx-scope': 'off' }), // The react-jsx transform needs no React in scope.
-      lint({ 'react/globals': 'off' }, { files: TESTS }), // A probe component hands what a hook returned to the test.
+      // The react-jsx transform needs no React in scope.
+      lint({ 'react/react-in-jsx-scope': 'off' }),
+      // A probe component hands what a hook returned to the test.
+      lint({ 'react/globals': 'off' }, { files: TESTS }),
     ],
     example: {
       'react.d.ts': REACT,

@@ -3,7 +3,7 @@ const MARKS: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', 
 export const escaped = (text: string): string => text.replaceAll(/[&<>"]/g, (mark) => MARKS[mark] ?? mark);
 
 /** A sentence with its `code` as code. */
-export const sentence = (text: string): string => escaped(text).replaceAll(/`([^`]+)`/g, '<code>$1</code>');
+export const sentence = (text: string): string => escaped(text).replaceAll(/`(?<code>[^`]+)`/g, '<code>$<code></code>');
 
 /** Code, with each line its author marked as wrong standing out. */
 export const code = (text: string): string => {

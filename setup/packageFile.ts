@@ -1,11 +1,14 @@
-import { type ObjectExpression, parseSync } from 'oxc-parser';
+import { parseSync } from 'oxc-parser';
+import type { ObjectExpression } from 'oxc-parser';
 import { keyOf, propertiesOf } from './configSource';
 
 /** The text of a JSON file as code, so each part has its place in it. */
 const objectIn = (text: string): ObjectExpression => {
   const [line] = parseSync('package.ts', `(${text})`).program.body;
   const value = line?.type === 'ExpressionStatement' && line.expression.type === 'ParenthesizedExpression' ? line.expression.expression : undefined;
-  if (value?.type !== 'ObjectExpression') throw new Error('package.json cannot be read: put that right first');
+  if (value?.type !== 'ObjectExpression') {
+    throw new Error('package.json cannot be read: put that right first');
+  }
   return value;
 };
 
@@ -36,12 +39,18 @@ export const withEntry = (text: string, group: string, [name, value]: [string, s
   const { whole, found, object } = groupIn(text, group);
   const written = JSON.stringify(value);
   const there = object && propertiesOf(object).find((one) => keyOf(one) === name);
-  if (there) return `${text.slice(0, at(there.value.start))}${written}${text.slice(at(there.value.end))}`;
+  if (there) {
+    return `${text.slice(0, at(there.value.start))}${written}${text.slice(at(there.value.end))}`;
+  }
   const entry = `${JSON.stringify(name)}: ${written}`;
-  if (object && object.properties.length > 0) return append(text, object, entry);
+  if (object && object.properties.length > 0) {
+    return append(text, object, entry);
+  }
   const outer = gapOf(text, whole) ?? '\n  ';
   const made = `{${outer}${outer.replace(/^[^]*\n/, '')}${entry}${outer}}`;
-  if (found) return `${text.slice(0, at(found.value.start))}${made}${text.slice(at(found.value.end))}`;
+  if (found) {
+    return `${text.slice(0, at(found.value.start))}${made}${text.slice(at(found.value.end))}`;
+  }
   return append(text, whole, `${JSON.stringify(group)}: ${made}`);
 };
 
@@ -50,7 +59,9 @@ export const withoutEntry = (text: string, group: string, name: string): string 
   const { whole, found, object } = groupIn(text, group);
   const entries = object ? propertiesOf(object) : [];
   const entry = entries.find((one) => keyOf(one) === name);
-  if (!found || !entry) return text;
+  if (!found || !entry) {
+    return text;
+  }
   const [all, gone] = entries.length === 1 ? [propertiesOf(whole), found] : [entries, entry];
   const index = all.findIndex(({ start }) => start === gone.start);
   const [before, after] = [all[index - 1], all[index + 1]];

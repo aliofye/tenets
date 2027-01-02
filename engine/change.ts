@@ -5,14 +5,14 @@ import { NOT_INSTALLED } from './repo';
 import type { Span } from './types';
 
 /** What someone changed and has not pushed to the main branch, committed or not. */
-export type Change = {
+export interface Change {
   /** The commit it starts from. */
   base: string;
   /** The lines added to and taken out of each file. */
   lines: Record<string, string[]>;
   /** Where the added lines are now. */
   spans: Span[];
-};
+}
 
 const git = (root: string, ...args: string[]): string | null => {
   const { status, stdout } = spawnSync('git', ['-c', 'core.quotepath=off', ...args], { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 28 });
@@ -37,7 +37,7 @@ export const linesIn = (diff: string): Record<string, string[]> =>
       .flatMap((part) => {
         const [head = '', ...hunks] = part.split(/^@@.*$/m);
         // A file that is gone has its name only on the side it was taken from.
-        const name = /^\+\+\+ b\/(.*?)\t?$/m.exec(head)?.[1] ?? /^--- a\/(.*?)\t?$/m.exec(head)?.[1];
+        const name = /^\+\+\+ b\/(?<now>.*?)\t?$/m.exec(head)?.groups?.now ?? /^--- a\/(?<before>.*?)\t?$/m.exec(head)?.groups?.before;
         const changed = hunks.flatMap((hunk) => hunk.split('\n').filter((line) => /^[+-]/.test(line)));
         return name === undefined ? [] : [[name, changed.map((line) => line.slice(1))]];
       }),
@@ -46,9 +46,11 @@ export const linesIn = (diff: string): Record<string, string[]> =>
 /** Where the added lines are, in what `git diff --unified=0` prints. */
 const spansIn = (diff: string): Span[] =>
   diff.split(/^diff --git /m).flatMap((part) => {
-    const file = /^\+\+\+ b\/(.*?)\t?$/m.exec(part)?.[1];
-    if (file === undefined) return [];
-    return [...part.matchAll(/^@@ -\S+ \+(\d+)(?:,(\d+))? @@/gm)].flatMap(([, from, count = '1']) =>
+    const file = /^\+\+\+ b\/(?<file>.*?)\t?$/m.exec(part)?.groups?.file;
+    if (file === undefined) {
+      return [];
+    }
+    return [...part.matchAll(/^@@ -\S+ \+(?<from>\d+)(?:,(?<count>\d+))? @@/gm)].flatMap(([, from, count = '1']) =>
       Number(count) > 0 ? [{ file, from: Number(from), to: Number(from) + Number(count) - 1 }] : [],
     );
   });
@@ -69,10 +71,12 @@ export const changeOf = (root: string, since?: string): Change | null => {
     base === null
       ? null
       : git(root, 'diff', '--relative', '--unified=0', '--no-color', '--no-ext-diff', '--no-renames', '--src-prefix=a/', '--dst-prefix=b/', base);
-  if (base === null || diff === null) return null;
+  if (base === null || diff === null) {
+    return null;
+  }
   const added = (git(root, 'ls-files', '-z', '-o', '--exclude-standard', ...NOT_INSTALLED) ?? '')
     .split('\0')
-    .filter((file) => file && isReadable(join(root, file)));
+    .filter((file) => file !== '' && isReadable(join(root, file)));
   const whole = added.map((file) => [file, readFileSync(join(root, file), 'utf8').split('\n')] as const);
   const spans = [...spansIn(diff), ...whole.map(([file, { length }]) => ({ file, from: 1, to: length }))];
   return { base, lines: { ...linesIn(diff), ...Object.fromEntries(whole) }, spans };

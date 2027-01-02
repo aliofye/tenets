@@ -12,7 +12,7 @@ import { inBackground } from './background';
  */
 export const serialQueue = () => {
   const tails = new Map<string, Promise<void>>();
-  return <T>(key: string, work: () => Promise<T>): Promise<T> => {
+  return async <T>(key: string, work: () => Promise<T>): Promise<T> => {
     const result = (tails.get(key) ?? Promise.resolve()).then(work);
     // Dropped: the queue only waits for the work to settle; its result or failure goes to the caller above.
     const tail = result.then(() => undefined).catch(() => undefined);
@@ -20,7 +20,9 @@ export const serialQueue = () => {
     inBackground(
       `The tidying of the queue for ${key}`,
       tail.finally(() => {
-        if (tails.get(key) === tail) tails.delete(key);
+        if (tails.get(key) === tail) {
+          tails.delete(key);
+        }
       }),
     );
     return result;
@@ -35,22 +37,26 @@ export const serialQueue = () => {
 export const coalescing = () => {
   const running = new Map<string, Promise<void>>();
   const queued = new Map<string, Promise<void>>();
-  const run = (key: string, work: () => Promise<void>): Promise<void> => {
+  const run = async (key: string, work: () => Promise<void>): Promise<void> => {
     const next = queued.get(key);
-    if (next !== undefined) return next;
+    if (next !== undefined) {
+      return next;
+    }
     const current = running.get(key);
     if (current !== undefined) {
       const after = current
         // Dropped: the run in progress may fail; the next one goes ahead all the same, and its own failure reaches its callers.
         .catch(() => undefined)
-        .then(() => {
+        .then(async () => {
           queued.delete(key);
           return run(key, work);
         });
       queued.set(key, after);
       return after;
     }
-    const started = work().finally(() => running.delete(key));
+    const started = work().finally(() => {
+      running.delete(key);
+    });
     running.set(key, started);
     return started;
   };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { looseIn, madeStrict, notStrict } from './strictSettings';
+import { libOf, looseIn, madeStrict, notStrict } from './strictSettings';
 
 const optionsOf = (text: string) => (JSON.parse(text) as { compilerOptions: Record<string, unknown> }).compilerOptions;
 
@@ -60,5 +60,17 @@ describe('looseIn', () => {
       'noUncheckedIndexedAccess',
       'strictNullChecks',
     ]);
+  });
+});
+
+describe('libOf', () => {
+  it.each([
+    ['{ "target": "es6" }', 2015],
+    ['{ "target": "ES2020", "lib": ["ES2022", "DOM"] }', 2022],
+    ['{ "lib": ["ES2021.String", "ES2019"] }', 2021],
+    ['{ "target": "ESNext" }', Infinity],
+    ['{ "strict": true }', undefined],
+  ])('reads the year from %s', (options, year) => {
+    expect(libOf('tsconfig.json', () => `{ "compilerOptions": ${options} }`)).toBe(year);
   });
 });

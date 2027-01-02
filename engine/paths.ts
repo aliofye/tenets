@@ -1,7 +1,7 @@
 import type { FilePattern, Folders } from './types';
 
 const ENDING = /(?:\.d)?\.[cm]?[jt]sx?$/;
-const NAME = /\{([a-zA-Z]+)\}/;
+const NAME = /\{(?<name>[a-zA-Z]+)\}/;
 
 /** A pattern as a regular expression: `*` is one name or part of one, and `**` any folders between. */
 const regexOf = (pattern: string): string =>
@@ -16,15 +16,21 @@ const rest = (pattern: FilePattern): string => (ENDING.test(pattern) ? '' : Stri
 
 /** Whether a file matches one of the patterns. A pattern with an ending is that file alone; one without may be a folder or a module. */
 export const fileIn = (patterns: FilePattern[]): ((file: string) => boolean) => {
-  if (patterns.length === 0) return () => false;
-  if (patterns.includes('.')) return () => true;
+  if (patterns.length === 0) {
+    return () => false;
+  }
+  if (patterns.includes('.')) {
+    return () => true;
+  }
   const all = new RegExp(`^(?:${patterns.map((pattern) => regexOf(pattern) + rest(pattern)).join('|')})$`);
   return (file) => all.test(file);
 };
 
 /** Whether what an import reaches, written without its ending, matches one of the patterns. */
 export const targetIn = (patterns: FilePattern[]): ((target: string) => boolean) => {
-  if (patterns.length === 0) return () => false;
+  if (patterns.length === 0) {
+    return () => false;
+  }
   const all = new RegExp(`^(?:${patterns.map((pattern) => regexOf(pattern.replace(ENDING, ''))).join('|')})(?:/.*)?$`);
   return (target) => all.test(target.replace(ENDING, ''));
 };
@@ -38,12 +44,15 @@ const tidied = (pattern: FilePattern): FilePattern => (pattern === '.' ? pattern
 export const filledIn = (folders: Folders, asked: FilePattern[]): FilePattern[] =>
   asked.flatMap((pattern) => {
     const [whole, name = ''] = NAME.exec(pattern) ?? [];
-    if (whole === undefined) return [tidied(pattern)];
+    if (whole === undefined) {
+      return [tidied(pattern)];
+    }
     const found = folders[name];
-    if (found === undefined)
+    if (found === undefined) {
       throw new Error(
         `No pack has a folder called {${name}}, in "${pattern}". There are: ${Object.keys(folders).toSorted().join(', ') || 'none'}. Say where it is under \`folders\` in tenets.config.ts, or add the pack that names it`,
       );
+    }
     return filledIn(
       folders,
       listOf(found).map((one) => pattern.replace(whole, () => one)),
@@ -56,7 +65,9 @@ export const filledText = (folders: Folders, text: string): string =>
 
 /** A pattern as the globs other tools take: the file or folder itself, and all that is in it. */
 export const globsOf = (pattern: FilePattern): string[] => {
-  if (pattern === '.') return ['**'];
+  if (pattern === '.') {
+    return ['**'];
+  }
   // A folder named `[id]` is that folder, and not one of two letters.
   const path = pattern.replaceAll(/[[\]]/g, '?');
   return /[^/]\.[^/]+$/.test(path) ? [path] : [`${path}/**`, `${path}.*`];

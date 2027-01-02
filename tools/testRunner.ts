@@ -7,15 +7,20 @@ import type { Tenet, Tool } from '../engine/types';
 import { slowIn, slowRun, testFilesIn } from './junit';
 
 /** What sets one program that runs tests apart from another. */
-type Runner = {
+interface Runner {
   /** Runs the tests, or only those that import what changed since a commit, and writes a report in JUnit's format. None to run is no failure. */
   command: (asked: { report: string; since?: string; isAlone?: boolean }) => string[];
   /** Runs these files, and stops at the first test that fails. */
   only: (files: string[]) => string[];
   run?: typeof runTool;
-};
+}
 
-type Ran = { ok: boolean; said: string; seconds: number; report: string };
+interface Ran {
+  ok: boolean;
+  said: string;
+  seconds: number;
+  report: string;
+}
 
 const reported = async (command: (report: string) => string[], run: (command: string[]) => ReturnType<typeof runTool>): Promise<Ran> => {
   const folder = mkdtempSync(join(tmpdir(), 'tenets-tests-'));
@@ -36,7 +41,10 @@ const limitIn = (tenets: Tenet[]): number => Math.min(...tenets.flatMap(checksOf
 const quoted = (word: string): string => `'${word.replaceAll("'", `'\\''`)}'`;
 
 /** The first commit has none before it to compare with, so then all of them run. */
-const hasCommit = async (root: string): Promise<boolean> => (await runTool(['git', 'rev-parse', '--verify', '-q', 'HEAD'], root)).ok;
+const hasCommit = async (root: string): Promise<boolean> => {
+  const { ok } = await runTool(['git', 'rev-parse', '--verify', '-q', 'HEAD'], root);
+  return ok;
+};
 
 /** What a tool for tests does, by the program that runs them. */
 export const testRunner = ({ command, only, run = runTool }: Runner): Pick<Tool, 'job' | 'incremental' | 'finds' | 'affectedSince'> => ({
@@ -46,7 +54,7 @@ export const testRunner = ({ command, only, run = runTool }: Runner): Pick<Tool,
     const since = onlyAffected && (await hasCommit(root)) ? { since: 'HEAD' } : {};
     const { ok, said, seconds, report } = await reported(
       (file) => command({ report: file, ...since }),
-      (words) => run(words, root),
+      async (words) => run(words, root),
     );
     const slow = [...slowIn(report), ...slowRun(seconds, limitIn(tenets), report)];
     return ok ? slow : [{ says: said }, ...slow];
@@ -54,10 +62,14 @@ export const testRunner = ({ command, only, run = runTool }: Runner): Pick<Tool,
   affectedSince: async (root, since, stop) => {
     const { ok, said, seconds, report } = await reported(
       (file) => command({ report: file, since, isAlone: true }),
-      (words) => run(words, root, stop),
+      async (words) => run(words, root, stop),
     );
-    if (stop.aborted) throw new Error('The tests of this change take longer than the time there is to try them out');
-    if (!ok) throw new Error(`The tests have to pass before anything is broken on purpose:\n${said.slice(-1500)}`);
+    if (stop.aborted) {
+      throw new Error('The tests of this change take longer than the time there is to try them out');
+    }
+    if (!ok) {
+      throw new Error(`The tests have to pass before anything is broken on purpose:\n${said.slice(-1500)}`);
+    }
     const files = testFilesIn(report);
     return { files, seconds, command: only(files).map(quoted).join(' ') };
   },

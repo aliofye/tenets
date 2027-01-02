@@ -4,7 +4,10 @@ import { lint } from './tools';
 
 const found: Finding[] = ['web/a.ts', 'web/stores/a.ts', 'server/a.ts'].map((file) => ({ file, says: 'wrong', rule: 'x/y' }));
 const repo = { where: (patterns: string[]) => patterns, ask: async () => found } as unknown as Repo;
-const filesOf = async (more: Parameters<typeof lint>[1]) => (await lint({ 'x/y': 'error' }, more).finds(repo)).map(({ file }) => file);
+const filesOf = async (more: Parameters<typeof lint>[1]) => {
+  const left = await lint({ 'x/y': 'error' }, more).finds(repo);
+  return left.map(({ file }) => file);
+};
 
 it('gives each tenet what is in its own files, where two share a rule', async () => {
   expect(await filesOf({ files: ['web'], ignores: ['web/stores'] })).toEqual(['web/a.ts']);

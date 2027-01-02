@@ -11,11 +11,17 @@ const reachedFrom = (names: string[], all: Record<string, string>): Record<strin
   const found = new Map<string, string>();
   const follow = (name: string) => {
     const text = all[name];
-    if (text === undefined || found.has(name)) return;
+    if (text === undefined || found.has(name)) {
+      return;
+    }
     found.set(name, text);
-    for (const [, path = ''] of text.matchAll(/(?:from |import\()['"](\.[^'"]+)\.js['"]/g)) follow(`${join(dirname(name), path)}.d.ts`);
+    for (const [, path = ''] of text.matchAll(/(?:from |import\()['"](?<path>\.[^'"]+)\.js['"]/g)) {
+      follow(`${join(dirname(name), path)}.d.ts`);
+    }
   };
-  for (const name of names) follow(name);
+  for (const name of names) {
+    follow(name);
+  }
   return Object.fromEntries(found);
 };
 
@@ -31,7 +37,9 @@ export const declarations = async (root: string): Promise<Record<string, string>
       ['bun', 'build', '--dts', '--target', 'bun', '--packages', 'external', '--root', '.', '--outdir', folder, ...entries],
       root,
     );
-    if (!ok) throw new Error(said);
+    if (!ok) {
+      throw new Error(said);
+    }
     const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.d.ts'));
     const all = Object.fromEntries(files.map((file) => [file, readFileSync(join(folder, file), 'utf8')]));
     return reachedFrom(

@@ -11,8 +11,12 @@ const isGivenAway = (context, node) => {
   const path = [...context.sourceCode.getAncestors(node), node];
   return path.some((one, index) => {
     const next = path[index + 1];
-    if (one.type === 'AssignmentPattern') return one.right === next;
-    if (one.type === 'LogicalExpression') return one.operator === '??' && one.right === next;
+    if (one.type === 'AssignmentPattern') {
+      return one.right === next;
+    }
+    if (one.type === 'LogicalExpression') {
+      return one.operator === '??' && one.right === next;
+    }
     return one.type === 'ArrowFunctionExpression' && one.params.length === 0 && one.body === node && one.parent.type !== 'VariableDeclarator';
   });
 };
@@ -21,7 +25,9 @@ const isGivenAway = (context, node) => {
 const isImported = (context, callee) => {
   const { root, path } = pathOf(callee);
   const name = path.at(-1) ?? root.name;
-  if (root.type !== 'Identifier' || path.length > 1 || !FROM_NODE.test(name)) return false;
+  if (root.type !== 'Identifier' || path.length > 1 || !FROM_NODE.test(name)) {
+    return false;
+  }
   const seen = context.sourceCode.ast.body.filter((one) => one.type === 'ImportDeclaration' && /^(?:node:)?crypto$/.test(one.source.value));
   return seen.some(({ specifiers }) => specifiers.some(({ local }) => local.name === root.name));
 };
@@ -31,12 +37,16 @@ export default {
   create: (context) => {
     const look = (node) => {
       const isHidden = HIDDEN.test(globalName(context.sourceCode.getScope(node), node.callee) ?? '') || isImported(context, node.callee);
-      if (isHidden && !isGivenAway(context, node)) context.report({ node, messageId: 'hidden' });
+      if (isHidden && !isGivenAway(context, node)) {
+        context.report({ node, messageId: 'hidden' });
+      }
     };
     return {
       CallExpression: look,
       NewExpression: (node) => {
-        if (node.arguments.length === 0) look(node);
+        if (node.arguments.length === 0) {
+          look(node);
+        }
       },
     };
   },

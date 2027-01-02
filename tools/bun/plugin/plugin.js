@@ -1,5 +1,4 @@
 // Tenets' own lint rules, under the `tenets/` prefix. Each rule's file says why it exists.
-import arrowFunctions from './arrowFunctions.js';
 import contradictoryState from './contradictoryState.js';
 import effectCleanup from './effectCleanup.js';
 import effectsInHooks from './effectsInHooks.js';
@@ -14,12 +13,10 @@ import noParamMutation from './noParamMutation.js';
 import queryErrors from './queryErrors.js';
 import sessionBreaks from './sessionBreaks.js';
 import targetSize from './targetSize.js';
-import typeOverInterface from './typeOverInterface.js';
 
 export default {
   meta: { name: 'tenets' },
   rules: {
-    'arrow-functions': arrowFunctions,
     'contradictory-state': contradictoryState,
     'effect-cleanup': effectCleanup,
     'effects-in-hooks': effectsInHooks,
@@ -34,6 +31,5 @@ export default {
     'query-errors': queryErrors,
     'session-breaks': sessionBreaks,
     'target-size': targetSize,
-    'type-over-interface': typeOverInterface,
   },
 };

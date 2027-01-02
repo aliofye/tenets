@@ -9,13 +9,14 @@ const SQL =
   /^['"`]\s*(?:select\s|insert\s+into\s|update\s+\S+\s+set\s|delete\s+from\s|with\s+\S+\s+as\s|(?:drop|alter|create)\s+(?:table|index|view|schema|database)\s)/i;
 
 const PLAIN = /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g;
-const VALUES = /\$\{((?:[^{}]|\{[^{}]*\})*)\}/g;
+const VALUES = /\$\{(?<value>(?:[^{}]|\{[^{}]*\})*)\}/g;
 
 /** One of the columns the code lists, whichever key is asked for: `SORT_COLUMNS[key]`. */
 const LISTED = /^(?:[A-Z\d]+_)*(?:COLUMNS?|FIELDS?|ORDERS?|SORTS?|TABLES?)(?:_[A-Z\d]+)*(?:\[[^\]]+\]|\.\w+)$/;
 
 /** Placeholders made for a list, or a name written in the code: neither comes from outside. */
-const isSafe = (value: string): boolean => /=>\s*['"`][?$]/.test(value) || /placeholders$/i.test(value) || /^[A-Z][A-Z\d_]*$/.test(value) || LISTED.test(value);
+const isSafe = (value: string): boolean =>
+  /[=]>\s*['"`][?$]/.test(value) || /placeholders$/i.test(value) || /^[A-Z][A-Z\d_]*$/.test(value) || LISTED.test(value);
 
 /** What is put in a text: the values of a template, and what is joined to it with `+`. */
 const valuesIn = (text: string): string[] => {

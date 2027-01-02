@@ -11,8 +11,8 @@ const manifest = (more: object) => ({ 'package.json': JSON.stringify({ name: 'or
 
 it('asks nothing of a private package, or one without a name', async () => {
   const checks = [exportsUnlisted(), filesUnlisted(), typesMissing()];
-  expect(await Promise.all(checks.map((check) => foundIn(check, manifest({ private: true }))))).toEqual([[], [], []]);
-  expect(await Promise.all(checks.map((check) => foundIn(check, { 'package.json': '{}' })))).toEqual([[], [], []]);
+  expect(await Promise.all(checks.map(async (check) => foundIn(check, manifest({ private: true }))))).toEqual([[], [], []]);
+  expect(await Promise.all(checks.map(async (check) => foundIn(check, { 'package.json': '{}' })))).toEqual([[], [], []]);
 });
 
 it('looks at the packages of a workspace, and not at those of tests', async () => {

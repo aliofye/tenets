@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type Change, changeOf } from './change';
+import { changeOf } from './change';
+import type { Change } from './change';
 import type { Doubt } from './check';
 import { isNowhere } from './folders';
 import { MADE, needsReview, taught, writeMade } from './guide';
@@ -12,7 +13,11 @@ import { withoutPlace } from './source';
 import type { Finding, Project, Span, Tenet } from './types';
 
 /** A tenet that a change puts in question, the files that do, and what a check found there and cannot be sure of. */
-export type Question = { tenet: Tenet; files: string[]; found?: Finding[] };
+export interface Question {
+  tenet: Tenet;
+  files: string[];
+  found?: Finding[];
+}
 
 /** The files that were reviewed, each with a hash of what it said then. Only this computer needs to know. */
 const RECORD = 'reviewed.json';
@@ -109,7 +114,9 @@ export const briefOf = (project: Project, base: string, questions: Question[], s
 export const openReview = (project: Project, since?: string): { base: string; questions: Question[]; spans: Span[] } | null => {
   const { root } = project.repo;
   const change = changeOf(root, since);
-  if (!change) return null;
+  if (!change) {
+    return null;
+  }
   const reviewed = reviewedIn(root);
   const open = Object.entries(change.lines).filter(([file]) => reviewed[file] !== hashOf(project, file));
   const files = new Set(open.map(([file]) => file));

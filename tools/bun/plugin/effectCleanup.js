@@ -9,7 +9,9 @@ const nameOf = (callee) => (callee.type === 'MemberExpression' ? callee.property
 
 const begins = ({ callee }) => {
   const name = nameOf(callee);
-  if (name === 'addEventListener') return callee.type !== 'MemberExpression' || LASTING.has(callee.object.name);
+  if (name === 'addEventListener') {
+    return callee.type !== 'MemberExpression' || LASTING.has(callee.object.name);
+  }
   return name === 'setInterval' || name === 'observe';
 };
 
@@ -28,7 +30,11 @@ export default {
     };
     const leave = () => {
       const { isEffect, begun, returns } = around.pop();
-      if (isEffect && !returns) for (const node of begun) context.report({ node, messageId: 'kept' });
+      if (isEffect && !returns) {
+        for (const node of begun) {
+          context.report({ node, messageId: 'kept' });
+        }
+      }
     };
     return {
       ArrowFunctionExpression: enter,
@@ -38,10 +44,14 @@ export default {
       'FunctionExpression:exit': leave,
       'FunctionDeclaration:exit': leave,
       ReturnStatement: ({ argument }) => {
-        if (argument && around.length > 0) around.at(-1).returns = true;
+        if (argument && around.length > 0) {
+          around.at(-1).returns = true;
+        }
       },
       CallExpression: (node) => {
-        if (begins(node) && !endsItself(node)) around.at(-1)?.begun.push(node);
+        if (begins(node) && !endsItself(node)) {
+          around.at(-1)?.begun.push(node);
+        }
       },
     };
   },

@@ -10,7 +10,8 @@ import type { Pack } from '../engine/types';
 export const ruleCount = async (packs: Pack[]): Promise<number> => {
   const root = mkdtempSync(join(tmpdir(), 'tenets-rules-'));
   try {
-    return (await rulesOf(projectOf({ ...madeUp({}), root }, { packs }))).length;
+    const rules = await rulesOf(projectOf({ ...madeUp({}), root }, { packs }));
+    return rules.length;
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

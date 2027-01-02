@@ -16,14 +16,20 @@ const MERGED = 'knip.ts';
 /** The project's own settings, as code that gives them: what a file says, or what it exports. */
 const ownSettings = ({ read }: Project['repo']): string | undefined => {
   const name = SETTINGS.find((file) => read(file) !== null);
-  if (name?.includes('.json') === true) return `const own = ${JSON.stringify(parseLoose(read(name) ?? ''))};`;
-  if (name !== undefined) return `import given from '../../${name}';\nconst own = typeof given === 'function' ? await given({}) : given;`;
-  const said = fieldsOf(parseLoose(read('package.json') ?? '{}'))['knip'];
+  if (name?.includes('.json') === true) {
+    return `const own = ${JSON.stringify(parseLoose(read(name) ?? ''))};`;
+  }
+  if (name !== undefined) {
+    return `import given from '../../${name}';\nconst own = typeof given === 'function' ? await given({}) : given;`;
+  }
+  const said = fieldsOf(parseLoose(read('package.json') ?? '{}')).knip;
   return said === undefined ? undefined : `const own = ${JSON.stringify(said)};`;
 };
 
 const textsIn = (value: unknown): string[] => {
-  if (typeof value === 'string') return [value];
+  if (typeof value === 'string') {
+    return [value];
+  }
   return typeof value === 'object' && value !== null ? Object.values(value).flatMap(textsIn) : [];
 };
 
@@ -72,11 +78,17 @@ const SAID: Record<string, (name: string) => string> = {
   unresolved: (name) => `imports ${name}, which is not there`,
 };
 
-type Item = { name: string; line?: number };
+interface Item {
+  name: string;
+  line?: number;
+}
 /** Knip 5 gives the enums as an object, and the files nobody uses beside the issues. A project with its own Knip has that one run. */
 type Kind = (Item | Item[])[] | Record<string, Item[]>;
 type Issue = { file: string } & Record<string, Kind | string>;
-type Report = { files?: string[]; issues: Issue[] };
+interface Report {
+  files?: string[];
+  issues: Issue[];
+}
 
 const itemsOf = (items: Kind | string): Item[] => (typeof items === 'string' ? [] : Object.values(items).flat());
 
@@ -91,7 +103,9 @@ const findingsOf = ({ file, ...kinds }: Issue): Finding[] =>
 
 const reportIn = (said: string): Finding[] => {
   const line = said.split('\n').find((one) => /^\{"(?:files|issues)"/.test(one));
-  if (line === undefined) return [];
+  if (line === undefined) {
+    return [];
+  }
   // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the part of Knip's report that is read.
   const { files = [], issues } = JSON.parse(line) as Report;
   return [...files.map((file) => ({ file, says: 'nothing uses this file' })), ...issues.flatMap(findingsOf)];

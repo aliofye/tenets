@@ -15,16 +15,23 @@ import { linkSkills } from './skills';
 /** Makes the folder a git repo of its own, as the hooks and the checks need. */
 const inGit = (root: string) => {
   const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: root, encoding: 'utf8' });
-  if (top.status !== 0) run(['git', 'init', '-q'], root);
-  else if (top.stdout.trim() !== realpathSync(root)) throw new Error(`${root} is inside another git repo: run this at its top`);
+  if (top.status !== 0) {
+    run(['git', 'init', '-q'], root);
+  } else if (top.stdout.trim() !== realpathSync(root)) {
+    throw new Error(`${root} is inside another git repo: run this at its top`);
+  }
 };
 
 /** Copies a folder of `.txt` files into a new project, without that ending, unless it has one by that name. */
 const copyMissing = (from: string, root: string) => {
-  if (!existsSync(from)) return;
+  if (!existsSync(from)) {
+    return;
+  }
   for (const file of readdirSync(from, { recursive: true, encoding: 'utf8' }).filter((one) => one.endsWith('.txt'))) {
     const target = join(root, file.replace(/\.txt$/, ''));
-    if (existsSync(target)) continue;
+    if (existsSync(target)) {
+      continue;
+    }
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, readFileSync(join(from, file)));
   }
@@ -32,9 +39,15 @@ const copyMissing = (from: string, root: string) => {
 
 /** What only a new project gets: files to begin with, and the settings and packages of its tools. */
 const begin = ({ packs, tools, repo: { root } }: Project) => {
-  for (const { directory } of packs) if (directory !== undefined) copyMissing(join(directory, 'files'), root);
+  for (const { directory } of packs) {
+    if (directory !== undefined) {
+      copyMissing(join(directory, 'files'), root);
+    }
+  }
   startPackage(root);
-  for (const tool of tools) tool.begin?.(root);
+  for (const tool of tools) {
+    tool.begin?.(root);
+  }
 };
 
 /** Brings everything Tenets has in a project up to this version: guides, skills, hooks, and the settings its tools run by. Answers with the files where someone changed its part, which stay as they are. */
@@ -42,23 +55,26 @@ export const link = (project: Project): string[] => {
   const { root } = project.repo;
   writeGuides(project);
   linkSkills(root, project.packs);
-  for (const tool of project.tools) tool.configure?.(project);
+  for (const tool of project.tools) {
+    tool.configure?.(project);
+  }
   return [...tellAgents(project), ...refreshHooks(root)];
 };
 
 /** The name a pack is imported by: `react-web`, or `reactWeb`. */
-const importName = (name: string): string => name.replaceAll(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
+const importName = (name: string): string => name.replaceAll(/-(?<letter>\w)/g, (_, letter: string) => letter.toUpperCase());
 
 /** The packs of these names. */
 export const packsNamed = (names: string[]): Pack[] =>
   names.map((name) => {
     const make = PACKS[importName(name)];
-    if (!make)
+    if (!make) {
       throw new Error(
         `Tenets has no pack "${name}". It has ${Object.values(PACKS)
           .map((one) => one().name)
           .join(', ')}.`,
       );
+    }
     return make();
   });
 
@@ -71,6 +87,16 @@ export const unlisted = (read: Repo['read'], packs: Pack[]): Pack[] =>
 /** The project with these packs, before its tenets.config.ts can be read: that needs Tenets installed. */
 const plannedProject = (root: string, packs: Pack[]) => projectOf(diskOf(root), { packs }, ALWAYS);
 
+/** A new project needs an empty folder, and one that is there already a package.json. */
+const refuseUnfit = (root: string, asked: string[], fresh: boolean) => {
+  if (fresh && readdirSync(root).some((file) => file !== '.git')) {
+    throw new Error(`${root} has files in it already: go there and run \`tenets add ${asked.join(' ')}\``);
+  }
+  if (!fresh && !existsSync(join(root, 'package.json'))) {
+    throw new Error(`${root} has no package.json: make one first, as \`bun init\` does`);
+  }
+};
+
 /**
  * Gives the project in `root` what these packs bring. In one that is there already, no file or setting of its own changes, but
  * for its package.json, which names Tenets, and AGENTS.md and CLAUDE.md, which get a part. Answers with the hooks it has of its own.
@@ -78,20 +104,22 @@ const plannedProject = (root: string, packs: Pack[]) => projectOf(diskOf(root), 
 export const plant = async (root: string, asked: string[], fresh: boolean): Promise<string[]> => {
   const named = packsNamed(asked);
   mkdirSync(root, { recursive: true });
-  if (fresh && readdirSync(root).some((file) => file !== '.git'))
-    throw new Error(`${root} has files in it already: go there and run \`tenets add ${asked.join(' ')}\``);
-  if (!fresh && !existsSync(join(root, 'package.json'))) throw new Error(`${root} has no package.json: make one first, as \`bun init\` does`);
+  refuseUnfit(root, asked, fresh);
   installerOf(root);
   inGit(root);
   const found = fresh ? [] : unlisted(diskOf(root).read, withNeeds(named));
-  if (found.length > 0) console.log(`This project uses ${found.map(({ name }) => name).join(' and ')} too, so those come along`);
+  if (found.length > 0) {
+    console.log(`This project uses ${found.map(({ name }) => name).join(' and ')} too, so those come along`);
+  }
   const packs = [...named, ...found];
   addToConfig(
     root,
     packs.map(({ name }) => importName(name)),
   );
   const planned = plannedProject(root, packs);
-  if (fresh) begin(planned);
+  if (fresh) {
+    begin(planned);
+  }
   const tools = fresh ? planned.tools : [];
   addScripts(root, tools);
   const kept = addHooks(root);

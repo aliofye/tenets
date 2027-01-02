@@ -1,4 +1,5 @@
-import { type Call, callsTo, withoutComments } from '../../checks';
+import { callsTo, withoutComments } from '../../checks';
+import type { Call } from '../../checks';
 
 /** `fetch(url) {` and `fetch(url): void` say what a function of that name is, and call nothing. */
 const isDefinition = ({ after }: Call): boolean => /^(?:\s*\{|:)/.test(after);

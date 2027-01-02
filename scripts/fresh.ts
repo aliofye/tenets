@@ -15,15 +15,19 @@ const SAMPLES = ['bun', 'run', 'test', 'packs', 'tools'];
 
 const newest = async (name: string): Promise<[string, string]> => {
   const response = await fetch(`https://registry.npmjs.org/${name}/latest`);
-  if (!response.ok) throw new Error(`npm did not say what the newest ${name} is: ${response.status}`);
+  if (!response.ok) {
+    throw new Error(`npm did not say what the newest ${name} is: ${response.status}`);
+  }
   const { version } = fieldsOf(await response.json());
-  if (typeof version !== 'string') throw new Error(`npm named no version of ${name}`);
+  if (typeof version !== 'string') {
+    throw new TypeError(`npm named no version of ${name}`);
+  }
   return [name, version];
 };
 
 /** What is wrong with Tenets as it is now, or nothing. */
 const problems = async (commands: string[][]): Promise<string> => {
-  const results = await Promise.all(commands.map((command) => runTool(command, process.cwd())));
+  const results = await Promise.all(commands.map(async (command) => runTool(command, process.cwd())));
   return results.flatMap(({ ok, said }) => (ok ? [] : [said])).join('\n\n');
 };
 
@@ -31,14 +35,20 @@ const problems = async (commands: string[][]): Promise<string> => {
 const freshen = async (packages: string[]): Promise<boolean> => {
   const before = FILES.map((file) => ({ file, text: readFileSync(file, 'utf8') }));
   const { text, changes } = bump(before[0]?.text ?? '', Object.fromEntries(await Promise.all(packages.map(newest))));
-  if (changes.length === 0) return true;
+  if (changes.length === 0) {
+    return true;
+  }
   writeFileSync('package.json', text);
   const installed = await runTool(['bun', 'install'], process.cwd());
   const wrong = installed.ok ? await problems([QUICK, SAMPLES]) : installed.said;
   console.log(`${wrong ? '✗' : '✓'} ${changes.join(', ')}`);
-  if (!wrong) return true;
+  if (!wrong) {
+    return true;
+  }
   console.log(`\n${wrong.replaceAll(/^/gm, '    ')}\n`);
-  for (const { file, text: was } of before) writeFileSync(file, was);
+  for (const { file, text: was } of before) {
+    writeFileSync(file, was);
+  }
   await runTool(['bun', 'install'], process.cwd());
   return false;
 };
@@ -52,4 +62,6 @@ const TYPES = ['@types/node', '@types/bun'];
 const all = await [...tools, TYPES].reduce<Promise<boolean[]>>(async (before, packages) => [...(await before), await freshen(packages)], Promise.resolve([]));
 const wrong = await problems([['bun', 'cli.ts', 'check']]);
 console.log(wrong || (all.every(Boolean) ? '\nEverything is at its newest, and every check holds' : '\nThe rest is at its newest, and every check holds'));
-if (wrong || all.includes(false)) process.exitCode = 1;
+if (wrong || all.includes(false)) {
+  process.exitCode = 1;
+}

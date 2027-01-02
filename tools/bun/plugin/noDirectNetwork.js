@@ -10,10 +10,14 @@ export default {
     const nameOf = (node) => globalName(context.sourceCode.getScope(node), node.callee) ?? '';
     return {
       CallExpression: (node) => {
-        if (nameOf(node) === 'fetch') context.report({ node, messageId: 'direct' });
+        if (nameOf(node) === 'fetch') {
+          context.report({ node, messageId: 'direct' });
+        }
       },
       NewExpression: (node) => {
-        if (OPENS.test(nameOf(node))) context.report({ node, messageId: 'direct' });
+        if (OPENS.test(nameOf(node))) {
+          context.report({ node, messageId: 'direct' });
+        }
       },
     };
   },

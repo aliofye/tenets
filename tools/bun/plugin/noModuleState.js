@@ -8,8 +8,12 @@ import { ARRAY_CHANGES, bare, COLLECTION_CHANGES, methodOf, pathOf, targetsOf, v
 const startOf = (scope, name) => {
   const variable = variableOf(scope, name);
   const [found] = variable?.defs ?? [];
-  if (!found || !['module', 'global'].includes(variable.scope.type)) return undefined;
-  if (found.type === 'ClassName') return { value: found.node };
+  if (!found || !['module', 'global'].includes(variable.scope.type)) {
+    return undefined;
+  }
+  if (found.type === 'ClassName') {
+    return { value: found.node };
+  }
   return found.type === 'Variable' ? { value: bare(found.node.init) } : undefined;
 };
 
@@ -17,7 +21,9 @@ const keyOf = ({ key }) => key?.name ?? key?.value;
 
 /** What an object or a class of the module's own has under a name. */
 const partOf = (value, name) => {
-  if (value?.type === 'ObjectExpression') return bare(value.properties.find((one) => keyOf(one) === name)?.value);
+  if (value?.type === 'ObjectExpression') {
+    return bare(value.properties.find((one) => keyOf(one) === name)?.value);
+  }
   return value?.type === 'ClassDeclaration' ? bare(value.body.body.find((one) => one.static && keyOf(one) === name)?.value) : undefined;
 };
 
@@ -39,25 +45,40 @@ export default {
     const look = (node, target, isState) => {
       const { root, path } = pathOf(target);
       const isInside = context.sourceCode.getAncestors(node).some((one) => FUNCTION.test(one.type) && !runsAtOnce(one));
-      if (root.type !== 'Identifier' || !isInside) return;
+      if (root.type !== 'Identifier' || !isInside) {
+        return;
+      }
       const start = startOf(context.sourceCode.getScope(node), root.name);
-      if (start && isState(start.value, path)) context.report({ node, messageId: 'shared', data: { name: root.name } });
+      if (start && isState(start.value, path)) {
+        context.report({ node, messageId: 'shared', data: { name: root.name } });
+      }
     };
     // A name given a new value is state whatever it held.
-    const assigned = (node, target) => look(node, target, (value, path) => path.length === 0 || isOwn(value));
+    const assigned = (node, target) => {
+      look(node, target, (value, path) => path.length === 0 || isOwn(value));
+    };
     return {
       AssignmentExpression: (node) => {
-        for (const target of targetsOf(node.left)) assigned(node, target);
+        for (const target of targetsOf(node.left)) {
+          assigned(node, target);
+        }
       },
-      UpdateExpression: (node) => assigned(node, node.argument),
+      UpdateExpression: (node) => {
+        assigned(node, node.argument);
+      },
       UnaryExpression: (node) => {
-        if (node.operator === 'delete') assigned(node, node.argument);
+        if (node.operator === 'delete') {
+          assigned(node, node.argument);
+        }
       },
       CallExpression: (node) => {
         const method = methodOf(node);
-        if (method === 'assign' && bare(node.callee).object.name === 'Object' && node.arguments[0]) look(node, node.arguments[0], isOwn);
-        if (ARRAY_CHANGES.has(method) || COLLECTION_CHANGES.has(method))
+        if (method === 'assign' && bare(node.callee).object.name === 'Object' && node.arguments[0]) {
+          look(node, node.arguments[0], isOwn);
+        }
+        if (ARRAY_CHANGES.has(method) || COLLECTION_CHANGES.has(method)) {
           look(node, bare(node.callee).object, (value, path) => isCollection(path.reduce((at, name) => partOf(at, name), value)));
+        }
       },
     };
   },

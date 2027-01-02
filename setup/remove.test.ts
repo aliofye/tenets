@@ -10,7 +10,9 @@ import { addScripts, run } from './install';
 import { remove } from './remove';
 
 const home = mkdtempSync(join(tmpdir(), 'tenets-remove-'));
-afterAll(() => rmSync(home, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(home, { recursive: true, force: true });
+});
 
 const PACKAGE = '{ "name": "ours", "scripts": { "own": "tenets check && ours" } }\n';
 
@@ -55,7 +57,9 @@ it('leaves a project as it was before Tenets came', () => {
 it('changes nothing while git does not have the config, unless told to', () => {
   const { root, git, read, write } = projectWithTenets();
   const before = git('status', '--porcelain');
-  expect(() => remove(root, false)).toThrow('tenets.config.ts would be gone for good');
+  expect(() => {
+    remove(root, false);
+  }).toThrow('tenets.config.ts would be gone for good');
   expect(git('status', '--porcelain')).toBe(before);
   write('.githooks/pre-push', read('.githooks/pre-push').replace('tenets check', 'tenets check --quick'));
   remove(root, true);
@@ -68,14 +72,18 @@ it('stops first when an install would fail after, or git ignores the config', ()
     write('package.json', `{ "scripts": { "guide": "tenets guide", "prepare": "${script}" } }\n`);
     git('add', '-A');
     git('commit', '-qm', 'with Tenets');
-    expect(() => remove(root, false)).toThrow('take the call to it out of prepare');
+    expect(() => {
+      remove(root, false);
+    }).toThrow('take the call to it out of prepare');
   }
   write('package.json', PACKAGE);
   git('rm', '-q', '--cached', 'tenets.config.ts');
   write('.gitignore', 'node_modules\nbun.lock\ntenets.config.ts\n');
   git('add', '-A');
   git('commit', '-qm', 'ignore it');
-  expect(() => remove(root, false)).toThrow('tenets.config.ts would be gone for good');
+  expect(() => {
+    remove(root, false);
+  }).toThrow('tenets.config.ts would be gone for good');
   expect(read('tenets.config.ts')).toContain('export default');
 });
 

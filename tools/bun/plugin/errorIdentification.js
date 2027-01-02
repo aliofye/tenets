@@ -6,11 +6,17 @@ export default {
   create: (context) => ({
     JSXOpeningElement: (node) => {
       // A component may tie the message to its field by itself.
-      if (!/^[a-z]/.test(node.name.name ?? '')) return;
+      if (!/^[a-z]/.test(node.name.name ?? '')) {
+        return;
+      }
       const names = node.attributes.map((attribute) => (attribute.type === 'JSXSpreadAttribute' ? '...' : attribute.name.name));
-      if (!names.includes('aria-invalid') || names.some((name) => ['...', 'aria-describedby', 'aria-errormessage'].includes(name))) return;
+      if (!names.includes('aria-invalid') || names.some((name) => ['...', 'aria-describedby', 'aria-errormessage'].includes(name))) {
+        return;
+      }
       const invalid = node.attributes[names.indexOf('aria-invalid')];
-      if (invalid.value?.expression?.value === false || invalid.value?.value === 'false') return;
+      if (invalid.value?.expression?.value === false || invalid.value?.value === 'false') {
+        return;
+      }
       context.report({ node: invalid, messageId: 'unsaid' });
     },
   }),

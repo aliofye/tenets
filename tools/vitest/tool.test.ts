@@ -9,7 +9,9 @@ import { runTool } from '../../engine/runTool';
 import { testing } from '../../packs';
 
 const ROOT = realpathSync(mkdtempSync(join(tmpdir(), 'tenets-vitest-')));
-afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(ROOT, { recursive: true, force: true });
+});
 // It installs the real one, which takes the network the first time.
 setDefaultTimeout(120_000);
 
@@ -26,10 +28,12 @@ const FILES = {
 
 it('runs the tests of a project that has Vitest with it: all, those of a change, and against bugs', async () => {
   mkdirSync(ROOT, { recursive: true });
-  for (const [name, text] of Object.entries(FILES)) writeFileSync(join(ROOT, name), text);
+  for (const [name, text] of Object.entries(FILES)) {
+    writeFileSync(join(ROOT, name), text);
+  }
   const installed = await runTool(['bun', 'add', '-d', 'vitest@4'], ROOT);
   expect(installed.ok).toBe(true);
-  const git = (...args: string[]) => runTool(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], ROOT);
+  const git = async (...args: string[]) => runTool(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], ROOT);
   await git('init', '-q');
   await git('add', '.');
   await git('commit', '-qm', 'one');

@@ -30,7 +30,9 @@ it("keeps a skill of the project's own by the same name", () => {
 
 it('takes out its own links and no other, also where the folder is a link to somewhere else', () => {
   const { root, read } = project();
-  for (const folder of ['skills', '.claude']) mkdirSync(join(root, folder));
+  for (const folder of ['skills', '.claude']) {
+    mkdirSync(join(root, folder));
+  }
   symlinkSync('../skills', join(root, '.claude/skills'));
   // One that leads to a skill nobody wrote yet.
   symlinkSync('../.agents/skills/later', join(root, 'skills/later'));

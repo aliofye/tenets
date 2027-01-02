@@ -5,8 +5,12 @@ const isComponent = (name) => /^[A-Z][a-z\d]/.test(name ?? '');
 
 /** The name a function goes by, through `memo(…)` and `forwardRef(…)` too. */
 const nameOf = (node) => {
-  if (node.id) return node.id.name;
-  if (node.parent?.type === 'CallExpression') return nameOf(node.parent);
+  if (node.id) {
+    return node.id.name;
+  }
+  if (node.parent?.type === 'CallExpression') {
+    return nameOf(node.parent);
+  }
   return node.parent?.type === 'VariableDeclarator' ? node.parent.id.name : undefined;
 };
 
@@ -16,9 +20,13 @@ export default {
     CallExpression: (node) => {
       const { callee } = node;
       const name = callee.type === 'MemberExpression' ? callee.property.name : callee.name;
-      if (!/^use(?:Layout)?Effect$/.test(name ?? '')) return;
+      if (!/^use(?:Layout)?Effect$/.test(name ?? '')) {
+        return;
+      }
       const around = context.sourceCode.getAncestors(node).findLast(({ type }) => /Function/.test(type));
-      if (around && isComponent(nameOf(around))) context.report({ node, messageId: 'inside' });
+      if (around && isComponent(nameOf(around))) {
+        context.report({ node, messageId: 'inside' });
+      }
     },
   }),
 };

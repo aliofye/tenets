@@ -28,6 +28,8 @@ it('never touches a file the project has', () => {
 
 it('knows every helper there is, and names them for one it does not know', () => {
   const helpers = [...new Set(readdirSync(join(import.meta.dirname, '../helpers')).map((file) => file.split('.')[0] ?? ''))];
-  for (const name of helpers) expect(helperList()).toContain(`  ${name} `);
+  for (const name of helpers) {
+    expect(helperList()).toContain(`  ${name} `);
+  }
   expect(() => copyHelper(project(), 'magic', 'src')).toThrow('There is no helper "magic". There are:\n  serial');
 });

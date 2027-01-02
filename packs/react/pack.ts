@@ -1,6 +1,7 @@
 import { lint } from '../../checks';
 import type { Pack, Tenet } from '../../engine/types';
 import { typescript } from '../typescript/pack';
+import { elementTenets } from './elementTenets';
 import { hookTenets } from './hookTenets';
 
 /** What a framework reads from a route's own file, beside its component: React Router's route module, and the pages of Next.js, Expo Router and TanStack Router. */
@@ -56,6 +57,7 @@ const tenets: Tenet[] = [
     },
   },
   ...hookTenets,
+  ...elementTenets,
   {
     id: 'react/ui-states',
     says: 'Every screen has its loading, empty, error, partial and ideal state',

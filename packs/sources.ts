@@ -29,3 +29,6 @@ export const cwe = (id: number, name: string): Source => ({ name: `CWE-${id}, ${
 /** What a success criterion of WCAG 2.2 asks for, and why. */
 export const wcag = (name: string, page: string): Source => ({ name: `WCAG 2.2, ${name}`, url: `https://www.w3.org/WAI/WCAG22/Understanding/${page}.html` });
 export const twelveFactor = (name: string, page: string): Source => ({ name: `The Twelve-Factor App, ${name}`, url: `https://12factor.net/${page}` });
+
+/** Each of these lint rules, on as the linter has it. */
+export const allOn = (...rules: string[]): Record<string, unknown> => Object.fromEntries(rules.map((rule) => [rule, 'error']));

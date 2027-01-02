@@ -2,7 +2,7 @@
  * What a version changed in the settings of a project that uses Tenets, which an update then does there. Only names Tenets
  * gave: what a project calls its own files and folders is no business of an update.
  */
-type Migration = {
+interface Migration {
   version: string;
   /** Packs that are gone, by the name they were imported by, with every rule about them. */
   packs?: string[];
@@ -22,7 +22,7 @@ type Migration = {
   added?: string[];
   /** Whether a CLAUDE.md of the project's own now gets a part that has Claude Code read AGENTS.md. */
   tellsClaude?: boolean;
-};
+}
 
 /** What an older version had an install run. */
 export const OLD_PREPARES = ['tenets link', 'tenets link; git config core.hooksPath .githooks 2>/dev/null || true'];

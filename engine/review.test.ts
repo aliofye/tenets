@@ -56,15 +56,16 @@ it('asks about a file that is gone, and where what finds files finds none', () =
 it('tells the agent what to read, for what, and how to finish', () => {
   const project = projectOf(madeUp({ 'site/a.ts': '' }), config);
   const text = briefOf(project, 'abcdef0123456789', questionsFor(project, { 'site/a.ts': [''] }));
-  for (const part of ['REVIEW YOUR CHANGE', 'git diff abcdef012345', 'tenets review --done', '**Pages in site/.**', '[own/page]', 'Look at: site/a.ts'])
+  for (const part of ['REVIEW YOUR CHANGE', 'git diff abcdef012345', 'tenets review --done', '**Pages in site/.**', '[own/page]', 'Look at: site/a.ts']) {
     expect(text).toContain(part);
+  }
 });
 
 it('has the reviewer judge what a check found and cannot be sure of, under its tenet', () => {
   const project = projectOf(madeUp({ 'site/a.ts': '' }), config);
   const doubt = (id: string, file?: string) => ({
     tenet: project.tenets.find((one) => one.id === id)!,
-    findings: [{ ...(file && { file, line: 3 }), says: `${id} says` }],
+    findings: [{ ...(file !== undefined && { file, line: 3 }), says: `${id} says` }],
   });
   const questions = withDoubts(questionsFor(project, { 'site/a.ts': [''] }), [doubt('own/page', 'site/a.ts'), doubt('own/checked')]);
   const text = briefOf(project, 'abcdef0123456789', questions);
@@ -75,11 +76,15 @@ it('has the reviewer judge what a check found and cannot be sure of, under its t
 });
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'tenets-review-')));
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(root, { recursive: true, force: true });
+});
 
 it('asks no more about a file that was reviewed, until it changes again', () => {
   const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: root, stdio: 'pipe' });
-  const write = (file: string, text: string) => writeFileSync(join(root, file), text);
+  const write = (file: string, text: string) => {
+    writeFileSync(join(root, file), text);
+  };
   const open = () => openReview(projectOf(diskOf(root), config))?.questions.flatMap(({ files }) => files);
   git('init', '-q');
   write('.gitignore', 'node_modules\n');

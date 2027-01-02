@@ -3,5 +3,7 @@
  * the whole server, so the server never drops one with `void` (the no-void lint rule).
  */
 export const inBackground = (what: string, work: Promise<unknown>): void => {
-  work.catch((error: unknown) => console.warn(`${what} failed:`, error instanceof Error ? error.message : error));
+  work.catch((error: unknown) => {
+    console.warn(`${what} failed:`, error instanceof Error ? error.message : error);
+  });
 };

@@ -50,25 +50,37 @@ const brokenIn = (root: string): string[] => {
 /** What someone has to know or do after: where a part of Tenets is theirs, and what still speaks of it. */
 const told = (root: string, changed: string[]) => {
   console.log('Tenets is out of this project. Look at the change, and commit it');
-  if (changed.length > 0) console.log(`\nIts part of these was changed here, so it stays. Take it out yourself: ${changed.join(', ')}`);
+  if (changed.length > 0) {
+    console.log(`\nIts part of these was changed here, so it stays. Take it out yourself: ${changed.join(', ')}`);
+  }
   const mentions = git(root, ['grep', '--untracked', '-nIE', MENTIONS, '--', '.', ':!*.lock', ':!*lock.json', ':!*lock.yaml', ':!CHANGELOG*']);
-  if (mentions) console.log(`\nThese still name it, and are yours:\n${mentions.replaceAll(/^/gm, '  ')}`);
+  if (mentions) {
+    console.log(`\nThese still name it, and are yours:\n${mentions.replaceAll(/^/gm, '  ')}`);
+  }
 };
 
 /** Takes Tenets out of a project, and leaves what the project made its own. Nothing of the config is read, so it also works when that is broken. */
 export const remove = (root: string, isForced: boolean) => {
-  if (!existsSync(join(root, CONFIG))) throw new Error('There is no tenets.config.ts here: run this at the top of a project that has Tenets');
+  if (!existsSync(join(root, CONFIG))) {
+    throw new Error('There is no tenets.config.ts here: run this at the top of a project that has Tenets');
+  }
   const lost = isForced ? [] : unsaved(root);
-  if (lost.length > 0)
+  if (lost.length > 0) {
     throw new Error(`${lost.join(' and ')} would be gone for good, as git does not have it as it is now. Commit it first, or run \`tenets remove --force\``);
+  }
   const broken = brokenIn(root);
-  if (broken.length > 0)
+  if (broken.length > 0) {
     throw new Error(`An install would fail without Tenets: take the call to it out of ${broken.join(' and ')} in package.json, and run this again`);
+  }
   installerOf(root);
   const changed = [...untellAgents(root), ...removeHooks(root)];
   unlinkSkills(root);
-  for (const file of [CONFIG, BASELINE, MADE]) rmSync(join(root, file), { recursive: true, force: true });
+  for (const file of [CONFIG, BASELINE, MADE]) {
+    rmSync(join(root, file), { recursive: true, force: true });
+  }
   const isNamed = removePackage(root);
   told(root, changed);
-  if (isNamed) installPackages(root);
+  if (isNamed) {
+    installPackages(root);
+  }
 };

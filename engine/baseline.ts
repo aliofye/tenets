@@ -14,14 +14,18 @@ export const BASELINE = 'tenets.baseline.json';
 
 export const readBaseline = (root: string): Baseline | null => {
   const file = join(root, BASELINE);
-  if (!existsSync(file)) return null;
+  if (!existsSync(file)) {
+    return null;
+  }
   return Object.fromEntries(Object.entries(fieldsIn(readFileSync(file, 'utf8'))).map(([id, files]) => [id, countsOf(files)]));
 };
 
 const inOrder = <Value>(record: Record<string, Value>): Record<string, Value> =>
   Object.fromEntries(Object.entries(record).toSorted(([one], [two]) => (one < two ? -1 : 1)));
 
-export const writeBaseline = (root: string, baseline: Baseline) => writeFileSync(join(root, BASELINE), `${JSON.stringify(inOrder(baseline), null, 2)}\n`);
+export const writeBaseline = (root: string, baseline: Baseline) => {
+  writeFileSync(join(root, BASELINE), `${JSON.stringify(inOrder(baseline), null, 2)}\n`);
+};
 
 /** How often each file breaks a tenet. */
 const counted = (findings: Finding[]): Record<string, number> => {
@@ -44,7 +48,9 @@ export const beyond = (findings: Finding[], allowed: Record<string, number> = {}
 export const nextBaseline = (before: Baseline | null, found: Record<string, Finding[]>, asked: string[]): Baseline => {
   const entries = Object.entries(found).map(([id, findings]) => {
     const now = counted(findings);
-    if (before === null || asked.includes(id)) return [id, now] as const;
+    if (before === null || asked.includes(id)) {
+      return [id, now] as const;
+    }
     const kept = Object.entries(before[id] ?? {}).map(([file, count]) => [file, Math.min(count, now[file] ?? 0)] as const);
     return [id, Object.fromEntries(kept.filter(([, count]) => count > 0))] as const;
   });

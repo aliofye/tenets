@@ -7,7 +7,9 @@ const noLet = {
   },
   create: (context) => ({
     VariableDeclaration: (node) => {
-      if (node.kind === 'let' || node.kind === 'var') context.report({ node, messageId: 'let' });
+      if (node.kind === 'let' || node.kind === 'var') {
+        context.report({ node, messageId: 'let' });
+      }
     },
   }),
 };

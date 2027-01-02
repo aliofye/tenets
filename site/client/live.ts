@@ -2,9 +2,11 @@ import { checksOf } from '../../engine/check';
 import { projectOf } from '../../engine/project';
 import { madeUp } from '../../engine/repo';
 import type { Finding } from '../../engine/types';
+import { inBackground } from '../../helpers/background';
 import { architecture, git, hono, reactWeb, structure } from '../../packs';
 import { find, findAll } from './dom';
-import { TRIES, type Try } from './tries';
+import { TRIES } from './tries';
+import type { Try } from './tries';
 
 const packs = [architecture(), git(), structure(), reactWeb(), hono()];
 const { tenets } = projectOf(madeUp({}), { packs });
@@ -12,7 +14,9 @@ const { tenets } = projectOf(madeUp({}), { packs });
 /** What the tenet's own checks find in this text: the same code that runs on a commit. */
 export const findingsIn = async ({ tenet: id, file }: Try, text: string): Promise<{ findings: Finding[] }> => {
   const tenet = tenets.find((one) => one.id === id);
-  if (!tenet) throw new Error(`There is no tenet ${id}`);
+  if (!tenet) {
+    throw new Error(`There is no tenet ${id}`);
+  }
   const { repo } = projectOf(madeUp({ [file]: text }), { packs });
   const found = await Promise.all(checksOf(tenet).map(async ({ finds }) => finds(repo)));
   return { findings: found.flat() };
@@ -40,21 +44,28 @@ export const startLive = () => {
   const chosen = () => TRIES[tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true')];
   const write = async (text?: string) => {
     const tried = chosen();
-    if (!tried) return;
-    if (text !== undefined) editor.value = text;
+    if (!tried) {
+      return;
+    }
+    if (text !== undefined) {
+      editor.value = text;
+    }
     find('#code-file').textContent = tried.file === 'COMMIT_MSG' ? 'git commit' : tried.file;
     await show(tried, editor.value);
   };
-  for (const [index, tab] of tabs.entries())
+  for (const [index, tab] of tabs.entries()) {
     tab.addEventListener('click', () => {
-      for (const other of tabs) other.setAttribute('aria-selected', String(other === tab));
-      void write(TRIES[index]?.wrong);
+      for (const other of tabs) {
+        other.setAttribute('aria-selected', String(other === tab));
+      }
+      inBackground('The check', write(TRIES[index]?.wrong));
     });
+  }
   editor.addEventListener('input', () => {
-    void write();
+    inBackground('The check', write());
   });
   find('#code-fix').addEventListener('click', () => {
-    void write(find('#verdict').dataset.broken === 'true' ? chosen()?.right : chosen()?.wrong);
+    inBackground('The check', write(find('#verdict').dataset.broken === 'true' ? chosen()?.right : chosen()?.wrong));
   });
-  void write();
+  inBackground('The check', write());
 };

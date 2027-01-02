@@ -8,14 +8,18 @@ import { migrate } from './migrate';
 
 const roots: string[] = [];
 afterAll(() => {
-  for (const root of roots) rmSync(root, { recursive: true, force: true });
+  for (const root of roots) {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 /** A project whose last commit uses this version of Tenets. */
 const projectAt = (version: string) => {
   const root = mkdtempSync(join(tmpdir(), 'migrate-'));
   roots.push(root);
-  const write = (file: string, text: string) => writeFileSync(join(root, file), text);
+  const write = (file: string, text: string) => {
+    writeFileSync(join(root, file), text);
+  };
   const packageAt = (tag: string) =>
     JSON.stringify({ scripts: { perf: 'tenets perf', own: 'tenets perf && ours' }, devDependencies: { '@aliofye/tenets': `github:aliofye/tenets#v${tag}` } });
   write('package.json', packageAt(version));

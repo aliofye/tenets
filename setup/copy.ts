@@ -18,7 +18,7 @@ export const helperList = (): string => KNOWN.map(({ name, about }) => `  ${name
 const withParts = (name: string): string[] => {
   const file = join(HELPERS, `${name}.ts`);
   const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
-  return [name, ...[...text.matchAll(/from '\.\/(\w+)'/g)].flatMap(([, part = '']) => withParts(part))];
+  return [name, ...[...text.matchAll(/from '\.\/(?<part>\w+)'/g)].flatMap(([, part = '']) => withParts(part))];
 };
 
 /**
@@ -26,15 +26,21 @@ const withParts = (name: string): string[] => {
  * touches it. A file that is there stays. Answers with the files it wrote and the ones it left.
  */
 export const copyHelper = (root: string, name: string, folder: string | undefined): { wrote: string[]; kept: string[] } => {
-  if (!KNOWN.some((helper) => helper.name === name)) throw new Error(`There is no helper "${name}". There are:\n${helperList()}`);
-  if (folder === undefined) throw new Error(`Say which folder it goes in: \`tenets copy ${name} <folder>\``);
+  if (!KNOWN.some((helper) => helper.name === name)) {
+    throw new Error(`There is no helper "${name}". There are:\n${helperList()}`);
+  }
+  if (folder === undefined) {
+    throw new Error(`Say which folder it goes in: \`tenets copy ${name} <folder>\``);
+  }
   const parts = new Set(withParts(name));
   const files = readdirSync(HELPERS)
     .filter((file) => parts.has(file.split('.')[0] ?? ''))
     .toSorted();
   const [kept, missing] = [true, false].map((isThere) => files.filter((file) => existsSync(join(root, folder, file)) === isThere));
   mkdirSync(join(root, folder), { recursive: true });
-  for (const file of missing ?? []) writeFileSync(join(root, folder, file), readFileSync(join(HELPERS, file)));
+  for (const file of missing ?? []) {
+    writeFileSync(join(root, folder, file), readFileSync(join(HELPERS, file)));
+  }
   const inFolder = (list: string[] = []) => list.map((file) => join(folder, file));
   return { wrote: inFolder(missing), kept: inFolder(kept) };
 };

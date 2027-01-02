@@ -2,13 +2,23 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import type { Finding, Span } from '../../engine/types';
 
-type Place = { line: number; column: number };
-type Mutant = { fileName: string; status: string; replacement?: string; location: { start: Place; end: Place } };
+interface Place {
+  line: number;
+  column: number;
+}
+interface Mutant {
+  fileName: string;
+  status: string;
+  replacement?: string;
+  location: { start: Place; end: Place };
+}
 
 /** As many of the lines, each of which has room for about one bug, as there is time for, spread over all of them. */
 export const sampled = (spans: Span[], most: number): Span[] => {
   const lines = spans.flatMap(({ file, from, to }) => Array.from({ length: to - from + 1 }, (_, index) => ({ file, from: from + index, to: from + index })));
-  if (lines.length <= most) return spans;
+  if (lines.length <= most) {
+    return spans;
+  }
   return lines.filter((_, index) => Math.floor((index * most) / lines.length) !== Math.floor(((index - 1) * most) / lines.length));
 };
 

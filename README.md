@@ -70,7 +70,7 @@ Each brings the ones it builds on, and they fit together in one repo. `bunx tene
 
 ## The presets beneath them
 
-A tenet is a sentence you can remember, and one can stand for many rules. With every pack, more than 300 lint rules are on. Most
+A tenet is a sentence you can remember, and one can stand for many rules. With every pack, more than 500 lint rules are on. Most
 have no tenet of their own, because they come from presets that people already know:
 
 - **Linting:** `bun lint` with its [`correctness`, `suspicious` and `perf`](https://bun.com/docs/lint#turn-on-a-group-of-rules) groups. They hold rules from ESLint, typescript-eslint, React, jsx-a11y, import, unicorn and more. The few that are off say why in the pack.

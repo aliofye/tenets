@@ -2,7 +2,7 @@ import { fileIn } from './paths';
 import type { Project, Repo, Tenet, Where } from './types';
 
 const namesIn = (files: Where): string[] =>
-  (typeof files === 'function' ? [] : files).flatMap((file) => [...file.matchAll(/\{([a-zA-Z]+)\}/g)].map(([, name = '']) => name));
+  (typeof files === 'function' ? [] : files).flatMap((file) => [...file.matchAll(/\{(?<name>[a-zA-Z]+)\}/g)].map(([, name = '']) => name));
 
 /** Whether files are asked for by a folder's name or by what finds them, and the project has none: it has no such part, or keeps it somewhere else. */
 export const isNowhere = (repo: Repo, files: Where = []): boolean =>
@@ -17,7 +17,9 @@ export const byPlace = ({ repo }: Project, tenets: Tenet[]): { here: Tenet[]; no
 /** That a config names folders which nothing reads, since the tenets about them wait for a pack. */
 export const toldWaiting = ({ config, waiting }: Project): string | undefined => {
   const packs = [...new Set(waiting.flatMap(({ withPack = [] }) => withPack))];
-  if (packs.length === 0 || Object.keys(config.folders ?? {}).length === 0) return undefined;
+  if (packs.length === 0 || Object.keys(config.folders ?? {}).length === 0) {
+    return undefined;
+  }
   return `Not checked: ${waiting.length} tenets that go by your \`folders\`. Add \`${packs.join('()` and `')}()\` to \`packs\` in tenets.config.ts to hold to them`;
 };
 
@@ -27,7 +29,9 @@ const findsFiles = ({ check = [] }: Tenet): boolean => [check].flat().every(({ f
 /** That no code here is what some tenets are about, so nobody takes a server Tenets cannot see for one that is right. */
 export const toldUnseen = (nowhere: Tenet[]): string | undefined => {
   const unseen = nowhere.filter(findsFiles);
-  if (unseen.length === 0) return undefined;
+  if (unseen.length === 0) {
+    return undefined;
+  }
   return `Not checked: ${counted(unseen)}, for no code here looks like what they are about: ${unseen.map(({ id }) => id).join(', ')}`;
 };
 
@@ -37,6 +41,8 @@ export const toldNowhere = ({ repo }: Project, nowhere: Tenet[]): string | undef
   const folders = names.flatMap((name) => repo.where([`{${name}}`]).map((path) => ({ name, path }))).filter(({ path }) => !repo.files.some(fileIn([path])));
   // One inside another that is not there says nothing more.
   const outer = folders.filter(({ path }) => !folders.some((other) => path.startsWith(`${other.path}/`)));
-  if (outer.length === 0) return undefined;
+  if (outer.length === 0) {
+    return undefined;
+  }
   return `Not checked: ${counted(nowhere.filter((tenet) => !findsFiles(tenet)))}, for code in ${outer.map(({ name, path }) => `\`${path}\` (${name})`).join(', ')}, which is not here. If you keep it somewhere else, say where under \`folders\` in tenets.config.ts, or \`false\` if you have none`;
 };

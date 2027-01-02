@@ -40,13 +40,19 @@ const holdsCode = (path: string): boolean =>
 
 /** Where a link in the project leads to, in the copy: another package of the project is the copy's own. */
 const targetOf = (path: string, root: string, copy: string): string => {
-  if (!lstatSync(path).isSymbolicLink() || !existsSync(path)) return path;
+  if (!lstatSync(path).isSymbolicLink() || !existsSync(path)) {
+    return path;
+  }
   const inside = relative(root, realpathSync(path));
   return inside.startsWith('..') || isInstalled(inside) ? path : join(copy, inside);
 };
 
 /** Where the copy is made from, and what git named there to bring. */
-type Copying = { root: string; copy: string; named: Set<string> };
+interface Copying {
+  root: string;
+  copy: string;
+  named: Set<string>;
+}
 
 /**
  * Whether a folder is one of its own in the copy, and what is in it brought one by one: one git named, since `dist/` in a
@@ -62,16 +68,25 @@ const isOpened = (path: string, { root, named }: Copying): boolean =>
 const bring = (path: string, copying: Copying) => {
   const { root, copy } = copying;
   const [from, to] = [join(root, path), join(copy, path)];
-  if (path === MADE || !isThere(from)) return;
-  if (isOpened(path, copying)) {
-    mkdirSync(to, { recursive: true });
-    for (const name of readdirSync(from)) bring(join(path, name), copying);
+  if (path === MADE || !isThere(from)) {
     return;
   }
-  if (isThere(to)) return;
+  if (isOpened(path, copying)) {
+    mkdirSync(to, { recursive: true });
+    for (const name of readdirSync(from)) {
+      bring(join(path, name), copying);
+    }
+    return;
+  }
+  if (isThere(to)) {
+    return;
+  }
   mkdirSync(dirname(to), { recursive: true });
-  if (!isInstalled(path) && !isFolder(from) && holdsCode(from)) copyFileSync(from, to, constants.COPYFILE_FICLONE);
-  else symlinkSync(targetOf(from, root, copy), to);
+  if (!isInstalled(path) && !isFolder(from) && holdsCode(from)) {
+    copyFileSync(from, to, constants.COPYFILE_FICLONE);
+  } else {
+    symlinkSync(targetOf(from, root, copy), to);
+  }
 };
 
 /** What git lists of one kind, by path: a link, or a repo within this one. */
@@ -90,7 +105,9 @@ const keepLinks = (git: Git, root: string, copy: string) => {
   for (const path of ofMode(git, '120000').filter((one) => isThere(join(copy, one)))) {
     const to = readlinkSync(join(copy, path));
     const target = resolve(dirname(join(root, path)), to);
-    if (isAbsolute(to) || !relative(root, target).startsWith('..')) continue;
+    if (isAbsolute(to) || !relative(root, target).startsWith('..')) {
+      continue;
+    }
     rmSync(join(copy, path));
     symlinkSync(target, join(copy, path));
   }
@@ -103,7 +120,9 @@ const leftOut = (git: Git, root: string): string[] =>
 /** The commit the new one comes after. Before the first there is none, and an empty one stands in for it. */
 const parentOf = (root: string): string => {
   const { status, stdout } = spawnSync('git', ['rev-parse', '--verify', '-q', 'HEAD'], { cwd: root, encoding: 'utf8' });
-  if (status === 0) return stdout.trim();
+  if (status === 0) {
+    return stdout.trim();
+  }
   const git = gitIn(root);
   const nothing = git('hash-object', '-t', 'tree', '-w', '--stdin').trim();
   return git('-c', 'user.name=tenets', '-c', 'user.email=tenets@localhost', 'commit-tree', nothing, '-m', 'nothing yet').trim();
@@ -120,7 +139,20 @@ const fill = (root: string, git: Git, copy: string) => {
   inCopy('-c', 'checkout.workers=0', 'checkout-index', '-a', '-q');
   keepLinks(git, root, copy);
   const named = new Set(notInGit(git));
-  for (const path of named) bring(path, { root, copy, named });
+  for (const path of named) {
+    bring(path, { root, copy, named });
+  }
+};
+
+/** Whether the copy could be made, and says why when it could not. */
+const isFilled = (root: string, git: Git, copy: string): boolean => {
+  try {
+    fill(root, git, copy);
+    return true;
+  } catch (error) {
+    console.log(`What is staged could not be set apart, so the files on disk are checked: ${error instanceof Error ? error.message : String(error)}`);
+    return false;
+  }
 };
 
 /**
@@ -131,7 +163,9 @@ const fill = (root: string, git: Git, copy: string) => {
 export const withStaged = async (project: string, index: string, use: (copy: string) => Promise<void>): Promise<boolean> => {
   const [root = project, inside = ''] = gitIn(project)('rev-parse', '--show-toplevel', '--show-prefix').split('\n');
   const git = gitIn(root, resolve(root, index));
-  if (!isApart(git) || git('ls-files', '--', join(inside, CONFIG)) === '') return false;
+  if (!isApart(git) || git('ls-files', '--', join(inside, CONFIG)) === '') {
+    return false;
+  }
   const copy = realpathSync(mkdtempSync(join(tmpdir(), 'tenets-commit-')));
   const clean = () => {
     // Links go, and what they lead to stays.
@@ -143,18 +177,19 @@ export const withStaged = async (project: string, index: string, use: (copy: str
     process.exit(130);
   };
   const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
-  for (const signal of signals) process.once(signal, stop);
+  for (const signal of signals) {
+    process.once(signal, stop);
+  }
   try {
-    try {
-      fill(root, git, copy);
-    } catch (error) {
-      console.log(`What is staged could not be set apart, so the files on disk are checked: ${error instanceof Error ? error.message : String(error)}`);
+    if (!isFilled(root, git, copy)) {
       return false;
     }
     await use(resolve(copy, inside));
     return true;
   } finally {
-    for (const signal of signals) process.off(signal, stop);
+    for (const signal of signals) {
+      process.off(signal, stop);
+    }
     clean();
   }
 };

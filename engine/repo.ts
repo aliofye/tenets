@@ -12,7 +12,12 @@ const isTest = fileIn(TESTS);
 /** What is left of a project's code once tests are left out. */
 export const isModule = (file: string): boolean => isCode(file) && !isTest(file);
 
-type About = { folders: Folders; ignores: FilePattern[]; include?: FilePattern[] | undefined; ask: (job: Job, repo: Repo) => Promise<Finding[]> };
+interface About {
+  folders: Folders;
+  ignores: FilePattern[];
+  include?: FilePattern[] | undefined;
+  ask: (job: Job, repo: Repo) => Promise<Finding[]>;
+}
 type Disk = Pick<Repo, 'root' | 'files' | 'read'>;
 
 /** Has git leave installed packages out, also where a project forgot to ignore them: nobody here wrote those. */
@@ -28,7 +33,7 @@ export const diskOf = (root: string): Disk => {
   });
   // A link to a folder, or a repo within this one, is listed as a file and has no text.
   const read = (file: string) => (statSync(join(root, file), { throwIfNoEntry: false })?.isFile() === true ? readFileSync(join(root, file), 'utf8') : null);
-  return { root, files: listed.split('\0').filter((file) => file && existsSync(join(root, file))), read };
+  return { root, files: listed.split('\0').filter((file) => file !== '' && existsSync(join(root, file))), read };
 };
 
 /** Files that are nowhere but here, as if they were a project. */
@@ -39,7 +44,9 @@ export const repoOf = ({ root, files, read: readNow }: Disk, { folders, ignores,
   const texts = new Map<string, string | null>();
   const read = (file: string) => {
     const known = texts.get(file);
-    if (known !== undefined) return known;
+    if (known !== undefined) {
+      return known;
+    }
     const text = readNow(file);
     texts.set(file, text);
     return text;
@@ -56,7 +63,7 @@ export const repoOf = ({ root, files, read: readNow }: Disk, { folders, ignores,
     folders,
     where,
     isIgnored,
-    ask: (job) => {
+    ask: async (job) => {
       const answer = answers.get(job) ?? ask(job, repo);
       answers.set(job, answer);
       return answer;

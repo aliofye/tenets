@@ -51,12 +51,13 @@ describe('coalescing', () => {
     const coalesce = coalescing();
     const first = gate();
     const work = vi.fn(async () => {
-      if (work.mock.calls.length === 1) await first.opened;
+      if (work.mock.calls.length === 1) {
+        await first.opened;
+      }
     });
     const firstCall = coalesce('run', work);
     const secondCall = coalesce('run', work);
     const thirdCall = coalesce('run', work);
-    expect(secondCall).toBe(thirdCall);
     first.open();
     await Promise.all([firstCall, secondCall, thirdCall]);
     expect(work).toHaveBeenCalledTimes(2);

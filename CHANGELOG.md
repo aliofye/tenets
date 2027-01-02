@@ -5,15 +5,37 @@ What each version changes for a project that uses Tenets, and what to do about i
 
 ## Unreleased
 
-More is found than before, so an update may stop at code that passed. `bunx tenets baseline <tenet>` lets what is there past.
+Tenets is a lot stricter, mostly with ready-made lint rules, so an update will find much in code that passed. Run
+`bun lint --fix -c node_modules/.tenets/lint.json` first, which puts right what it can: braces, `interface`, the order of imports and more.
+`bunx tenets baseline <tenet>` lets what is left past, so that only new code is held to it.
+
+### Changed
+
+- **Breaking:** the shape of an object is an `interface`, where it was a `type`. `bun lint --fix` rewrites them.
+- **Breaking:** file names are checked by the linter's own rule, which takes an abbreviation for a word: `SvgIcon.tsx` and `parseUrl.ts`, not `SVGIcon.tsx` and `parseURL.ts`.
+- **Breaking:** functions are checked by `func-style`. One that reads `this` or is a generator is now `const name = function …` too. Only one with overloads stays a declaration.
+- **Breaking:** the rules `tenets/arrow-functions` and `tenets/type-over-interface` are gone. Take out comments that turn them off.
+- `typescript/no-floating-promises` finds `void save()` everywhere, a function that gives a promise and is not `async`, a value handed back where none is wanted, a promise chain in another, and `return save()` in a `try`, whose `catch` never hears that it failed.
+- `typescript/no-type-coercion` finds `if (name)` where `name` is a text or a number that may be missing: an empty text and zero count as no there. Say which you mean, as in `name !== undefined`.
+- `typescript/no-explicit-any` finds an error in `.catch` that is not `unknown`, and `string | void`.
+- `typescript/ban-ts-comment` finds an `eslint-disable` that names no rule.
+- `style/consistent-syntax` has one way for a cast (`as`), a `Record`, a generic constructor, `+=`, `order.name`, a copied `Date`, a class that is switched on and off, and more, and no assignment in a `return`.
+- `style/no-default-export` wants imports first, with an empty line after them, types in an `import type` of their own, and `import path from 'node:path'` as `import { join } from 'node:path'`.
+- `style/jsx-shorthand` wants `<>` for a fragment, and `’` in place of a bare `'` in text.
+- `accessibility/name-role-value` finds a link that says "click here" or "learn more".
 
 ### Added
 
+- `style/curly`: what an `if` or a loop runs is in braces.
+- `style/no-inline-comments`: a comment is above its line, and none is a TODO.
+- `style/explicit-over-implicit`: what the code does is written in it, as in `parts.join(',')`, `Number.parseInt(text, 10)` and `const answer = await ask()` before `answer.status`.
+- `style/consistent-classes`: one class to a file, and no method that needs no `this`.
+- `style/readable-regex`: groups have names, as in `(?<year>\d+)`.
+- `style/prefer-built-ins`: `list.at(-1)`, `replaceAll`, `Number.parseInt`, `Math.min`, `{ ...order }` and the like, where they were written out by hand. What needs newer JavaScript than your `tsconfig.json` has is not asked for.
+- `typescript/no-empty`: no empty block or function without a word why.
 - `typescript/no-non-null-assertion`: no `!` to say that a value is there, outside tests. Ask whether it is, or `throw` when it is not.
-- `typescript/possible-problems`: code that runs and cannot mean what it says, such as `a === a`, `!a === b`, `new Boolean(false)` and a `const` that every `case` sees.
-- `style/prefer-built-ins`: `list.at(-1)`, `replaceAll`, `Number.parseInt`, `Math.min`, `{ ...order }` and the like, where they were written out by hand.
-- `typescript/no-floating-promises` finds `return save()` in a `try`, whose `catch` never hears that it failed. Write `return await save()`.
-- `style/consistent-syntax` has one way for a cast (`as`), a `Record`, a generic constructor and `+=`, and no assignment inside another or in a `return`. `style/no-default-export` asks for `import type { A }` over `import { type A }`, which still loads the file.
+- `typescript/possible-problems`: code that runs and cannot mean what it says, such as `a === a`, `new Boolean(false)`, a loop that goes round once and a `for … in` that reads what is inherited.
+- `react/button-has-type`, `react/no-legacy-apis` and `react/display-name`.
 - `tenets --version` and `-v`.
 
 ### Fixed

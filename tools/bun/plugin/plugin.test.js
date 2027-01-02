@@ -1,19 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const RULES = [
-  'no-param-mutation',
-  'no-module-state',
-  'injected-clock',
-  'contradictory-state',
-  'no-direct-network',
-  'session-breaks',
-  'query-errors',
-  'arrow-functions',
-  'type-over-interface',
-];
+const RULES = ['no-param-mutation', 'no-module-state', 'injected-clock', 'contradictory-state', 'no-direct-network', 'session-breaks', 'query-errors'];
 
 /** What each rule lets past, and what it finds, as code by itself. */
 const CASES = [
@@ -140,29 +130,6 @@ const CASES = [
   ['query-errors', false, 'export const useA = () => useQuery({ ...orders(), throwOnError: isFatal }).data ?? [];'],
   ['query-errors', false, 'export const useA = () => { const { data = [] } = useLoaderData(); return data; };'],
   ['query-errors', false, 'export const useA = () => useFetcher().data ?? [];'],
-  ['arrow-functions', true, 'export function one() { return 1; }'],
-  ['arrow-functions', false, 'export function one(a: string): string;\nexport function one(a: number): number;\nexport function one(a: unknown) { return a; }'],
-  ['arrow-functions', false, 'function one(a: string): string;\nfunction one(a: unknown) { return a; }\nexport { one };'],
-  ['arrow-functions', false, 'export function isOn(a: unknown): asserts a is string { if (typeof a !== "string") throw new Error("no"); }'],
-  ['arrow-functions', false, 'export function isOn(a: unknown): asserts a { if (!a) throw new Error("no"); }'],
-  ['arrow-functions', true, 'export function isText(a: unknown): a is string { return typeof a === "string"; }'],
-  ['type-over-interface', true, 'export interface One { name: string }'],
-  [
-    'arrow-functions',
-    false,
-    'export const pick = (kind: number) => { switch (kind) { case 1: function one(a: string): string; function one(a: unknown) { return a; } return one; default: return kind; } };',
-  ],
-  ['arrow-functions', true, 'export function one() { return import.meta.url; }'],
-  ['arrow-functions', false, 'export function one(this: Window) { return 1; }'],
-  ['arrow-functions', false, 'export function one(a = arguments.length) { return a; }'],
-  ['arrow-functions', false, 'export function One() { return new.target; }'],
-  ['type-over-interface', false, 'export interface One { a: string }\nexport interface One { b: string }'],
-  ['type-over-interface', false, 'export class One { a = 1; }\nexport interface One { b: string }'],
-  ['type-over-interface', false, 'export interface One { set: () => this }'],
-  ['type-over-interface', true, 'export interface One { set: string /* of this */ }'],
-  ['type-over-interface', false, 'export type One = { name: string };'],
-  ['type-over-interface', false, 'export {};\ndeclare global { interface Window { one: string } }'],
-  ['type-over-interface', false, 'declare module "hono" { interface ContextVariableMap { one: string } }'],
 ];
 
 const nameOf = (index) => `case${index}.ts`;
@@ -178,10 +145,13 @@ beforeAll(async () => {
       rules: Object.fromEntries(RULES.map((rule) => [`tenets/${rule}`, 'error'])),
     }),
   );
-  for (const [index, [, , code]] of CASES.entries()) writeFileSync(join(root, nameOf(index)), code);
+  for (const [index, { 2: code }] of CASES.entries()) {
+    writeFileSync(join(root, nameOf(index)), code);
+  }
   const run = Bun.spawn(['bun', 'lint', '--no-script', '-c', 'rules.json', '--format', 'json', '.'], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
   said.text = await new Response(run.stdout).text();
-}, 30_000); // Starting a program takes seconds when every other test starts some too.
+  // Starting a program takes seconds when every other test starts some too.
+}, 30_000);
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 describe('the lint rules', () => {
@@ -191,30 +161,6 @@ describe('the lint rules', () => {
     expect(found).toEqual(does === 'finds' ? [`tenets(${rule})`] : []);
   });
 });
-
-/** Code as it is, and as the linter's `--fix` leaves it. */
-const FIXES = [
-  ['a.ts', 'export function one<T>(a: T) { return a; }', 'export const one = <T>(a: T) => { return a; };'],
-  ['b.tsx', 'export function one<T,>(a: T) { return a; }', 'export const one = <T,>(a: T) => { return a; };'],
-  ['c.ts', 'export const one = given || function () { return 1; };', 'export const one = given || (() => { return 1; });'],
-  ['d.ts', 'export const one = function () { return 1; } as Maker;', 'export const one = (() => { return 1; }) as Maker;'],
-  ['e.ts', 'export interface One<T> extends Two<T>, Three { a: T }', 'export type One<T> = { a: T } & Two<T> & Three;'],
-  ['h.ts', '(function () { step(); }());\n(function () { step(); })();', '((() => { step(); })());\n(() => { step(); })();'],
-  ['i.ts', 'step(function () { return 1; } || other);', 'step((() => { return 1; }) || other);'],
-  ['f.ts', 'export interface One /* why */ { a: string }', 'export interface One /* why */ { a: string }'],
-  ['g.d.ts', 'interface Window { one: string }', 'interface Window { one: string }'],
-];
-const fixed = mkdtempSync(join(tmpdir(), 'fixes-'));
-afterAll(() => rmSync(fixed, { recursive: true, force: true }));
-
-it('puts code right without breaking it', async () => {
-  const rules = { 'tenets/arrow-functions': 'error', 'tenets/type-over-interface': 'error' };
-  const settings = { jsPlugins: [join(import.meta.dirname, 'plugin.js')], categories: { correctness: 'off' }, rules };
-  writeFileSync(join(fixed, 'rules.json'), JSON.stringify(settings));
-  for (const [file, code] of FIXES) writeFileSync(join(fixed, file), code);
-  await Bun.spawn(['bun', 'lint', '--no-script', '--fix', '-c', 'rules.json', '.'], { cwd: fixed, stdout: 'ignore', stderr: 'ignore' }).exited;
-  expect(FIXES.map(([file]) => [file, readFileSync(join(fixed, file), 'utf8')])).toEqual(FIXES.map(([file, , after]) => [file, after]));
-}, 30_000);
 
 it('counts the lines of a function right, whatever letters come before it', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'lines-'));
@@ -231,7 +177,7 @@ it('counts the lines of a function right, whatever letters come before it', asyn
     const run = Bun.spawn(['bun', 'lint', '--no-script', '-c', 'rules.json', '--format', 'json', '.'], { cwd: folder, stdout: 'pipe', stderr: 'pipe' });
     const text = await new Response(run.stdout).text();
     const found = JSON.parse(text.slice(text.indexOf('{'))).diagnostics;
-    expect(found.map(({ filename, message }) => [filename, /has (\d+) lines/.exec(message)?.[1]])).toEqual([['long.ts', '8']]);
+    expect(found.map(({ filename, message }) => [filename, /has (?<lines>\d+) lines/.exec(message)?.groups?.lines])).toEqual([['long.ts', '8']]);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

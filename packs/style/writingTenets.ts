@@ -1,12 +1,14 @@
 import { lint } from '../../checks';
 import type { Tenet } from '../../engine/types';
-import { eslint, typescriptEslint } from '../sources';
+import { allOn, eslint, typescriptEslint } from '../sources';
 
-const allOn = (...rules: string[]): Record<string, unknown> => Object.fromEntries(rules.map((rule) => [rule, 'error']));
+const formExample = `import assert from 'node:assert';
 
-const formExample = `declare const name: string;
+declare const name: string;
 declare const list: string[];
 declare const box: { item?: { name: string } };
+declare const counts: Record<string, number>;
+declare const step: (...sizes: number[]) => number;
 
 export const greeting = 'Hello ' + name; // ✗
 export const same = { name: name }; // ✗
@@ -16,9 +18,9 @@ export const taken = () => {
 };
 export const big = 1000000; // ✗
 export const computed = { ['one']: 1 }; // ✗
-export interface Shape { // ✗
+export type Shape = { // ✗
   name: string;
-}
+};
 export type Names = Array<string>; // ✗
 export type Task = { (): void }; // ✗
 export const typed: number = 1; // ✗
@@ -41,8 +43,48 @@ export const cast = <number>JSON.parse(name); // ✗
 export const sizes: Map<string, number> = new Map(); // ✗
 export type Counts = { [name: string]: number }; // ✗
 export const fills = (made: { one: number; two: number }) => {
-  made.one = made.two = 1; // ✗
   made.two = made.two + 1; // ✗
+};
+export const two = () => {
+  step(1), step(2); // ✗
+};
+export const kind = (made: { __proto__: unknown }) => made.__proto__; // ✗
+export const most = (sizes: number[]) => step.apply(undefined, sizes); // ✗
+export const copy = new Date(new Date(1).getTime()); // ✗
+export const part = [].slice.call(list); // ✗
+export const object = new Object(); // ✗
+export const binary = Number.parseInt('101', 2); // ✗
+export const answers = async () => Promise.resolve(1); // ✗
+export const dots = counts['one']; // ✗
+export const picks = (value: number) => {
+  switch (value) {
+    default: // ✗ comes last
+      return 2;
+    case 1:
+      return 1;
+  }
+};
+export namespace Sizes {
+  export type One = 1;
+  export const one: Sizes.One = 1; // ✗
+}
+export const sure = () => {
+  assert(list.length > 0); // ✗ say assert.ok
+};
+export const inner = (() => (list.length > 1 ? 1 : 2))(); // ✗
+export const price = \`$\\{1}\`; // ✗
+export const loads = async () => import('node:fs', {}); // ✗
+export const blocks = () => {
+  { // ✗
+    step(1);
+  }
+};
+export const shows = (item: HTMLElement, isOpen: boolean) => {
+  if (isOpen) { // ✗
+    item.classList.add('open');
+  } else {
+    item.classList.remove('open');
+  }
 };
 export const sets = (made: { one: number }) => (made.one = 1); // ✗
 export const matches = (value: string) => (value.match(/one/) ? 1 : 0); // ✗
@@ -114,8 +156,14 @@ export const writingTenets: Tenet[] = [
   {
     id: 'style/arrow-functions',
     says: 'Functions are const arrow functions',
-    why: 'There is one kind to read. One that reads `this`, is a generator, or has overloads or an `asserts` type stays a `function`',
-    check: lint(allOn('tenets/arrow-functions', 'prefer-arrow-callback', 'arrow-body-style')),
+    why: 'There is one kind to read',
+    how: 'One that reads `this` or is a generator is `const name = function …`. One with overloads stays as it is',
+    source: [eslint('func-style'), eslint('prefer-arrow-callback')],
+    check: lint({
+      ...allOn('prefer-arrow-callback', 'arrow-body-style', 'prefer-rest-params'),
+      'func-style': ['error', 'expression'],
+      'func-names': ['error', 'as-needed'],
+    }),
     example: {
       'arrows.ts': `declare const list: string[];
 
@@ -128,6 +176,14 @@ export const passed = list.map(function (one) { // ✗
 export const answers = () => { // ✗
   return 1;
 };
+export const counts = function () {
+  return arguments[0] as unknown; // ✗
+};
+export const handed = [
+  function () { // ✗ has no name
+    return new.target;
+  },
+];
 `,
     },
   },
@@ -148,7 +204,8 @@ export const answers = () => { // ✗
         'unicorn/no-array-for-each',
         'typescript/prefer-for-of',
       ),
-      'unicorn/switch-case-braces': ['error', 'avoid'], // Braces only where a case declares a variable.
+      // Braces only where a case declares a variable.
+      'unicorn/switch-case-braces': ['error', 'avoid'],
     }),
     example: { 'flow.ts': flowExample },
   },
@@ -163,11 +220,17 @@ export const answers = () => { // ✗
     ],
     check: [
       lint({
-        ...allOn('no-duplicate-imports', 'unicorn/prefer-export-from', 'unicorn/prefer-node-protocol', 'import/no-default-export'),
+        'no-duplicate-imports': ['error', { allowSeparateTypeImports: true }],
+        'import/consistent-type-specifier-style': ['error', 'prefer-top-level'],
+        'unicorn/import-style': ['error', { extendDefaultStyles: false, styles: { path: { named: true }, 'node:path': { named: true } } }],
+        ...allOn('import/first', 'import/no-named-default', 'import/newline-after-import', 'unicorn/no-anonymous-default-export'),
+        ...allOn('unicorn/prefer-export-from', 'unicorn/prefer-node-protocol', 'import/no-default-export'),
         ...allOn('typescript/consistent-type-imports', 'typescript/consistent-type-exports', 'typescript/no-import-type-side-effects'),
-        'import/no-unassigned-import': ['error', { allow: ['**/*.css'] }], // A stylesheet is imported for what it does.
+        // A stylesheet is imported for what it does.
+        'import/no-unassigned-import': ['error', { allow: ['**/*.css'] }],
       }),
-      lint({ 'import/no-default-export': 'off' }, { files: ['**/*.config.*'] }), // Tools load these by their default export.
+      // Tools load these by their default export.
+      lint({ 'import/no-default-export': 'off' }, { files: ['**/*.config.*'] }),
     ],
     example: {
       'imports.ts': `import path from 'path'; // ✗ is it Node's own, or a package?
@@ -178,17 +241,20 @@ import { win32 } from 'node:path/win32'; // ✗ passed on below: export it from 
 import './side'; // ✗
 import { Lines } from './lines'; // ✗
 import { type Words } from './words'; // ✗ still loads the file
-
+import { default as tool } from './tool.config'; // ✗ and an empty line comes after
 declare const list: string[];
 
 export { win32 };
 export { Lines }; // ✗ only a type
-export const used = [path, join, sep];
+export const used = [path, join, sep, tool];
 export type Sizes = Stats;
 export type Said = Words[];
 export default list; // ✗
+import { side } from './side'; // ✗ comes first
+export const sides = [side];
 `,
       'side.ts': 'export const side = 1;\n',
+      'unnamed.ts': 'export default () => 1; // ✗\n',
       'lines.ts': 'export type Lines = string[];\n',
       'words.ts': 'export type Words = string[];\n',
       'tool.config.ts': 'export default {};\n',
@@ -211,10 +277,12 @@ export default list; // ✗
         'typescript/consistent-type-assertions',
         'typescript/consistent-generic-constructors',
         'typescript/consistent-indexed-object-style',
-        'no-multi-assign',
         'operator-assignment',
       ),
-      'tenets/type-over-interface': 'error',
+      ...allOn('no-sequences', 'no-proto', 'prefer-spread', 'no-object-constructor', 'prefer-numeric-literals', 'default-case-last', 'no-lone-blocks'),
+      ...allOn('typescript/dot-notation', 'typescript/consistent-type-definitions', 'unicorn/prefer-prototype-methods', 'unicorn/consistent-date-clone'),
+      ...allOn('unicorn/no-useless-promise-resolve-reject', 'unicorn/prefer-classlist-toggle', 'typescript/no-unnecessary-qualifier'),
+      ...allOn('unicorn/consistent-assert', 'unicorn/no-unreadable-iife', 'unicorn/consistent-template-literal-escape', 'unicorn/require-module-attributes'),
       'no-return-assign': ['error', 'always'],
       'typescript/array-type': ['error', { default: 'array' }],
     }),

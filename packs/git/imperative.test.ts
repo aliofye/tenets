@@ -9,8 +9,9 @@ it('tells the past and the present from the imperative', () => {
     'chore: renamed all of them',
     'fix: applied it',
     'made it',
-  ])
+  ]) {
     expect(moodProblem(subject)).toBeDefined();
+  }
   for (const subject of [
     'feat: add a page',
     'fix: address the race',
@@ -24,8 +25,9 @@ it('tells the past and the present from the imperative', () => {
     'feat: named exports',
     'fix: links in the footer open here',
     'fix: logged-out users see a blank page',
-  ])
+  ]) {
     expect(moodProblem(subject)).toBeUndefined();
+  }
 });
 
 it('wants no full stop, and lets three of them be', () => {

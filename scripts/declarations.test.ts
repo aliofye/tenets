@@ -18,7 +18,9 @@ it('checks in a project with none of the types of Node or Bun, by stricter setti
   try {
     const own = join(project, 'node_modules/@aliofye/tenets');
     mkdirSync(own, { recursive: true });
-    for (const name of ['package.json', 'index.ts', 'types', 'engine', 'checks', 'packs', 'tools', 'setup']) symlinkSync(join(root, name), join(own, name));
+    for (const name of ['package.json', 'index.ts', 'types', 'engine', 'checks', 'packs', 'tools', 'setup']) {
+      symlinkSync(join(root, name), join(own, name));
+    }
     const settings = {
       strict: true,
       noPropertyAccessFromIndexSignature: true,

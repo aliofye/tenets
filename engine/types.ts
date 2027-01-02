@@ -9,7 +9,7 @@ export type FilePattern = string;
 export type Files = Record<string, string>;
 
 /** Something that breaks a tenet. */
-export type Finding = {
+export interface Finding {
   file?: string;
   line?: number;
   /** What is there, such as `imports server/store/db`. */
@@ -20,13 +20,17 @@ export type Finding = {
   isWide?: boolean;
   /** How long it took, for a limit to compare. */
   seconds?: number;
-};
+}
 
 /** Lines of a file, from 1, the last one too. */
-export type Span = { file: string; from: number; to: number };
+export interface Span {
+  file: string;
+  from: number;
+  to: number;
+}
 
 /** What a check sees of a project. It never reads the disk itself, so an example can stand in for a project. */
-export type Repo = {
+export interface Repo {
   root: string;
   /** Every file, committed or not, but for those git ignores. */
   files: string[];
@@ -42,13 +46,13 @@ export type Repo = {
   isIgnored: (file: string) => boolean;
   /** What the tool for a job finds. It runs once, however many tenets ask. */
   ask: (job: Job) => Promise<Finding[]>;
-};
+}
 
 /** Files by their patterns, or by what finds them in a project, such as all that a server runs. */
 export type Where = FilePattern[] | ((repo: Repo) => string[]);
 
 /** Lint rules a tenet is checked by, by the names the linter gives them, which are mostly ESLint's. */
-export type LintRules = {
+export interface LintRules {
   rules: Record<string, unknown>;
   /** The files they hold for: all of them when not said. */
   files?: Where;
@@ -56,13 +60,15 @@ export type LintRules = {
   ignores?: FilePattern[];
   /** Whether tests may break them. */
   ignoreTests?: boolean;
-};
+  /** The year of JavaScript they ask for, such as 2022. They are off where a tsconfig.json has an older one. */
+  lib?: number;
+}
 
 /** Whether what is found stops a commit, or is for a reviewer to judge. */
 type Severity = 'warn' | 'error';
 
 /** One way to see whether a tenet holds. */
-export type Check = {
+export interface Check {
   finds: (repo: Repo) => Finding[] | Promise<Finding[]>;
   /** Where it looks, when not everywhere. With a folder's name in it, and no file there, the tenet is not checked rather than kept. */
   files?: Where;
@@ -80,24 +86,27 @@ export type Check = {
   maxSeconds?: number;
   /** For the linter, which needs every tenet's rules before it runs. */
   lint?: LintRules;
-};
+}
 
 /** What in a change puts a tenet in question, so that a reviewer hears of it then and not every time. */
-export type Review = {
+export interface Review {
   /** The files it is about: the project's own modules when not said. */
   files?: Where;
   /** What a line that was added or taken out says. Any line will do when not said. */
   changes?: RegExp;
-};
+}
 
 /** Who says so, and where to read it. */
-export type Source = { name: string; url: string };
+export interface Source {
+  name: string;
+  url: string;
+}
 
 /**
  * One thing you hold to be true of good code. The guide people and agents read, the check, what it says when it fails, and
  * the example that proves the check all come from here.
  */
-export type Tenet = {
+export interface Tenet {
   /** Its pack and its name, such as `hono/routes-only-translate`. */
   id: string;
   /** What holds when it is kept, as a sentence without its full stop. */
@@ -125,7 +134,7 @@ export type Tenet = {
   withPack?: string;
   /** `warn` when its checks cannot be sure, so they stop nobody: see `Check`. A project can say otherwise under `rules`. */
   severity?: Severity;
-};
+}
 
 /** The rule a tool for tests names for one that takes over a second. */
 export const SLOW_TEST = 'slow-test';
@@ -138,20 +147,27 @@ export const STRICTER = 'stricter';
 export type Job = 'lint' | 'format' | 'unused' | 'test' | 'types' | 'mutation';
 
 /** A rule a tool has on. */
-export type RuleOn = {
+export interface RuleOn {
   name: string;
   /** The tenet that names it, or the project's own settings file. One that is only on with a preset has none. */
   from?: string;
-};
+}
 
 /** Tests that pass: the files, how long all of them take in seconds, and the command that runs them and stops at the first that fails. */
-export type AffectedTests = { files: string[]; seconds: number; command: string };
+export interface AffectedTests {
+  files: string[];
+  seconds: number;
+  command: string;
+}
 
 /** What shows that a project uses something: packages in its package.json, and files. */
-type Detects = { packages?: string[]; files?: string[] };
+interface Detects {
+  packages?: string[];
+  files?: string[];
+}
 
 /** A tool that does one job. */
-export type Tool = {
+export interface Tool {
   name: string;
   job: Job;
   /** What shows that a project uses it. It then does the job there, and the one for every project does not. */
@@ -174,10 +190,10 @@ export type Tool = {
   configure?: (project: Project) => void;
   /** Gives a new project settings to begin with, which are the project's from then on. */
   begin?: (root: string) => void;
-};
+}
 
 /** Tenets that belong together, with what a project needs to follow them. */
-export type Pack = {
+export interface Pack {
   name: string;
   about: string;
   /**
@@ -197,7 +213,7 @@ export type Pack = {
   /** The folders its tool writes into, which no tenet looks at. */
   ignores?: (read: Repo['read']) => FilePattern[];
   tools?: Tool[];
-};
+}
 
 /** Folders by the name tenets call them. `false` says the project has none. */
 export type Folders = Record<string, FilePattern | FilePattern[] | false>;
@@ -209,7 +225,7 @@ type Ignores = Record<FilePattern, string>;
 export type Rule = { severity: 'off' | 'warn'; reason: string; ignores?: Ignores } | { severity?: 'error'; ignores?: Ignores };
 
 /** What a project decides for itself, in its tenets.config.ts. */
-export type Config = {
+export interface Config {
   packs: Pack[];
   /** Tenets of its own. */
   tenets?: Tenet[];
@@ -223,10 +239,10 @@ export type Config = {
   ignores?: FilePattern[];
   /** Its own tool for a job, or `false` for none. */
   tools?: Partial<Record<Job, Tool | false>>;
-};
+}
 
 /** A project with everything its config leaves out worked out. */
-export type Project = {
+export interface Project {
   /** The tenets that wait for a pack the project does not have. */
   waiting: Tenet[];
   repo: Repo;
@@ -243,4 +259,4 @@ export type Project = {
   tools: Tool[];
   /** A text with each `{folder}` as this project has it. */
   fill: (text: string) => string;
-};
+}

@@ -6,7 +6,9 @@ import { dirname, join } from 'node:path';
 
 const PACKAGE = join(import.meta.dirname, '..');
 const HOME = realpathSync(mkdtempSync(join(tmpdir(), 'tenets-hooks-')));
-afterAll(() => rmSync(HOME, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(HOME, { recursive: true, force: true });
+});
 
 const FILES = {
   '.gitignore': 'node_modules\n',

@@ -1,9 +1,10 @@
 import { fileIn, targetIn } from '../engine/paths';
 import type { Check, FilePattern, Repo, Where } from '../engine/types';
-import { type Import, importsIn } from './readImports';
+import { importsIn } from './readImports';
+import type { Import } from './readImports';
 
 /** What modules may import, in the words of ESLint's `no-restricted-imports`. */
-export type ImportRule = {
+export interface ImportRule {
   /** The modules it is about: all of them when not said, so `ignores` then names the only ones that may. */
   files?: Where;
   /** Those among them it isn't about. */
@@ -16,7 +17,7 @@ export type ImportRule = {
   importNames?: string[];
   /** What types may come from all the same, or `true` for anything. */
   allowTypeImports?: FilePattern[] | true;
-};
+}
 
 const named = (names: string[]): ((value: string) => boolean) => {
   const all = new RegExp(`^(?:${names.map((name) => name.replaceAll('$', String.raw`\$`).replaceAll('*', '.*')).join('|')})$`);
@@ -30,8 +31,12 @@ const stopper = ({ where }: Repo, { disallow, allow = [], importNames, allowType
   const isTypes = allowTypeImports === true ? () => true : targetIn(where(allowTypeImports ?? []));
   const isTaken = importNames ? named(importNames) : undefined;
   return ({ target, values }) => {
-    if (isAllowed(target) || !isDisallowed(target)) return false;
-    if (values.length === 0 && isTypes(target)) return false;
+    if (isAllowed(target) || !isDisallowed(target)) {
+      return false;
+    }
+    if (values.length === 0 && isTypes(target)) {
+      return false;
+    }
     return !isTaken || values.some(isTaken);
   };
 };
@@ -63,7 +68,11 @@ const reachedFrom = (repo: Repo, isStart: (file: string) => boolean, isThrough: 
   // A set is walked to its end, those added on the way too.
   for (const target of reached) {
     const file = through.get(target);
-    if (file !== undefined) for (const next of targetsOf(file)) reached.add(next);
+    if (file !== undefined) {
+      for (const next of targetsOf(file)) {
+        reached.add(next);
+      }
+    }
   }
   return reached;
 };
@@ -73,7 +82,9 @@ export const sharedBy = ({ folder, parts }: { folder: FilePattern; parts: FilePa
   finds: (repo) => {
     const isShared = fileIn(repo.where([folder]));
     const inPart = parts.map((part) => fileIn(repo.where([part]))).filter((isIn) => repo.modules.some(isIn));
-    if (inPart.length < 2) return [];
+    if (inPart.length < 2) {
+      return [];
+    }
     const reachedBy = inPart.map((isIn) => reachedFrom(repo, isIn, isShared));
     return repo.modules
       .filter(isShared)

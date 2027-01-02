@@ -36,16 +36,24 @@ const ofOklch = (lightness: number, chroma: number, hue: number): Rgb => {
 
 /** The numbers in a colour, with a percentage as a part of one. */
 const numbersIn = (text: string): number[] =>
-  [...text.matchAll(/(-?[\d.]+)(%?)/g)].map(([, digits = '', percent]) => (percent ? Number(digits) / 100 : Number(digits)));
+  [...text.matchAll(/(?<digits>-?[\d.]+)(?<percent>%?)/g)].map(([, digits = '', percent]) => (percent === '%' ? Number(digits) / 100 : Number(digits)));
 
 /** A colour as light, or null for one that is see-through or written in a way that isn't read here. */
 export const lightOf = (color: string): Rgb | null => {
-  const [, hex] = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(color) ?? [];
-  if (hex !== undefined) return ofHex(hex);
+  const [, hex] = /^#(?<hex>[\da-f]{3}|[\da-f]{6})$/i.exec(color) ?? [];
+  if (hex !== undefined) {
+    return ofHex(hex);
+  }
   // shadcn's older themes keep the bare numbers of an `hsl()`.
-  const [, name = 'hsl', inside = ''] = /^(?:(rgb|hsl|oklch)\(([^()/]*)\)|(?=[\d.]+(?:deg)?\s+[\d.]+%\s+[\d.]+%$))/i.exec(color) ?? ['', '', ''];
+  const [, name = 'hsl', inside = ''] = /^(?:(?<name>rgb|hsl|oklch)\((?<inside>[^()/]*)\)|(?=[\d.]+(?:deg)?\s+[\d.]+%\s+[\d.]+%$))/i.exec(color) ?? [
+    '',
+    '',
+    '',
+  ];
   const [one, two, three, more] = numbersIn(inside || (/^[\d.]+(?:deg)?\s+[\d.]+%\s+[\d.]+%$/.test(color) ? color : ''));
-  if (one === undefined || two === undefined || three === undefined || more !== undefined) return null;
+  if (one === undefined || two === undefined || three === undefined || more !== undefined) {
+    return null;
+  }
   if (name.toLowerCase() === 'rgb') {
     const most = inside.includes('%') ? 1 : 255;
     return [linear(one / most), linear(two / most), linear(three / most)];
@@ -61,12 +69,16 @@ export const contrastOf = (one: Rgb, two: Rgb): number => {
   return (light + 0.05) / (dark + 0.05);
 };
 
-type Named = { name: string; value: string; line: number };
+interface Named {
+  name: string;
+  value: string;
+  line: number;
+}
 
 /** The variables set in each block of a stylesheet, such as `:root` and `.dark`. */
 const blocksIn = (css: string): Named[][] =>
-  [...css.replaceAll(/\/\*[\s\S]*?\*\//g, (comment) => comment.replaceAll(/[^\n]/g, ' ')).matchAll(/\{([^{}]*)\}/g)].map(({ 1: body = '', index }) =>
-    [...body.matchAll(/--([\w-]+)\s*:\s*([^;]+)/g)].map((found) => ({
+  [...css.replaceAll(/\/\*[\s\S]*?\*\//g, (comment) => comment.replaceAll(/[^\n]/g, ' ')).matchAll(/\{(?<body>[^{}]*)\}/g)].map(({ 1: body = '', index }) =>
+    [...body.matchAll(/--(?<name>[\w-]+)\s*:\s*(?<value>[^;]+)/g)].map((found) => ({
       name: found[1] ?? '',
       value: (found[2] ?? '').trim(),
       line: css.slice(0, index + 1 + found.index).split('\n').length,
@@ -79,11 +91,11 @@ export const faintPairs = (css: string): number[] =>
     const valueOf = (name: string) => block.find((one) => one.name === name)?.value;
     /** What a variable comes to, through the others it names. */
     const lightIn = (value = ''): Rgb | null => {
-      const [, other] = /^var\(--([\w-]+)\)$/.exec(value) ?? [];
+      const [, other] = /^var\(--(?<other>[\w-]+)\)$/.exec(value) ?? [];
       return other === undefined ? lightOf(value) : lightOf(valueOf(other) ?? '');
     };
     return block.flatMap(({ name, value, line }) => {
-      const behind = name === 'foreground' ? 'background' : /^(.+)-foreground$/.exec(name)?.[1];
+      const behind = name === 'foreground' ? 'background' : /^(?<base>.+)-foreground$/.exec(name)?.groups?.base;
       const [text, ground] = [lightIn(value), behind === undefined ? null : lightIn(valueOf(behind))];
       return text && ground && contrastOf(text, ground) < LEAST ? [line] : [];
     });

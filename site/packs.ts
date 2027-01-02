@@ -6,7 +6,9 @@ import { code, command, escaped, sentence } from './html';
 type Fill = (text: string) => string;
 
 const exampleOf = ({ example }: Tenet, fill: Fill): string => {
-  if (!example) return '';
+  if (!example) {
+    return '';
+  }
   const files = Object.entries(example)
     .filter(([, text]) => text.trim())
     .map(([file, text]) => `<figure><figcaption>${escaped(fill(file))}</figcaption>${code(fill(text))}</figure>`);
@@ -15,7 +17,9 @@ const exampleOf = ({ example }: Tenet, fill: Fill): string => {
 
 const sourceLine = (tenet: Tenet, pack: Pack): string => {
   const links = sourcesOf(tenet).map(({ name, url }) => `<a href="${escaped(url)}">${escaped(name)}</a>`);
-  if (links.length > 0) return `<p class="source">As written by ${links.join(', ')}</p>`;
+  if (links.length > 0) {
+    return `<p class="source">As written by ${links.join(', ')}</p>`;
+  }
   return isOpinion(tenet, [pack]) ? '<p class="source">An opinion, with no source</p>' : '';
 };
 
@@ -24,7 +28,7 @@ const tenetRow = (tenet: Tenet, place: number, pack: Pack, fill: Fill): string =
   const mark = { nothing: '', part: '<em>checked in part</em>', all: '<em>checked</em>' }[heldBy(tenet)];
   return `<li id="${id}" data-tenet><details><summary><sup>${place}</sup><span>${sentence(fill(says))}</span>${mark}</summary><div class="more">
 <p>${sentence(fill(why))}.</p>
-${how ? `<p><b>How</b> ${sentence(fill(how))}.</p>` : ''}${sign ? `<p><b>Thou hast broken it when</b> ${sentence(fill(sign))}.</p>` : ''}${exampleOf(tenet, fill)}
+${how === undefined ? '' : `<p><b>How</b> ${sentence(fill(how))}.</p>`}${sign === undefined ? '' : `<p><b>Thou hast broken it when</b> ${sentence(fill(sign))}.</p>`}${exampleOf(tenet, fill)}
 ${sourceLine(tenet, pack)}<p class="source"><a href="#${id}">Link to this tenet</a></p></div></details></li>`;
 };
 

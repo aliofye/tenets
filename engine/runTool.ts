@@ -1,4 +1,5 @@
-import { type ChildProcess, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import { delimiter, dirname, join } from 'node:path';
 
 /** The folders above `folder`, itself first. */
@@ -14,28 +15,40 @@ const toolsPath = (cwd: string): string =>
 /** Ends a command and whatever it started, which a group of its own holds together. */
 const killAll = ({ pid }: ChildProcess) => {
   try {
-    if (pid !== undefined) process.kill(-pid, 'SIGKILL');
+    if (pid !== undefined) {
+      process.kill(-pid, 'SIGKILL');
+    }
   } catch {
     // Dropped: it had ended by itself.
   }
 };
 
 /** Runs a command with the project's tools, and answers with whether it worked and what it said. `stop` ends it, with all it started. */
-export const runTool = ([command = '', ...args]: string[], cwd: string, stop?: AbortSignal): Promise<{ ok: boolean; said: string }> =>
+export const runTool = async ([command = '', ...args]: string[], cwd: string, stop?: AbortSignal): Promise<{ ok: boolean; said: string }> =>
   new Promise((resolve) => {
-    if (stop?.aborted) return resolve({ ok: false, said: 'stopped before it began' });
+    if (stop?.aborted === true) {
+      resolve({ ok: false, said: 'stopped before it began' });
+      return;
+    }
     const child = spawn(command, args, {
       cwd,
       env: { ...process.env, PATH: toolsPath(cwd) },
       stdio: ['ignore', 'pipe', 'pipe'],
       detached: stop !== undefined,
     });
-    const end = () => killAll(child);
+    const end = () => {
+      killAll(child);
+    };
     stop?.addEventListener('abort', end, { once: true });
     const said: Buffer[] = [];
-    child.stdout.on('data', (part: Buffer) => said.push(part));
-    child.stderr.on('data', (part: Buffer) => said.push(part));
-    child.on('error', (error) => resolve({ ok: false, said: error.message }));
+    for (const stream of [child.stdout, child.stderr]) {
+      stream.on('data', (part: Buffer) => {
+        said.push(part);
+      });
+    }
+    child.on('error', (error) => {
+      resolve({ ok: false, said: error.message });
+    });
     child.on('close', (code) => {
       stop?.removeEventListener('abort', end);
       resolve({ ok: code === 0, said: Buffer.concat(said).toString().trim() || `stopped with code ${code ?? 'none'}` });

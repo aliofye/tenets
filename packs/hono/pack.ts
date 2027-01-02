@@ -1,4 +1,5 @@
-import { type Import, imports, importsIn, lines, lint, requires, serverFiles } from '../../checks';
+import { imports, importsIn, lines, lint, requires, serverFiles } from '../../checks';
+import type { Import } from '../../checks';
 import { fileIn } from '../../engine/paths';
 import type { Check, Pack, Tenet } from '../../engine/types';
 import { server } from '../server/pack';
@@ -106,7 +107,7 @@ const tenets: Tenet[] = [
     how: '`export const orders = new Hono().get(…).post(…)`, and `app.route` in the same chain',
     // Only a typed client needs it, and routes added in a loop cannot be chained.
     severity: 'warn',
-    check: lines({ pattern: /^\s*\w+\.(?:get|post|put|patch|delete|route)\(\s*(['"`])\/[^'"`]*\1\s*,/, files: serverFiles }),
+    check: lines({ pattern: /^\s*\w+\.(?:get|post|put|patch|delete|route)\(\s*(?<quote>['"`])\/[^'"`]*\k<quote>\s*,/, files: serverFiles }),
     example: {
       'src/orders.ts': "const orders = new Hono();\norders.get('/', list); // ✗\n",
       'src/users.ts': "export const users = new Hono()\n  .get('/', list)\n  .post('/', add);\n",

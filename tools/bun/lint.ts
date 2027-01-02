@@ -1,7 +1,8 @@
 import { MADE, writeMade } from '../../engine/guide';
 import { fileIn } from '../../engine/paths';
 import { ignoredIn } from '../../engine/project';
-import { type Finding, type Project, STRICTER, type Tool } from '../../engine/types';
+import { STRICTER } from '../../engine/types';
+import type { Finding, Project, Tool } from '../../engine/types';
 import { typedFiles } from './check';
 import { isOn, lintOf, ruleSettings } from './ruleSettings';
 import { rulesOn } from './rulesOn';
@@ -11,13 +12,20 @@ import { runBun } from './runBun';
 const RULES = 'lint.json';
 const LINT = ['lint', '--no-script', '-c', `${MADE}/${RULES}`];
 
-type Diagnostic = { message: string; code?: string; filename: string; labels: { span: { line?: number } }[] };
+interface Diagnostic {
+  message: string;
+  code?: string;
+  filename: string;
+  labels: { span: { line?: number } }[];
+}
 
 const bare = (rule: string): string => rule.replace(/^.*\//, '');
 
 const diagnosticsIn = (said: string): Diagnostic[] => {
   const start = said.indexOf('{');
-  if (start === -1) throw new Error(`bun lint: ${said}`);
+  if (start === -1) {
+    throw new Error(`bun lint: ${said}`);
+  }
   try {
     // eslint-disable-next-line typescript/no-unsafe-type-assertion -- the part of Bun's report that is read.
     return (JSON.parse(said.slice(start)) as { diagnostics: Diagnostic[] }).diagnostics;
@@ -77,7 +85,7 @@ const finds = async (project: Project): Promise<Finding[]> => {
   const found = all
     .filter((diagnostic) => ![isEcho, needsStrict, isChai, isLoose].some((isWrong) => isWrong(diagnostic)))
     .map(({ message, code = '', filename, labels }) => {
-      const [, plugin = '', name = ''] = /^(.*)\(([^)]+)\)$/.exec(code) ?? [];
+      const [, plugin = '', name = ''] = /^(?<plugin>.*)\((?<name>[^)]+)\)$/.exec(code) ?? [];
       const rule = ruleOf(filename, plugin, name);
       const line = labels[0]?.span.line;
       return {

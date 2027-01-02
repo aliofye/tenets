@@ -40,7 +40,12 @@ const OLD = new RegExp(
 /** Whether Husky has the project's git hooks. It points git at its own folder, so hooks anywhere else would never run. */
 const hasHusky = (root: string): boolean => existsSync(join(root, HUSKY));
 
-type Hook = { name: string; file: string; text: string | undefined; body: string };
+interface Hook {
+  name: string;
+  file: string;
+  text: string | undefined;
+  body: string;
+}
 
 const hooksIn = (root: string, folder: string): Hook[] =>
   Object.entries(HOOKS).map(([hook, what]) => {
@@ -69,7 +74,9 @@ const git = (root: string, ...args: string[]): string => spawnSync('git', args, 
 /** Where the project's git hooks are when it has some that Tenets knows nothing of: a folder git is pointed at, or the one git starts with. */
 const hooksElsewhere = (root: string): string | undefined => {
   const set = git(root, 'config', 'core.hooksPath');
-  if (set) return set === OWN ? undefined : set;
+  if (set) {
+    return set === OWN ? undefined : set;
+  }
   const folder = git(root, 'rev-parse', '--git-path', 'hooks');
   // In a worktree git answers with a whole path.
   const path = resolve(root, folder);
@@ -79,10 +86,16 @@ const hooksElsewhere = (root: string): string | undefined => {
 /** Writes the hooks: to the end of what Husky's run, or as files of their own. Answers with what the project had already, which stays as it is. */
 export const addHooks = (root: string): string[] => {
   const elsewhere = hasHusky(root) ? undefined : hooksElsewhere(root);
-  if (elsewhere !== undefined) return [elsewhere];
+  if (elsewhere !== undefined) {
+    return [elsewhere];
+  }
   return hooksIn(root, hasHusky(root) ? HUSKY : OWN).flatMap(({ name, file, text, body }) => {
-    if (text !== undefined && (isOurs(text) || callsIt(text))) return [];
-    if (text !== undefined && !(hasHusky(root) && goesOn(text))) return [name];
+    if (text !== undefined && (isOurs(text) || callsIt(text))) {
+      return [];
+    }
+    if (text !== undefined && !(hasHusky(root) && goesOn(text))) {
+      return [name];
+    }
     mkdirSync(join(file, '..'), { recursive: true });
     writeFileSync(file, withPart(text ?? (hasHusky(root) ? '' : SHEBANG), body, SHELL) ?? '', { mode: 0o755 });
     return [];
@@ -91,21 +104,29 @@ export const addHooks = (root: string): string[] => {
 
 /** Has git run the hooks here, unless it runs others: then nothing here checks a commit, which someone has to know. */
 const turnOn = (root: string) => {
-  if (hasHusky(root) || !hooksIn(root, OWN).some(({ text = '' }) => isOurs(text))) return;
+  if (hasHusky(root) || !hooksIn(root, OWN).some(({ text = '' }) => isOurs(text))) {
+    return;
+  }
   const elsewhere = hooksElsewhere(root);
-  if (elsewhere === undefined) git(root, 'config', 'core.hooksPath', OWN);
-  else
+  if (elsewhere === undefined) {
+    git(root, 'config', 'core.hooksPath', OWN);
+  } else {
     console.log(
       `Git runs the hooks in ${elsewhere} here and not those in ${OWN}, so nothing checks a commit. Run \`tenets check --quick\` and \`tenets commit-msg\` from them, or \`git config core.hooksPath ${OWN}\``,
     );
+  }
 };
 
 /** Brings the hooks that are there up to date, and has git run them. Answers with those someone changed, which stay as they are. */
 export const refreshHooks = (root: string): string[] => {
   const kept = oursIn(root).flatMap(({ name, file, text, body }) => {
     const now = withPart(text.replace(OLD, ''), body, SHELL);
-    if (now === undefined) return [name];
-    if (now !== text) writeFileSync(file, now);
+    if (now === undefined) {
+      return [name];
+    }
+    if (now !== text) {
+      writeFileSync(file, now);
+    }
     return [];
   });
   const moved = [OWN, HUSKY].flatMap((folder) => hooksIn(root, folder)).filter(({ text = '' }) => !isOurs(text) && callsIt(text));
@@ -117,13 +138,22 @@ export const refreshHooks = (root: string): string[] => {
 export const removeHooks = (root: string): string[] => {
   const kept = oursIn(root).flatMap(({ name, file, text }) => {
     const now = withoutPart(text.replace(OLD, ''), SHELL);
-    if (now === undefined) return [name];
-    if (now.trim() === '' || now.trim() === SHEBANG.trim()) rmSync(file);
-    else writeFileSync(file, now);
+    if (now === undefined) {
+      return [name];
+    }
+    if (now.trim() === '' || now.trim() === SHEBANG.trim()) {
+      rmSync(file);
+    } else {
+      writeFileSync(file, now);
+    }
     return [];
   });
   const folder = join(root, OWN);
-  if (existsSync(folder) && readdirSync(folder).length === 0) rmSync(folder, { recursive: true });
-  if (git(root, 'config', '--local', 'core.hooksPath') === OWN && !existsSync(folder)) git(root, 'config', '--local', '--unset', 'core.hooksPath');
+  if (existsSync(folder) && readdirSync(folder).length === 0) {
+    rmSync(folder, { recursive: true });
+  }
+  if (git(root, 'config', '--local', 'core.hooksPath') === OWN && !existsSync(folder)) {
+    git(root, 'config', '--local', '--unset', 'core.hooksPath');
+  }
   return kept;
 };

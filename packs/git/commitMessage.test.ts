@@ -14,13 +14,15 @@ describe('a commit subject', () => {
       'feat(API): Page',
       'fix(@acme/ui): Page',
       'fix(web, server): Page',
-    ])
+    ]) {
       expect(subjectProblem(subject)).toBeUndefined();
+    }
   });
 
   it('is refused without a known type, with nothing after it, or when it is too long', () => {
-    for (const subject of ['Add the page', 'feature: Page', 'feat:no space', 'feat: ', 'feat(): Page', `feat: ${'x'.repeat(70)}`])
+    for (const subject of ['Add the page', 'feature: Page', 'feat:no space', 'feat: ', 'feat(): Page', `feat: ${'x'.repeat(70)}`]) {
       expect(subjectProblem(subject)).toBeTruthy();
+    }
   });
 
   it('takes types and a length of the project itself', () => {

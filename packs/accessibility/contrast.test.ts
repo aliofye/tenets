@@ -18,7 +18,9 @@ it('measures the contrast WCAG gives, however a colour is written', () => {
 });
 
 it('says nothing of a colour it cannot read, or one you see through', () => {
-  for (const color of ['oklch(1 0 0 / 10%)', 'color-mix(in oklab, red, blue)', 'inherit', '#ffffff80']) expect(lightOf(color)).toBeNull();
+  for (const color of ['oklch(1 0 0 / 10%)', 'color-mix(in oklab, red, blue)', 'inherit', '#ffffff80']) {
+    expect(lightOf(color)).toBeNull();
+  }
 });
 
 it('finds the text in a theme that is too faint, in each of its blocks', () => {

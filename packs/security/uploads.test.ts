@@ -8,8 +8,9 @@ it('finds a quick hash of a password, and of nothing else', () => {
     "pbkdf2(password, salt, 1, 64, 'sha512')",
     'md5Icon; passwordField',
     "createHash('sha1').update(password) // for the list of leaked ones",
-  ])
+  ]) {
     expect(quickHashes(line)).toEqual([]);
+  }
 });
 
 it('minds the name of a file only where files come in', () => {

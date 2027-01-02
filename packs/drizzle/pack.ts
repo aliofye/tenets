@@ -6,7 +6,8 @@ import { editedMigrations } from './migrations';
 const CONFIGS = ['ts', 'js', 'mjs', 'json'].map((ending) => `drizzle.config.${ending}`);
 
 /** The folder Drizzle writes its migrations into, by its config. */
-const migrationsFolder = (config: string): string => (/\bout["']?\s*:\s*["']([^"']+)["']/.exec(config)?.[1] ?? 'drizzle').replaceAll(/^\.\/|\/$/g, '');
+const migrationsFolder = (config: string): string =>
+  (/\bout["']?\s*:\s*["'](?<folder>[^"']+)["']/.exec(config)?.groups?.folder ?? 'drizzle').replaceAll(/^\.\/|\/$/g, '');
 
 const folders = (read: Repo['read']): string[] => {
   const [config] = CONFIGS.flatMap((file) => read(file) ?? []);

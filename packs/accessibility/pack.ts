@@ -61,12 +61,14 @@ export const Line = () => <img src="/line.png" alt="" />;
     source: [wcag('Name, Role, Value', 'name-role-value'), wcag('Labels or Instructions', 'labels-or-instructions')],
     check: lint({
       'jsx-a11y/anchor-has-content': 'error',
+      'jsx-a11y/anchor-ambiguous-text': 'error',
       'jsx-a11y/heading-has-content': 'error',
       'jsx-a11y/label-has-associated-control': ['error', { controlComponents: CONTROLS }],
       'jsx-a11y/control-has-associated-label': ['error', { ignoreElements: UNNAMED }],
     }),
     example: {
       'web/Names.tsx': `export const Nameless = () => <a href="/orders" />; // ✗
+export const Vague = () => <a href="/orders">Learn more</a>; // ✗ about what?
 export const Heading = () => <h2 />; // ✗
 export const Label = () => <label>Name</label>; // ✗ of which field?
 export const Icon = () => <button type="button"><svg aria-hidden="true" /></button>; // ✗
@@ -89,7 +91,8 @@ export const Close = () => <button type="button" aria-label="Close"><svg aria-hi
       'jsx-a11y/aria-proptypes': 'error',
       'jsx-a11y/role-has-required-aria-props': 'error',
       'jsx-a11y/no-aria-hidden-on-focusable': 'error',
-      'jsx-a11y/prefer-tag-over-role': 'off', // It wants an `<output>` for `role="status"`, and an `<img>` for a drawing in `<svg>`.
+      // It wants an `<output>` for `role="status"`, and an `<img>` for a drawing in `<svg>`.
+      'jsx-a11y/prefer-tag-over-role': 'off',
     }),
     example: {
       'web/Aria.tsx': `export const Role = () => <p role="buton">Open</p>; // ✗ no such role

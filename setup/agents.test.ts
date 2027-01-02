@@ -11,19 +11,24 @@ import { agentsSection, tellAgents, tellClaude, untellAgents } from './agents';
 
 const section = agentsSection(projectOf(madeUp({}), { packs: [reactWeb()] }, ALWAYS));
 const home = mkdtempSync(join(tmpdir(), 'tenets-agents-'));
-afterAll(() => rmSync(home, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(home, { recursive: true, force: true });
+});
 
 describe("Tenets' section of AGENTS.md", () => {
   it('points at the guide of each pack', () => {
-    for (const name of ['architecture', 'git', 'typescript', 'react', 'react-web'])
+    for (const name of ['architecture', 'git', 'typescript', 'react', 'react-web']) {
       expect(section).toContain(`- ${name}: @node_modules/.tenets/guide/${name}.md`);
+    }
     expect(section).not.toContain('- server:');
   });
 
   it('comes and goes without a trace, in a project with words of its own and in one without', () => {
     const rooted = (files: Files) => {
       const root = mkdtempSync(join(home, 'project-'));
-      for (const [name, text] of Object.entries(files)) writeFileSync(join(root, name), text);
+      for (const [name, text] of Object.entries(files)) {
+        writeFileSync(join(root, name), text);
+      }
       const project = projectOf({ ...madeUp(files), root }, { packs: [reactWeb()] }, ALWAYS);
       return { root, project, filesNow: () => Object.fromEntries(readdirSync(root).map((name) => [name, readFileSync(join(root, name), 'utf8')])) };
     };

@@ -32,7 +32,8 @@ describe('tenets add', () => {
     writeFileSync(join(project, 'src/components/ui/aspect-ratio.tsx'), UGLY);
     writeFileSync(join(project, 'db/snapshot.json'), '{"a":\n1}');
     files.before = readdirSync(project);
-    added.said = (await tenets(project, 'add', 'style')).said;
+    const { said } = await tenets(project, 'add', 'style');
+    added.said = said;
     files.after = readdirSync(project);
   });
 
@@ -43,7 +44,7 @@ describe('tenets add', () => {
     expect(readFileSync(join(project, '.gitignore'), 'utf8')).toBe('node_modules\n');
     expect(readFileSync(join(project, 'package.json'), 'utf8')).toContain('"check": "their own"');
     expect(readFileSync(join(project, 'AGENTS.md'), 'utf8')).toMatch(/^# Theirs\n[^]*\.tenets\/guide\/architecture\.md/);
-    expect((await run(project, 'node_modules/.bin/tenets', 'format')).said).toBe('');
+    expect(await run(project, 'node_modules/.bin/tenets', 'format')).toMatchObject({ said: '' });
     expect(readFileSync(join(project, 'src/components/ui/aspect-ratio.tsx'), 'utf8')).toBe(UGLY);
     expect(readFileSync(join(project, 'db/snapshot.json'), 'utf8')).toBe('{"a":\n1}');
   });
@@ -58,14 +59,15 @@ describe('tenets add', () => {
       'typescript/no-explicit-any',
       'typescript/no-unused-code',
       'typescript/no-import-cycles',
-    ])
+    ]) {
       expect(said).toContain(`✗ ${id}`);
+    }
     expect(said).not.toContain('aspect-ratio');
-    const own = (...args: string[]) => run(project, 'node_modules/.bin/tenets', ...args);
-    expect((await own('baseline')).said).toMatch(/lets \d+ old breaks past/);
-    expect((await own('check', '--quick')).ok).toBe(true);
+    const own = async (...args: string[]) => run(project, 'node_modules/.bin/tenets', ...args);
+    expect(await own('baseline')).toMatchObject({ said: expect.stringMatching(/lets \d+ old breaks past/) as string });
+    expect(await own('check', '--quick')).toMatchObject({ ok: true });
     writeFileSync(join(project, 'src/three.ts'), 'export let three = 3;\n');
-    expect((await own('check', '--quick')).said).toContain('src/three.ts:1');
+    expect(await own('check', '--quick')).toMatchObject({ said: expect.stringContaining('src/three.ts:1') as string });
   });
 
   it('lays out the config an update changed, and leaves unfinished work alone', async () => {
@@ -85,7 +87,7 @@ describe('tenets add', () => {
   });
 
   it('says how to make a part the project takes on later', async () => {
-    expect((await tenets(project, 'add', 'server')).said).toContain('bunx tenets setup server');
+    expect(await tenets(project, 'add', 'server')).toMatchObject({ said: expect.stringContaining('bunx tenets setup server') as string });
     const { said } = await run(project, 'node_modules/.bin/tenets', 'setup', 'server');
     expect(said).toContain('# Setting up: server');
     expect(said).not.toContain('# Setting up: architecture');

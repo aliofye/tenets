@@ -1,9 +1,17 @@
-import { type Expression, type ImportDeclaration, type Node, type ObjectExpression, type ObjectPropertyKind, parseSync, type Program } from 'oxc-parser';
+import { parseSync } from 'oxc-parser';
+import type { Expression, ImportDeclaration, Node, ObjectExpression, ObjectPropertyKind, Program } from 'oxc-parser';
 
 /** A tenets.config.ts as its parser reads it, so that a name in a comment or a text is never taken for code. */
-export type Source = { text: string; program: Program };
+export interface Source {
+  text: string;
+  program: Program;
+}
 type Property = Extract<ObjectPropertyKind, { type: 'Property' }>;
-export type Edit = { start: number; end: number; text: string };
+export interface Edit {
+  start: number;
+  end: number;
+  text: string;
+}
 
 /** What a config says, or nothing when it cannot be read. */
 export const sourceOf = (text: string): Source | undefined => {
@@ -27,9 +35,12 @@ export const nodesIn = (node: Node): Node[] => [
 
 /** What stands behind a name, a cast or brackets: the value itself. */
 const valueOf = (source: Source, node: Expression): Expression => {
-  if (node.type === 'TSSatisfiesExpression' || node.type === 'TSAsExpression' || node.type === 'ParenthesizedExpression')
+  if (node.type === 'TSSatisfiesExpression' || node.type === 'TSAsExpression' || node.type === 'ParenthesizedExpression') {
     return valueOf(source, node.expression);
-  if (node.type !== 'Identifier') return node;
+  }
+  if (node.type !== 'Identifier') {
+    return node;
+  }
   const named = source.program.body
     .flatMap((line) => (line.type === 'VariableDeclaration' ? line.declarations : []))
     .find(({ id }) => id.type === 'Identifier' && id.name === node.name);
@@ -38,7 +49,9 @@ const valueOf = (source: Source, node: Expression): Expression => {
 
 /** The name of a property, in quotes or not. */
 export const keyOf = ({ key }: { key: Node }): string | undefined => {
-  if (key.type === 'Identifier') return key.name;
+  if (key.type === 'Identifier') {
+    return key.name;
+  }
   return key.type === 'Literal' && typeof key.value === 'string' ? key.value : undefined;
 };
 
@@ -47,7 +60,9 @@ export const propertiesOf = (node: ObjectExpression): Property[] => node.propert
 /** What the config gives by default, with or without `defineTenets` around it. */
 const configIn = (source: Source): ObjectExpression | undefined => {
   const given = source.program.body.find((line) => line.type === 'ExportDefaultDeclaration')?.declaration;
-  if (!given || given.type === 'FunctionDeclaration' || given.type === 'ClassDeclaration' || given.type === 'TSInterfaceDeclaration') return undefined;
+  if (!given || given.type === 'FunctionDeclaration' || given.type === 'ClassDeclaration' || given.type === 'TSInterfaceDeclaration') {
+    return undefined;
+  }
   const value = valueOf(source, given);
   const [first] = value.type === 'CallExpression' ? value.arguments : [value];
   const config = first && first.type !== 'SpreadElement' ? valueOf(source, first) : undefined;

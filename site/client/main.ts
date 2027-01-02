@@ -1,3 +1,4 @@
+import { inBackground } from '../../helpers/background';
 import { startChant } from './chant';
 import { findAll } from './dom';
 import { startLive } from './live';
@@ -7,7 +8,9 @@ import { startRotator } from './rotator';
 /** Puts the command in the clipboard, and says how that went on the button. */
 const copy = async (button: HTMLElement) => {
   const said = button.querySelector('span');
-  if (!said) return;
+  if (!said) {
+    return;
+  }
   try {
     await navigator.clipboard.writeText(button.dataset.copy ?? '');
     said.textContent = 'Copied';
@@ -20,10 +23,11 @@ const copy = async (button: HTMLElement) => {
   }, 1600);
 };
 
-for (const button of findAll('[data-copy]'))
+for (const button of findAll('[data-copy]')) {
   button.addEventListener('click', () => {
-    void copy(button);
+    inBackground('The copy', copy(button));
   });
+}
 startPacks();
 startRotator();
 startChant();

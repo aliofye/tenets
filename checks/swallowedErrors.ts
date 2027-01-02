@@ -32,7 +32,9 @@ const REASON = new RegExp(`${DROPPED.replaceAll('/', '\\/')}\\S.{9,}`);
 const droppedAt = (source: string): number[] => {
   const isQuoted = quotedIn(source);
   return [...source.matchAll(SWALLOWS)].flatMap((match) => {
-    if (isQuoted(match.index)) return [];
+    if (isQuoted(match.index)) {
+      return [];
+    }
     const lineStart = source.lastIndexOf('\n', match.index - 1);
     const lineAbove = source.lastIndexOf('\n', lineStart - 1) + 1;
     return REASON.test(source.slice(lineAbove, match.index + match[0].length)) ? [] : [lineAt(source, match.index)];

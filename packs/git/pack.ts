@@ -1,6 +1,7 @@
 import type { Pack, Tenet } from '../../engine/types';
 import { ciMissing } from './ci';
-import { type CommitOptions, messageCheck, TYPES } from './commitMessage';
+import { messageCheck, TYPES } from './commitMessage';
+import type { CommitOptions } from './commitMessage';
 import { imperativeMood } from './imperative';
 
 const conventionalCommits = ({ types, letters }: Required<CommitOptions>): Tenet => ({

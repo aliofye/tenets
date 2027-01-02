@@ -19,9 +19,15 @@ const HANDS_A_DRAFT = /^(?:createSlice|createReducer|produce|immer|mutate)$/;
 
 /** Where in what a function takes a name comes from: `['b']` for `({ b }) => …`, and nothing when that can't be told. */
 const pathIn = (pattern, name) => {
-  if (pattern?.type === 'AssignmentPattern') return pathIn(pattern.left, name);
-  if (pattern?.type === 'Identifier') return pattern.name === name ? [] : undefined;
-  if (pattern?.type !== 'ObjectPattern') return undefined;
+  if (pattern?.type === 'AssignmentPattern') {
+    return pathIn(pattern.left, name);
+  }
+  if (pattern?.type === 'Identifier') {
+    return pattern.name === name ? [] : undefined;
+  }
+  if (pattern?.type !== 'ObjectPattern') {
+    return undefined;
+  }
   const found = pattern.properties
     .filter(({ type }) => type === 'Property')
     .map(({ key, value }) => ({ key, path: pathIn(value, name) }))
@@ -38,10 +44,18 @@ const isAccumulator = ({ parent, params }, pattern) =>
 
 /** Whether a name is what is left of a pattern, `{ id, ...rest }`: a new object or list, made there. */
 const isRest = (pattern, name) => {
-  if (pattern?.type === 'RestElement') return pattern.argument.name === name;
-  if (pattern?.type === 'AssignmentPattern') return isRest(pattern.left, name);
-  if (pattern?.type === 'ArrayPattern') return pattern.elements.some((one) => isRest(one, name));
-  if (pattern?.type !== 'ObjectPattern') return false;
+  if (pattern?.type === 'RestElement') {
+    return pattern.argument.name === name;
+  }
+  if (pattern?.type === 'AssignmentPattern') {
+    return isRest(pattern.left, name);
+  }
+  if (pattern?.type === 'ArrayPattern') {
+    return pattern.elements.some((one) => isRest(one, name));
+  }
+  if (pattern?.type !== 'ObjectPattern') {
+    return false;
+  }
   return pattern.properties.some((one) => isRest(one.type === 'Property' ? one.value : one, name));
 };
 
@@ -62,7 +76,9 @@ const goneOver = ({ parent, params }, pattern) =>
 /** What a function took under a name. A rest array is made for this call, so nobody else holds it. */
 const parameterOf = ({ node: fn }, name, path) => {
   const pattern = fn.params.find((one) => names(one).includes(name));
-  if (!pattern || pattern.type === 'RestElement' || (path.length === 0 && isRest(pattern, name))) return undefined;
+  if (!pattern || pattern.type === 'RestElement' || (path.length === 0 && isRest(pattern, name))) {
+    return undefined;
+  }
   return { fn, pattern, name, path: [...(pathIn(pattern, name) ?? ['?']), ...path] };
 };
 
@@ -73,7 +89,9 @@ const readFrom = ({ type, node, parent }, name) => {
     const from = goneOver(node, pattern);
     return from && { pattern, from, isItem: true };
   }
-  if (type !== 'Variable' || parent?.kind !== 'const') return undefined;
+  if (type !== 'Variable' || parent?.kind !== 'const') {
+    return undefined;
+  }
   const isItem = parent.parent?.type === 'ForOfStatement' && parent.parent.left === parent;
   return { pattern: node.id, from: bare(isItem ? parent.parent.right : node.init), isItem };
 };
@@ -83,12 +101,20 @@ const takenBy = (scope, name, path, seen = []) => {
   const variable = variableOf(scope, name);
   const [found] = variable?.defs ?? [];
   // Two names each read from the other is a mistake the types report. Here it would never end.
-  if (!found || seen.includes(variable)) return undefined;
+  if (!found || seen.includes(variable)) {
+    return undefined;
+  }
   const read = readFrom(found, name);
-  if (!read) return found.type === 'Parameter' ? parameterOf(found, name, path) : undefined;
-  if (!read.from || (path.length === 0 && isRest(read.pattern, name))) return undefined;
+  if (!read) {
+    return found.type === 'Parameter' ? parameterOf(found, name, path) : undefined;
+  }
+  if (!read.from || (path.length === 0 && isRest(read.pattern, name))) {
+    return undefined;
+  }
   const start = pathOf(read.from);
-  if (start.root.type !== 'Identifier') return undefined;
+  if (start.root.type !== 'Identifier') {
+    return undefined;
+  }
   const way = [...start.path, ...(read.isItem ? ['?'] : []), ...(pathIn(read.pattern, name) ?? ['?']), ...path];
   return takenBy(found.type === 'Parameter' ? variable.scope.upper : variable.scope, start.root.name, way, [...seen, variable]);
 };
@@ -106,8 +132,12 @@ const isDraft = (context, node) =>
 
 /** Whether a call changes the list, Map or Set it is made on. Much else has a `set` or an `add`, so there the type has to say so. */
 const changes = (method, type, last) => {
-  if (COLLECTION_CHANGES.has(method)) return /^(?:Map|Set)$/.test(typeName(type));
-  if (method === 'fill') return typeName(type) === 'Array';
+  if (COLLECTION_CHANGES.has(method)) {
+    return /^(?:Map|Set)$/.test(typeName(type));
+  }
+  if (method === 'fill') {
+    return typeName(type) === 'Array';
+  }
   return ARRAY_CHANGES.has(method) && !GOES_SOMEWHERE.test(last);
 };
 
@@ -117,30 +147,50 @@ export default {
     /** `method` is the one called on the target, for a call. */
     const look = (node, target, method) => {
       const { root, path } = pathOf(target);
-      if (root.type !== 'Identifier' || MADE_TO_CHANGE.has(root.name)) return;
+      if (root.type !== 'Identifier' || MADE_TO_CHANGE.has(root.name)) {
+        return;
+      }
       const taken = takenBy(context.sourceCode.getScope(node), root.name, path);
-      if (!taken || mayChange(context, taken) || isDraft(context, node)) return;
+      if (!taken || mayChange(context, taken) || isDraft(context, node)) {
+        return;
+      }
       const type = typeAt(context.sourceCode.ast, annotationOf(taken.pattern), taken.path);
-      if (method === undefined || changes(method, type, path.at(-1) ?? root.name)) context.report({ node, messageId: 'changed', data: { name: root.name } });
+      if (method === undefined || changes(method, type, path.at(-1) ?? root.name)) {
+        context.report({ node, messageId: 'changed', data: { name: root.name } });
+      }
     };
     const assigned = (node, target) => {
       const at = bare(target);
-      if (at.type === 'MemberExpression' && !MADE_TO_CHANGE.has(pathOf(at).path.at(-1))) look(node, at.object);
+      if (at.type === 'MemberExpression' && !MADE_TO_CHANGE.has(pathOf(at).path.at(-1))) {
+        look(node, at.object);
+      }
     };
     return {
       AssignmentExpression: (node) => {
-        for (const target of targetsOf(node.left)) assigned(node, target);
+        for (const target of targetsOf(node.left)) {
+          assigned(node, target);
+        }
       },
-      UpdateExpression: (node) => assigned(node, node.argument),
+      UpdateExpression: (node) => {
+        assigned(node, node.argument);
+      },
       UnaryExpression: (node) => {
-        if (node.operator === 'delete') assigned(node, node.argument);
+        if (node.operator === 'delete') {
+          assigned(node, node.argument);
+        }
       },
       CallExpression: (node) => {
         const [method, [first]] = [methodOf(node), node.arguments];
-        if (method === 'assign' && bare(node.callee).object.name === 'Object' && first && first.type !== 'SpreadElement') look(node, first);
+        if (method === 'assign' && bare(node.callee).object.name === 'Object' && first && first.type !== 'SpreadElement') {
+          look(node, first);
+        }
         const takesNothing = method === 'push' || method === 'unshift';
-        if (method === undefined || (takesNothing && !first)) return;
-        if (method === 'fill' || ARRAY_CHANGES.has(method) || COLLECTION_CHANGES.has(method)) look(node, bare(node.callee).object, method);
+        if (method === undefined || (takesNothing && !first)) {
+          return;
+        }
+        if (method === 'fill' || ARRAY_CHANGES.has(method) || COLLECTION_CHANGES.has(method)) {
+          look(node, bare(node.callee).object, method);
+        }
       },
     };
   },

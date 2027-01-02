@@ -9,25 +9,32 @@
 type Value = string | number | boolean | null | undefined;
 export type Values = Record<string, Value>;
 
-const SECTION = /\{\{#(\w+)\}\}([\s\S]*?)\{\{\/\1\}\}/g;
-const PLACEHOLDER = /\{\{(\w+)\}\}/g;
+const SECTION = /\{\{#(?<key>\w+)\}\}(?<body>[\s\S]*?)\{\{\/\k<key>\}\}/g;
+const PLACEHOLDER = /\{\{(?<key>\w+)\}\}/g;
 /** A section tag alone on its line. */
-const TAG_LINE = /^(\{\{[#/]\w+\}\})\n/gm;
+const TAG_LINE = /^(?<tag>\{\{[#/]\w+\}\})\n/gm;
 
 /** Every name the template uses, in placeholders and sections. */
-const namesIn = (template: string): Set<string> => new Set([...template.matchAll(/\{\{[#/]?(\w+)\}\}/g)].map((match) => match[1] ?? ''));
+const namesIn = (template: string): Set<string> => new Set([...template.matchAll(/\{\{[#/]?(?<key>\w+)\}\}/g)].map((match) => match[1] ?? ''));
+
+/** Zero, an empty text and `false` leave a section out. */
+const isShown = (value: Values[string] | undefined): boolean => value !== undefined && value !== '' && value !== 0 && value !== false;
 
 /** The template with its sections shown or left out by their values, inner sections first. */
 const sections = (template: string, values: Values, name: string): string =>
   template.replace(SECTION, (_whole, key: string, body: string) => {
-    if (!(key in values)) throw new Error(`Template ${name}: no value for the section {{#${key}}}`);
-    return values[key] ? sections(body, values, name) : '';
+    if (!(key in values)) {
+      throw new Error(`Template ${name}: no value for the section {{#${key}}}`);
+    }
+    return isShown(values[key]) ? sections(body, values, name) : '';
   });
 
 const placeholders = (text: string, values: Values, name: string): string =>
   text.replace(PLACEHOLDER, (_whole, key: string) => {
     const value = values[key];
-    if (typeof value !== 'string' && typeof value !== 'number') throw new Error(`Template ${name}: no value for {{${key}}}`);
+    if (typeof value !== 'string' && typeof value !== 'number') {
+      throw new TypeError(`Template ${name}: no value for {{${key}}}`);
+    }
     return String(value);
   });
 
@@ -35,10 +42,14 @@ const placeholders = (text: string, values: Values, name: string): string =>
 export const fill = (template: string, values: Values, name = 'template'): string => {
   const used = namesIn(template);
   const unused = Object.keys(values).filter((key) => !used.has(key));
-  if (unused.length > 0) throw new Error(`Template ${name}: the template does not use ${unused.join(', ')}`);
-  const shown = sections(template.replace(TAG_LINE, '$1'), values, name);
+  if (unused.length > 0) {
+    throw new Error(`Template ${name}: the template does not use ${unused.join(', ')}`);
+  }
+  const shown = sections(template.replace(TAG_LINE, '$<tag>'), values, name);
   const stray = /\{\{[#/]\w+\}\}/.exec(shown);
-  if (stray) throw new Error(`Template ${name}: ${stray[0]} has no matching tag`);
+  if (stray) {
+    throw new Error(`Template ${name}: ${stray[0]} has no matching tag`);
+  }
   const text = placeholders(shown, values, name);
   return template.endsWith('\n') ? text.replace(/\n$/, '') : text;
 };

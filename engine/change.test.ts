@@ -6,7 +6,9 @@ import { join } from 'node:path';
 import { changeOf, linesIn } from './change';
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'tenets-change-')));
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(root, { recursive: true, force: true });
+});
 
 /** A repo of its own, with one commit. */
 const repoAt = (name: string) => {
@@ -22,7 +24,9 @@ const repoAt = (name: string) => {
 
 it('sees what is not on the main branch yet: committed, changed and new', () => {
   const { folder, own } = repoAt('pushed');
-  const write = (file: string, text: string) => writeFileSync(join(folder, file), text);
+  const write = (file: string, text: string) => {
+    writeFileSync(join(folder, file), text);
+  };
   write('two.ts', 'two\n');
   own('add', '.');
   own('commit', '-qm', 'two');

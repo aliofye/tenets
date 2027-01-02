@@ -2,7 +2,9 @@
 // so a schema that leaves out an optional field passes, and that field is dropped on read.
 
 /** A zod schema, by the one part of it this needs: so this file needs no zod. */
-type Schema = { _zod: { output: unknown } };
+interface Schema {
+  _zod: { output: unknown };
+}
 
 /**
  * A type as plain data, all the way down: intersections merged, `readonly` dropped, and every key required, its value
@@ -22,7 +24,10 @@ type Plain<T> = T extends (...args: never[]) => unknown
 type Same<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
 
 /** Why a schema and its type differ, at the top level: the keys each has that the other lacks. */
-type Mismatch<Read, T> = { schemaLacks: Exclude<keyof T, keyof Read>; typeLacks: Exclude<keyof Read, keyof T> };
+interface Mismatch<Read, T> {
+  schemaLacks: Exclude<keyof T, keyof Read>;
+  typeLacks: Exclude<keyof Read, keyof T>;
+}
 
 /**
  * Ties a schema to the type it stands for: `exactly<Pending>()(z.object({…}))` compiles only when what the schema reads

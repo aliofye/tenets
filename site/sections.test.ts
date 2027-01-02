@@ -11,7 +11,7 @@ setDefaultTimeout(30_000);
 const README = readFileSync(join(import.meta.dirname, '../README.md'), 'utf8');
 
 it('has the README say how many lint rules are on, to the hundred', async () => {
-  const [, said] = /more than (\d+) lint rules/.exec(README) ?? [];
+  const [, said] = /more than (?<count>\d+) lint rules/.exec(README) ?? [];
   expect(Math.floor((await ruleCount(packs)) / 100) * 100).toBe(Number(said));
 });
 

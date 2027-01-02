@@ -6,5 +6,7 @@ it('starts where there is no more than a browser has, and gets as far as the pag
   const { outputs } = await buildScript();
   const script = (await outputs[0]?.text()) ?? '';
   expect(script).toContain('no-floating-promises');
-  expect(() => void runInNewContext(script, { navigator, URL, AbortSignal, AbortController, TextEncoder, TextDecoder })).toThrow('document is not defined');
+  expect(() => {
+    runInNewContext(script, { navigator, URL, AbortSignal, AbortController, TextEncoder, TextDecoder });
+  }).toThrow('document is not defined');
 });

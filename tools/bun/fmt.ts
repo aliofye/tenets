@@ -27,7 +27,9 @@ export const fmt: Tool = {
   fix: (project, files) => ['bun', ...FMT, ...(files ?? filesOf(project))],
   finds: async (project) => {
     const { ok, said } = await runBun([...FMT, '--list-different', ...filesOf(project)], project.repo.root);
-    if (ok) return [];
+    if (ok) {
+      return [];
+    }
     const files = said.split('\n').filter((line) => existsSync(join(project.repo.root, line)));
     return files.length > 0 ? files.map((file) => ({ file, says: 'is not laid out as the rest' })) : [{ says: said }];
   },

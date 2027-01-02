@@ -1,5 +1,11 @@
 /** Something to break: a tenet, the file it is tried on, and that file broken and fixed. */
-export type Try = { tab: string; tenet: string; file: string; wrong: string; right: string };
+export interface Try {
+  tab: string;
+  tenet: string;
+  file: string;
+  wrong: string;
+  right: string;
+}
 
 export const TRIES: Try[] = [
   {

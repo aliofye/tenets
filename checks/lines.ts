@@ -2,7 +2,7 @@ import { fileIn } from '../engine/paths';
 import { withoutComments } from '../engine/source';
 import type { Check, FilePattern, Where } from '../engine/types';
 
-export type LineRule = {
+export interface LineRule {
   /** What to look for in each line, or what answers with the lines (from 1) that break it. */
   pattern: RegExp | ((source: string, file: string) => number[]);
   /** Where to look: everywhere when not said. */
@@ -11,7 +11,7 @@ export type LineRule = {
   ignores?: FilePattern[];
   /** Look in every file with text, such as documents and settings, comments too, instead of only in code. */
   inTexts?: boolean;
-};
+}
 
 const isText = (file: string): boolean => /\.(?:[cm]?[jt]sx?|css|html|mdx?|jsonc?|ya?ml|txt|sh)$/.test(file);
 

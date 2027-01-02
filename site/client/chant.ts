@@ -7,7 +7,9 @@ const ECHO_SECONDS = 4.5;
 const cathedral = (context: AudioContext): AudioBuffer => {
   const length = Math.round(context.sampleRate * ECHO_SECONDS);
   const echo = context.createBuffer(2, length, context.sampleRate);
-  for (const channel of [0, 1]) echo.getChannelData(channel).set(Float32Array.from({ length }, (_, at) => (Math.random() * 2 - 1) * (1 - at / length) ** 3));
+  for (const channel of [0, 1]) {
+    echo.getChannelData(channel).set(Float32Array.from({ length }, (_, at) => (Math.random() * 2 - 1) * (1 - at / length) ** 3));
+  }
   return echo;
 };
 
@@ -30,7 +32,11 @@ const chant = (): HTMLAudioElement => {
   const far = new GainNode(context, { gain: 0.9 });
   voice.connect(near).connect(context.destination);
   voice.connect(echo).connect(far).connect(context.destination);
-  for (const change of ['play', 'pause', 'timeupdate']) audio.addEventListener(change, () => subtitle(audio));
+  for (const change of ['play', 'pause', 'timeupdate']) {
+    audio.addEventListener(change, () => {
+      subtitle(audio);
+    });
+  }
   return audio;
 };
 
@@ -41,8 +47,11 @@ export const startChant = () => {
   const toggle = async () => {
     made.audio ??= chant();
     const { audio } = made;
-    if (audio.paused) await audio.play();
-    else audio.pause();
+    if (audio.paused) {
+      await audio.play();
+    } else {
+      audio.pause();
+    }
     button.textContent = audio.paused ? 'Let there be sound' : 'Silence';
   };
   button.addEventListener('click', () => {

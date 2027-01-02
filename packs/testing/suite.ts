@@ -21,7 +21,11 @@ export const pyramid: Check = {
   },
 };
 
-type Commit = { hash: string; subject: string; files: string[] };
+interface Commit {
+  hash: string;
+  subject: string;
+  files: string[];
+}
 
 const git = (root: string, ...args: string[]): string => spawnSync('git', args, { cwd: root, encoding: 'utf8' }).stdout.trim();
 
@@ -34,7 +38,9 @@ export const untestedFixes = (commits: Commit[]): Finding[] =>
 /** The commits that are not on the main branch yet. */
 const commitsIn = (root: string): Commit[] => {
   const base = baseOf(root);
-  if (base === null) return [];
+  if (base === null) {
+    return [];
+  }
   const log = git(root, 'log', '--no-merges', '--name-only', '--format=%x00%H%x09%s', `${base}..HEAD`);
   return log
     .split('\0')

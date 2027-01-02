@@ -9,7 +9,7 @@ const tenet: Tenet = {
   says: 'Nothing is bad in {server}/',
   why: 'It spreads',
   how: 'Make it good',
-  check: { finds: ({ modules, read }) => modules.filter((file) => read(file)?.includes('bad')).map((file) => ({ file, line: 1, says: 'bad' })) },
+  check: { finds: ({ modules, read }) => modules.filter((file) => read(file)?.includes('bad') === true).map((file) => ({ file, line: 1, says: 'bad' })) },
 };
 const FILES = { 'src/one.ts': 'bad', 'src/two.ts': 'bad', 'src/fine.ts': 'good' };
 
@@ -26,8 +26,9 @@ describe('check', () => {
   it('says what is broken, why, how to keep it, and where, with the paths of the project', async () => {
     const { ok, text } = await said({});
     expect(ok).toBe(false);
-    for (const part of ['✗ own/no-bad: Nothing is bad in src/', 'Why: It spreads', 'How: Make it good', 'src/one.ts:1  bad', 'src/two.ts:1  bad'])
+    for (const part of ['✗ own/no-bad: Nothing is bad in src/', 'Why: It spreads', 'How: Make it good', 'src/one.ts:1  bad', 'src/two.ts:1  bad']) {
       expect(text).toContain(part);
+    }
   });
 
   it('lets past what the project ignores, and says when that is not needed', async () => {
@@ -45,7 +46,14 @@ describe('check', () => {
   });
 
   it('fails when a check cannot run, whatever the code is like', async () => {
-    const broken: Tenet = { ...tenet, check: { finds: () => Promise.reject(new Error('no linter')) } };
+    const broken: Tenet = {
+      ...tenet,
+      check: {
+        finds: async () => {
+          throw new Error('no linter');
+        },
+      },
+    };
     const { ok, text } = await said({ tenets: [broken] });
     expect(ok).toBe(false);
     expect(text).toContain('no linter');
@@ -56,8 +64,10 @@ describe('what a check cannot be sure of', () => {
   const unsure: Tenet = { ...tenet, id: 'own/maybe', severity: 'warn' };
   const project = (config: Partial<Config>, changed?: Project['changed']) =>
     projectOf(madeUp(FILES), { packs: [], tenets: [unsure], ...config }, [], { changed });
-  const found = async (...given: Parameters<typeof project>) =>
-    (await doubtsIn(project(...given), false)).map(({ tenet: { id }, findings }) => [id, ...findings.map(({ file, says }) => file ?? says)]);
+  const found = async (...given: Parameters<typeof project>) => {
+    const doubts = await doubtsIn(project(...given), false);
+    return doubts.map(({ tenet: { id }, findings }) => [id, ...findings.map(({ file, says }) => file ?? says)]);
+  };
 
   it('stops nobody and is not spoken of, unless the project is sure', async () => {
     const { ok, text } = await said({ tenets: [tenet, unsure], rules: { 'own/no-bad': { severity: 'warn', reason: 'not there yet' } } });
@@ -93,7 +103,8 @@ describe('what a check cannot be sure of', () => {
     const wide: Tenet = { ...unsure, check: { finds: () => [{ file: 'src/one.ts', line: 1, says: 'has none', isWide: true }] } };
     const shown = async (file: string, questioned: Tenet[]) => {
       const reviewed = project({ tenets: [wide] }, { base: 'a', spans: [{ file, from: 9, to: 9 }] });
-      return (await doubtsIn(reviewed, false, questioned)).length;
+      const doubts = await doubtsIn(reviewed, false, questioned);
+      return doubts.length;
     };
     expect([await shown('src/one.ts', []), await shown('src/two.ts', []), await shown('src/two.ts', [wide])]).toEqual([1, 0, 1]);
   });
@@ -105,7 +116,14 @@ describe('what a check cannot be sure of', () => {
   });
 
   it('says so when it could not look', async () => {
-    const broken: Tenet = { ...unsure, check: { finds: () => Promise.reject(new Error('no network')) } };
+    const broken: Tenet = {
+      ...unsure,
+      check: {
+        finds: async () => {
+          throw new Error('no network');
+        },
+      },
+    };
     expect(await found({ tenets: [broken] }, { base: 'a', spans: [] })).toEqual([['own/maybe', 'could not be checked: no network']]);
   });
 });
@@ -116,7 +134,7 @@ describe('a slow check', () => {
     const asked: string[] = [];
     const tests: Tool = { name: 'tests', job: 'test', incremental, finds: async () => [asked.push('tests')].flatMap(() => []) };
     const slow: Tenet[] = [
-      { id: 'own/tests', says: 'x', why: 'x', check: { slow: true, job: 'test', finds: ({ ask }) => ask('test') } },
+      { id: 'own/tests', says: 'x', why: 'x', check: { slow: true, job: 'test', finds: async ({ ask }) => ask('test') } },
       { id: 'own/network', says: 'x', why: 'x', check: { slow: true, finds: () => [asked.push('network')].flatMap(() => []) } },
     ];
     await check(projectOf(madeUp(files), { packs: [], tenets: [tenet, ...slow], tools: { test: tests } }, [], { onlyAffected }));

@@ -1,4 +1,4 @@
-import { type Check, type Job, type LintRules } from '../engine/types.js';
+import type { Check, Job, LintRules } from '../engine/types.js';
 /** The linter finds no break of these rules. */
 export declare const lint: (rules: Record<string, unknown>, more?: Omit<LintRules, 'rules'>) => Check;
 /** The linter finds nothing else: what it is sure of by itself, and the project's own rules. */

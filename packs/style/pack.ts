@@ -1,10 +1,13 @@
-import { type Case, colocatedTests, filenameCase, lint } from '../../checks';
+import { colocatedTests, filenameCase, lint } from '../../checks';
+import type { Case } from '../../checks';
 import type { FilePattern, Pack, Tenet } from '../../engine/types';
 import { COLOCATION } from '../sources';
 import { typescript } from '../typescript/pack';
 import { builtIns } from './builtInTenet';
 import { routedPages } from './fileRouters';
-import { type Sizes, sizeTenets } from './sizeTenets';
+import { sizeTenets } from './sizeTenets';
+import type { Sizes } from './sizeTenets';
+import { strictTenets } from './strictTenets';
 import { writingTenets } from './writingTenets';
 
 export type StyleOptions = Sizes & {
@@ -25,7 +28,7 @@ const NAMED = {
   'web/main.tsx': '\n',
   'web/priceTag.tsx': '// ✗\n',
   'server/runStore.ts': '\n',
-  'server/RunStore.ts': '// ✗\n',
+  'server/OrderStore.ts': '// ✗\n',
   'server/run-store.test.ts': '// ✗\n',
 };
 
@@ -59,17 +62,26 @@ const jsxShorthand: Tenet = {
     'react/self-closing-comp': 'error',
     'react/jsx-curly-brace-presence': 'error',
     'react/jsx-boolean-value': 'error',
-    'react/react-in-jsx-scope': 'off', // Naming a rule of React's turns this on too, and the react-jsx transform needs no React in scope.
+    'react/jsx-fragments': 'error',
+    'react/no-unescaped-entities': 'error',
+    'react/jsx-pascal-case': ['error', { allowAllCaps: true, allowNamespace: true }],
+    // Naming a rule of React's turns this on too, and the react-jsx transform needs no React in scope.
+    'react/react-in-jsx-scope': 'off',
   }),
   example: {
     'react.d.ts':
       "declare module 'react/jsx-runtime' {\n  export namespace JSX {\n    type Element = object;\n    type IntrinsicElements = Record<string, object>;\n  }\n}\n",
     'web/Plain.tsx': `declare const Row: (props: { name: string; wide?: boolean }) => object;
+declare const Big_Row: () => object;
+declare const React: { Fragment: (props: { children: object[] }) => object };
 
 export const Wrapped = () => <><Row name="one" /></>; // ✗
 export const Unclosed = () => <Row name="one"></Row>; // ✗
 export const Braces = () => <Row name={'one'} />; // ✗
 export const SaysTrue = () => <Row name="one" wide={true} />; // ✗
+export const Long = () => <React.Fragment><Row name="one" /><Row name="two" /></React.Fragment>; // ✗
+export const Straight = () => <p>It's one</p>; // ✗ write ’
+export const Odd = () => <Big_Row />; // ✗
 `,
   },
 };
@@ -81,5 +93,5 @@ export const style = ({ fileNames = FILE_NAMES, ...sizes }: StyleOptions = {}): 
   directory: import.meta.dirname,
   opinionated: true,
   needs: [typescript()],
-  tenets: [...sizeTenets(sizes), ...writingTenets, builtIns, jsxShorthand, named(fileNames), besideTests],
+  tenets: [...sizeTenets(sizes), ...writingTenets, ...strictTenets, builtIns, jsxShorthand, named(fileNames), besideTests],
 });

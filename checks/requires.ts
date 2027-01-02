@@ -3,14 +3,14 @@ import { isCode, isModule } from '../engine/repo';
 import { lineAt, withoutComments, withoutPlace } from '../engine/source';
 import type { Check, Repo, Where } from '../engine/types';
 
-export type Requirement = {
+export interface Requirement {
   /** What shows that a project needs it, and where to look: everywhere when not said. */
   when: { pattern: RegExp; files?: Where };
   /** What has to be somewhere in the project then, and where to look for it. */
   needs: { pattern: RegExp; files?: Where };
   /** What is wrong when it is nowhere. */
   says: string;
-};
+}
 
 /** Code and settings: what a document says, a lockfile lists or Tenets wrote down is not what the project does. */
 const isSource = (file: string): boolean =>
@@ -40,7 +40,9 @@ export const requires = ({ when, needs, says }: Requirement): Check => ({
     const [shows, has] = [withoutPlace(when.pattern), withoutPlace(needs.pattern)];
     const own = new Set(repo.modules);
     const first = sourcesIn(repo, when.files).find((file) => (!isCode(file) || own.has(file)) && shows.test(textOf(repo, file)));
-    if (first === undefined || sourcesIn(repo, needs.files).some((file) => has.test(textOf(repo, file)))) return [];
+    if (first === undefined || sourcesIn(repo, needs.files).some((file) => has.test(textOf(repo, file)))) {
+      return [];
+    }
     const text = textOf(repo, first);
     return [{ file: first, line: lineAt(text, text.search(shows)), says, isWide: true }];
   },

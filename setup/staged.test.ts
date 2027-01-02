@@ -7,7 +7,9 @@ import type { Files } from '../engine/types';
 
 const PACKAGE = join(import.meta.dirname, '..');
 const HOME = realpathSync(mkdtempSync(join(tmpdir(), 'tenets-staged-')));
-afterAll(() => rmSync(HOME, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(HOME, { recursive: true, force: true });
+});
 
 /** Stops at the word BAD in any file, and at a package or a setting that is not there. */
 const CONFIG = `import { existsSync } from 'node:fs';
@@ -44,7 +46,9 @@ const repoWith = () => {
   };
   write(FILES);
   chmodSync(join(root, '.githooks/pre-commit'), 0o755);
-  for (const folder of ['@aliofye', '@own', '.bin']) mkdirSync(join(root, 'node_modules', folder));
+  for (const folder of ['@aliofye', '@own', '.bin']) {
+    mkdirSync(join(root, 'node_modules', folder));
+  }
   symlinkSync(PACKAGE, join(root, 'node_modules/@aliofye/tenets'));
   symlinkSync(join(PACKAGE, 'cli.ts'), join(root, 'node_modules/.bin/tenets'));
   symlinkSync('../../packages/one', join(root, 'node_modules/@own/one'));

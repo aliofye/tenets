@@ -2,7 +2,7 @@ import { lint } from '../../checks';
 import type { Files, Tenet } from '../../engine/types';
 
 /** How big things may get. */
-export type Sizes = {
+export interface Sizes {
   /** Lines in a function, nested ones counted on their own: 30 when not said. */
   functionLines?: number;
   /** Lines in a function of a `.tsx` file, where markup takes lines without adding logic: 40. */
@@ -11,7 +11,7 @@ export type Sizes = {
   fileLines?: number;
   /** Lines in a `.tsx` file: 300. */
   componentFileLines?: number;
-};
+}
 
 const COMPONENTS = ['**/*.tsx', '**/*.jsx'];
 const maxLines = (max: number) => ({ 'max-lines': ['error', { max, skipBlankLines: false, skipComments: false }] });

@@ -1,6 +1,6 @@
-import { type Case } from '../../checks/index.js';
+import type { Case } from '../../checks/index.js';
 import type { FilePattern, Pack } from '../../engine/types.js';
-import { type Sizes } from './sizeTenets.js';
+import type { Sizes } from './sizeTenets.js';
 export type StyleOptions = Sizes & {
     /** The case files are named in, by where they are: the first place that holds a file decides. */
     fileNames?: Record<FilePattern, Case>;

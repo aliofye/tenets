@@ -14,8 +14,8 @@ const ROUTERS: { packages: RegExp; isPage: (file: string) => boolean }[] = [
 ];
 
 const packagesOf = (text: string): string[] => {
-  const blocks = [...text.matchAll(/"(?:d|devD|peerD)ependencies"\s*:\s*\{([^}]*)\}/g)].map(([, block = '']) => block);
-  return blocks.flatMap((block) => [...block.matchAll(/"([^"]+)"\s*:/g)].map(([, name = '']) => name));
+  const blocks = [...text.matchAll(/"(?:d|devD|peerD)ependencies"\s*:\s*\{(?<block>[^}]*)\}/g)].map(([, block = '']) => block);
+  return blocks.flatMap((block) => [...block.matchAll(/"(?<name>[^"]+)"\s*:/g)].map(([, name = '']) => name));
 };
 
 /** The pages a framework finds by the name of their file, which the project then can't choose. Each app goes by its own package.json. */
@@ -26,7 +26,9 @@ export const routedPages = (repo: Repo): ((file: string) => boolean) => {
     .toSorted((one, other) => other.folder.length - one.folder.length);
   return (file) => {
     const app = apps.find(({ folder }) => file.startsWith(folder));
-    if (!app) return false;
+    if (!app) {
+      return false;
+    }
     const own = file.slice(app.folder.length);
     return ROUTERS.some(({ packages, isPage }) => isPage(own) && app.packages.some((name) => packages.test(name)));
   };

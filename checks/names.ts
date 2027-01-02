@@ -1,34 +1,25 @@
 import { basename, dirname, join } from 'node:path';
-import { fileIn } from '../engine/paths';
 import { isCode } from '../engine/repo';
 import type { Check, FilePattern, Repo } from '../engine/types';
+import { lint } from './tools';
 
-const CASES = {
-  PascalCase: /^[A-Z][a-zA-Z0-9]*$/,
-  camelCase: /^[a-z][a-zA-Z0-9]*$/,
-  'kebab-case': /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-  snake_case: /^[a-z0-9]+(?:_[a-z0-9]+)*$/,
-};
+/** Each case by the name the linter has for it. */
+const CASES = { PascalCase: 'pascalCase', camelCase: 'camelCase', 'kebab-case': 'kebabCase', snake_case: 'snakeCase' };
 export type Case = keyof typeof CASES;
 
-/** A file's name before its first dot: `runStore` for `runStore.test.ts`. */
-const stemOf = (file: string): string => basename(file).split('.')[0] ?? '';
+const NAMES = 'unicorn/filename-case';
 
-/** Files are named in the case of the first pattern that matches them. What a tool wrote keeps its name, and so does what `isNamed` says a framework names. */
-export const filenameCase = (cases: Record<FilePattern, Case>, isNamed: (repo: Repo) => (file: string) => boolean = () => () => false): Check => ({
-  finds: (repo) => {
-    const isFixed = isNamed(repo);
-    const rules = Object.entries(cases).map(([pattern, wanted]) => ({ isIn: fileIn(repo.where([pattern])), wanted }));
-    return repo.files
-      .filter((file) => !repo.isIgnored(file) && !basename(file).startsWith('.') && !/\.d\.[cm]?ts$/.test(file) && !isFixed(file))
-      .flatMap((file) => {
-        const wanted = rules.find(({ isIn }) => isIn(file))?.wanted;
-        return wanted === undefined || CASES[wanted].test(stemOf(file)) ? [] : [{ file, says: `the name should be ${wanted}` }];
-      });
-  },
-});
+/** Code is named in the case of the first pattern that matches it. What \`isNamed\` says a framework names keeps its name, and so do files of types. */
+export const filenameCase = (cases: Record<FilePattern, Case>, isNamed: (repo: Repo) => (file: string) => boolean = () => () => false): Check[] => [
+  // The linter goes by the last that matches.
+  ...Object.entries(cases)
+    .toReversed()
+    .map(([pattern, wanted]) => lint({ [NAMES]: ['error', { case: CASES[wanted] }] }, { files: [pattern] })),
+  lint({ [NAMES]: 'off' }, { files: ['**/*.d.ts', '**/*.d.mts', '**/*.d.cts'] }),
+  lint({ [NAMES]: 'off' }, { files: (repo) => repo.files.filter(isNamed(repo)) }),
+];
 
-const TEST = /\.(?:test|spec)(\.[cm]?[jt]sx?)$/;
+const TEST = /\.(?:test|spec)(?<ending>\.[cm]?[jt]sx?)$/;
 
 const subjectOf = (test: string): string => join(dirname(test), basename(test).replace(TEST, '$1'));
 /** The same without the kind of test in the name: `orders.ts` for `orders.integration.test.ts`. */

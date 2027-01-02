@@ -11,13 +11,15 @@ const IRREGULAR: Record<string, string> = { built: 'build', hid: 'hide', kept: '
 
 /** `adds` and `added`, for `add`; and for a verb in `e`, `y` or one whose last letter doubles, its own. */
 const formsOf = (verb: string): string[] => {
-  const past = verb.replace(/([^aeiou])y$/, '$1i');
+  const past = verb.replace(/(?<letter>[^aeiou])y$/, '$<letter>i');
   return [`${verb}s`, `${past}es`, `${past}ed`, `${verb.replace(/e$/, '')}ed`, `${verb}${verb.slice(-1)}ed`];
 };
 
 /** The forms of a verb by themselves. Many are nouns too, as in "links in the footer", so what follows has to tell. */
 const FORMS = new Map([...VERBS.flatMap((verb) => formsOf(verb).map((form) => [form, verb] as const)), ...Object.entries(IRREGULAR)]);
-for (const verb of VERBS) FORMS.delete(verb);
+for (const verb of VERBS) {
+  FORMS.delete(verb);
+}
 
 /** Forms a subject starts with only as a verb. */
 const ALWAYS =
@@ -32,7 +34,9 @@ export const moodProblem = (subject: string): string | undefined => {
   const words = subject.replace(/^\w+(?:\([^)]*\))?!?:\s*/, '');
   const [first = ''] = words.toLowerCase().split(/[^a-z]/);
   const isVerb = ALWAYS.test(first) || (FORMS.has(first) && OBJECT.test(words));
-  if (isVerb) return `"${words}" starts with "${first}": write "${verbOf(first) ?? first}"`;
+  if (isVerb) {
+    return `"${words}" starts with "${first}": write "${verbOf(first) ?? first}"`;
+  }
   return /(?<!\.|\betc)\.$/.test(words) ? `"${words}" ends in a full stop` : undefined;
 };
 

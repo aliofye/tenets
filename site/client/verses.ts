@@ -1,5 +1,9 @@
 /** A verse of the chant: the second it starts at, its first words, and what it says. */
-type Verse = { from: number; latin: string; english: string };
+interface Verse {
+  from: number;
+  latin: string;
+  english: string;
+}
 
 /** The verses in the part of the Dies irae the page plays. Their starts are taken from the pauses in the recording. */
 const VERSES: Verse[] = [

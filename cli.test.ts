@@ -1,11 +1,16 @@
-import { afterAll, expect, it } from 'bun:test';
+import { afterAll, expect, it, setDefaultTimeout } from 'bun:test';
 import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runTool } from './engine/runTool';
 
+// Each starts Tenets anew, which a busy computer keeps waiting.
+setDefaultTimeout(30_000);
+
 const ROOT = realpathSync(mkdtempSync(join(tmpdir(), 'tenets-cli-')));
-afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(ROOT, { recursive: true, force: true });
+});
 
 it("keeps the settings in a project's .env from what it runs, and passes on those of the person", async () => {
   mkdirSync(join(ROOT, 'node_modules/@aliofye'), { recursive: true });
@@ -24,7 +29,7 @@ export default defineTenets({ packs: [], tools: { lint: false, format: false, un
   );
   await runTool(['git', 'init', '-q'], ROOT);
   const { said } = await runTool(['node_modules/.bin/tenets', 'check'], ROOT);
-  expect(said).toContain(`database: , home: ${process.env['HOME'] ?? ''}`);
+  expect(said).toContain(`database: , home: ${process.env.HOME ?? ''}`);
 });
 
 /** What a command says and leaves behind, in a repo that holds one file of Tenets'. */
@@ -67,6 +72,6 @@ it.each(['help', ''])('says what there is when asked for it by name, or for noth
 });
 
 it.each(['--version', '-v'])('says which version it is: %s', async (asked) => {
-  const { version } = (await import('./package.json')).default;
-  expect(await tried(asked)).toMatchObject({ ok: true, said: version });
+  const { default: about } = await import('./package.json');
+  expect(await tried(asked)).toMatchObject({ ok: true, said: about.version });
 });

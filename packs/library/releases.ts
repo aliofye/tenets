@@ -4,13 +4,19 @@ import type { Check } from '../../engine/types';
 export const changelogMissing = (): Check => ({
   finds: ({ files, read }) => {
     const text = read('package.json') ?? '';
-    const [, version] = /"version"\s*:\s*"([^"]+)"/.exec(text) ?? [];
-    if (version === undefined || /^0\.0\.0|-dev\b/.test(version) || /"private"\s*:\s*true/.test(text)) return [];
+    const [, version] = /"version"\s*:\s*"(?<version>[^"]+)"/.exec(text) ?? [];
+    if (version === undefined || /^0\.0\.0|-dev\b/.test(version) || /"private"\s*:\s*true/.test(text)) {
+      return [];
+    }
     // Changesets writes the changelog as it releases, from what is in its folder.
-    if (files.some((file) => file.startsWith('.changeset/'))) return [];
+    if (files.some((file) => file.startsWith('.changeset/'))) {
+      return [];
+    }
     const changelog = files.find((file) => /^(?:CHANGELOG|HISTORY|CHANGES)(?:\.md)?$/i.test(file));
     const line = text.split('\n').findIndex((one) => one.includes('"version"')) + 1;
-    if (changelog === undefined) return [{ file: 'package.json', line, says: 'there is no CHANGELOG.md beside it' }];
+    if (changelog === undefined) {
+      return [{ file: 'package.json', line, says: 'there is no CHANGELOG.md beside it' }];
+    }
     const said = read(changelog) ?? '';
     // One that only points at the releases of its host is kept there.
     const isNamed = new RegExp(`(?<![\\d.])${version.replaceAll('.', '\\.')}(?![\\d.]*\\d)`).test(said) || /\/releases\b/.test(said);
@@ -32,7 +38,7 @@ const stepAt = (all: string[], index: number): string | undefined => {
 
 /** What a step runs, one command to a line. */
 const commandsIn = (step: string): string[] => {
-  const [, before = '', first = '', after = ''] = /^([ \t]*(?:- +)?)run:[ \t]*(.*)\n?([^]*)/m.exec(step) ?? [];
+  const [, before = '', first = '', after = ''] = /^(?<before>[ \t]*(?:- +)?)run:[ \t]*(?<first>.*)\n?(?<after>[^]*)/m.exec(step) ?? [];
   const more = after.split('\n');
   const end = more.findIndex((line) => /\S/.test(line) && indentOf(line) <= before.length);
   const deeper = more.slice(0, end === -1 ? undefined : end);

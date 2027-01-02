@@ -3,7 +3,8 @@ import type { Pack, Tenet } from '../../engine/types';
 import { react } from '../react/pack';
 
 /** The folder shadcn writes its components into, by its settings file: `@/components/ui` there is `components/ui`, under whatever folder `@` stands for. */
-const componentsFolder = (settings: string): string => (/"ui"\s*:\s*"([^"]+)"/.exec(settings)?.[1] ?? '@/components/ui').replace(/^(?:[@~][^/]*\/|#\/?)/, '');
+const componentsFolder = (settings: string): string =>
+  (/"ui"\s*:\s*"(?<folder>[^"]+)"/.exec(settings)?.groups?.folder ?? '@/components/ui').replace(/^(?:[@~][^/]*\/|#\/?)/, '');
 
 /** What Radix has that shadcn has too. */
 const COMPONENTS =

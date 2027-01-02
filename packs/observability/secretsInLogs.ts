@@ -8,11 +8,11 @@ const SECRET = new RegExp(String.raw`\b(?!(?:is|has|had|needs|no)[A-Z]|${CURSOR}
 
 const PLAIN = /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g;
 /** A template's words, up to each value and between them. */
-const TEMPLATE = /`((?:\\[^]|[^`\\])*)`/g;
+const TEMPLATE = /`(?<template>(?:\\[^]|[^`\\])*)`/g;
 /** What tells that a secret is there, or how long it is, and not what it is. */
 const TELLS_NOTHING = /!+[\w.]+|\b[\w.]+\??\.(?:length|size)\b|\b(?:Boolean|redact\w*|mask\w*|hash\w*)\([^()]*\)/gi;
 
-const valuesOf = (template: string): string => [...template.matchAll(/\$\{([^{}]*)\}/g)].map(([, value = '']) => value).join(' ');
+const valuesOf = (template: string): string => [...template.matchAll(/\$\{(?<value>[^{}]*)\}/g)].map(([, value = '']) => value).join(' ');
 
 /** The code of what is logged, without its words. */
 const codeOf = (args: string[]): string =>

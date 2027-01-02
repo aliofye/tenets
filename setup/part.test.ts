@@ -2,7 +2,9 @@ import { expect, it } from 'bun:test';
 import { MARKDOWN, SHELL, withoutPart, withPart } from './part';
 
 it.each(['', '# Ours\n', '# Ours\n\nBe kind.', 'echo ours\n\n\n'])('takes its part back out of %j and leaves not a trace', (text) => {
-  for (const marks of [MARKDOWN, SHELL]) expect(withoutPart(withPart(text, 'one', marks) ?? '', marks)).toBe(text);
+  for (const marks of [MARKDOWN, SHELL]) {
+    expect(withoutPart(withPart(text, 'one', marks) ?? '', marks)).toBe(text);
+  }
 });
 
 it('brings its part up to date where it is, between what the project wrote', () => {

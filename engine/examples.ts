@@ -29,7 +29,8 @@ const onDisk = async <Answer>(files: Files, use: (root: string) => Promise<Answe
 
 /** What is wrong between a tenet's example and what its checks find in it. */
 const difference = async (tenet: Tenet, project: Project, files: Files): Promise<string[]> => {
-  const found = (await Promise.all(checksOf(tenet).map(async ({ finds }) => finds(project.repo)))).flat();
+  const all = await Promise.all(checksOf(tenet).map(async ({ finds }) => finds(project.repo)));
+  const found = all.flat();
   const places = new Set(found.map(({ file = '', line = 1 }) => `${file}:${line}`));
   const wanted = marked(files);
   const rules = new Set(found.map(({ rule }) => rule));
@@ -47,13 +48,17 @@ const difference = async (tenet: Tenet, project: Project, files: Files): Promise
  */
 export const exampleProblems = async (tenet: Tenet, packs: Pack[], folders: Folders = {}): Promise<string[]> => {
   const checks = checksOf(tenet);
-  if (checks.length === 0 || !tenet.example) return [];
+  if (checks.length === 0 || !tenet.example) {
+    return [];
+  }
   const { fill } = projectOf(madeUp({}), { packs, folders });
   const files = Object.fromEntries(Object.entries(tenet.example).map(([file, text]) => [fill(file), fill(text)]));
   // Nothing but this tenet, so what another finds in the example is no matter.
   const alone = withNeeds(packs).map((pack) => ({ ...pack, tenets: [], needs: [] }));
   const config = { packs: alone, folders, tenets: [tenet] };
-  if (!checks.some(({ lint, job }) => lint !== undefined || job === 'types')) return difference(tenet, projectOf(madeUp(files), config), files);
+  if (!checks.some(({ lint, job }) => lint !== undefined || job === 'types')) {
+    return difference(tenet, projectOf(madeUp(files), config), files);
+  }
   const all = { 'tsconfig.json': TSCONFIG, ...files };
-  return onDisk(all, (root) => difference(tenet, projectOf({ ...madeUp(all), root }, config), files));
+  return onDisk(all, async (root) => difference(tenet, projectOf({ ...madeUp(all), root }, config), files));
 };

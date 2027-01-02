@@ -6,17 +6,26 @@ import { typeTenets } from './typeTenets';
 
 /** What the linter would say by itself, and here says nothing of, each for its reason. */
 const QUIET = {
-  'no-await-in-loop': 'off', // Awaiting one at a time is a choice: ordered writes, polling, commands that share a folder.
-  'oxc/no-map-spread': 'off', // Copying in a map callback is how code avoids mutating; the lists are small.
-  'no-underscore-dangle': 'off', // A leading _ marks an unused parameter, and build tools name globals this way.
-  'vitest/require-mock-type-parameters': 'off', // vi.fn() takes its type from where it's passed; spelling it out adds nothing.
-  'require-await': 'off', // A callback often has to return a promise, and `async` is the plain way to write one.
-  'typescript/require-await': 'off', // As require-await.
-  'import/no-unassigned-import': 'off', // A stylesheet or a polyfill is imported for its effect, and has no other way in.
-  'oxc/no-async-endpoint-handlers': 'off', // Express passes on a rejection by itself since version 5.
+  // Awaiting one at a time is a choice: ordered writes, polling, commands that share a folder.
+  'no-await-in-loop': 'off',
+  // Copying in a map callback is how code avoids mutating; the lists are small.
+  'oxc/no-map-spread': 'off',
+  // A leading _ marks an unused parameter, and build tools name globals this way.
+  'no-underscore-dangle': 'off',
+  // vi.fn() takes its type from where it's passed; spelling it out adds nothing.
+  'vitest/require-mock-type-parameters': 'off',
+  // A callback often has to return a promise, and `async` is the plain way to write one.
+  'require-await': 'off',
+  // As require-await.
+  'typescript/require-await': 'off',
+  // A stylesheet or a polyfill is imported for its effect, and has no other way in.
+  'import/no-unassigned-import': 'off',
+  // Express passes on a rejection by itself since version 5.
+  'oxc/no-async-endpoint-handlers': 'off',
   // A table of cases names its tests from its keys.
   'vitest/valid-title': ['error', { allowArguments: true }],
-  'typescript/consistent-return': 'off', // TypeScript's noImplicitReturns checks this, and an effect returns its cleanup on some paths only.
+  // TypeScript's noImplicitReturns checks this, and an effect returns its cleanup on some paths only.
+  'typescript/consistent-return': 'off',
 };
 /** Generator fakes needn't yield, helpers sit beside the cases that use them, and `expect(mail.send)` hands over a method without calling it. */
 const QUIET_IN_TESTS = {

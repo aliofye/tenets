@@ -1,27 +1,36 @@
 import { lint } from '../../checks';
 import type { Tenet } from '../../engine/types';
+import { allOn } from '../sources';
 
 /** Rules that name what JavaScript has for a thing people write out by hand. */
-const ARRAYS = ['unicorn/prefer-at', 'unicorn/prefer-array-some', 'unicorn/prefer-array-flat', 'unicorn/prefer-negative-index', 'typescript/prefer-find'];
-const TEXTS = ['unicorn/prefer-string-slice', 'unicorn/prefer-string-replace-all', 'unicorn/prefer-string-trim-start-end'];
+const ARRAYS = [
+  'unicorn/prefer-array-flat',
+  'unicorn/prefer-negative-index',
+  'typescript/prefer-find',
+  'unicorn/prefer-array-index-of',
+  'unicorn/no-unnecessary-array-flat-depth',
+  'unicorn/no-unnecessary-array-splice-count',
+  'unicorn/no-unnecessary-slice-end',
+  'unicorn/no-length-as-slice-end',
+  'unicorn/no-useless-collection-argument',
+];
+const TEXTS = ['unicorn/prefer-string-slice', 'unicorn/prefer-string-trim-start-end', 'unicorn/prefer-response-static-json'];
 const NUMBERS = [
   'unicorn/prefer-number-properties',
   'unicorn/prefer-math-min-max',
-  'unicorn/prefer-math-trunc',
   'unicorn/prefer-modern-math-apis',
   'unicorn/prefer-date-now',
   'unicorn/no-zero-fractions',
   'prefer-exponentiation-operator',
 ];
-const OBJECTS = ['prefer-object-has-own', 'prefer-object-spread', 'unicorn/prefer-object-from-entries', 'unicorn/new-for-builtins', 'unicorn/throw-new-error'];
+const OBJECTS = ['prefer-object-spread', 'unicorn/prefer-object-from-entries', 'unicorn/new-for-builtins', 'unicorn/prefer-reflect-apply'];
 const QUESTIONS = [
   'unicorn/no-instanceof-array',
   'unicorn/no-typeof-undefined',
   'unicorn/prefer-logical-operator-over-ternary',
   'logical-assignment-operators',
 ];
-const PAGES = ['unicorn/prefer-dom-node-append', 'unicorn/prefer-dom-node-remove'];
-const ALL = [...ARRAYS, ...TEXTS, ...NUMBERS, ...OBJECTS, ...QUESTIONS, ...PAGES, 'unicorn/prefer-optional-catch-binding'];
+const ALL = [...ARRAYS, ...TEXTS, ...NUMBERS, ...OBJECTS, ...QUESTIONS, 'unicorn/prefer-dom-node-remove', 'unicorn/prefer-optional-catch-binding'];
 
 const example = `declare const list: string[];
 declare const text: string;
@@ -30,7 +39,14 @@ declare const order: { name?: string; total: number };
 declare const page: { item: HTMLElement };
 
 export const last = list[list.length - 1]; // ✗
-export const isIn = list.filter((one) => one === text).length > 0; // ✗
+export const at = list.findIndex((one) => one === text); // ✗
+export const level = [list].flat(1); // ✗
+export const rest = list.slice(1, list.length); // ✗
+export const tail = list.slice(1, Infinity); // ✗
+export const cut = () => list.splice(1, list.length); // ✗
+export const none = new Set([]); // ✗
+export const answer = () => new Response(JSON.stringify(order)); // ✗
+export const applied = (run: () => void) => run.apply(null, []); // ✗
 export const flat = [list].reduce((all, one) => all.concat(one), []); // ✗
 export const head = list.slice(0, list.length - 1); // ✗
 export const first = list.filter((one) => one === text)[0]; // ✗
@@ -39,7 +55,6 @@ export const spaced = text.replace(/-/g, ' '); // ✗
 export const trimmed = text.trimLeft(); // ✗
 export const parsed = parseInt(text, 10); // ✗
 export const capped = count > 100 ? 100 : count; // ✗
-export const whole = count | 0; // ✗
 export const size = Math.sqrt(count ** 2 + order.total ** 2); // ✗
 export const now = new Date().getTime(); // ✗
 export const rate = 1.0; // ✗
@@ -59,7 +74,6 @@ export const fill = () => {
   order.name = order.name ?? 'nobody'; // ✗
 };
 export const show = (item: HTMLElement) => {
-  page.item.appendChild(item); // ✗
   item.parentNode?.removeChild(item); // ✗
 };
 export const isJson = () => {
@@ -77,6 +91,11 @@ export const builtIns: Tenet = {
   says: 'What JavaScript has a word for is not written out by hand',
   why: 'The word says what is meant, and what is written out has to be worked out, and can be one off',
   how: 'For example `list.at(-1)`, `text.replaceAll(…)`, `Number.parseInt`, `Math.min`, `{ ...order }`. Most are put right by `bun lint --fix -c node_modules/.tenets/lint.json`',
-  check: lint(Object.fromEntries(ALL.map((rule) => [rule, 'error']))),
+  check: [
+    lint(allOn(...ALL)),
+    // What TypeScript knows only from that year on.
+    lint(allOn('unicorn/prefer-string-replace-all'), { lib: 2021 }),
+    lint(allOn('unicorn/prefer-at', 'prefer-object-has-own'), { lib: 2022 }),
+  ],
   example: { 'byHand.ts': example },
 };

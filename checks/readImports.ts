@@ -6,7 +6,12 @@ import type { Repo } from '../engine/types';
  * An import in a module: a relative one as the path it reaches from the project's top, a package by its name. `values` names
  * what it takes as values, not types: `default`, `*` for all of it or a dynamic import, and each name.
  */
-export type Import = { target: string; line: number; typeOnly: boolean; values: string[] };
+export interface Import {
+  target: string;
+  line: number;
+  typeOnly: boolean;
+  values: string[];
+}
 
 const parts = (text: string): string[] =>
   text
@@ -16,17 +21,22 @@ const parts = (text: string): string[] =>
 
 /** What an import's clause (between `import` and `from`) takes as values. */
 const valuesOf = (clause: string, typeOnly: boolean): string[] => {
-  if (typeOnly) return [];
+  if (typeOnly) {
+    return [];
+  }
   const outside = parts(clause.replace(/\{[^}]*\}/, '')).map((part) => (part.startsWith('*') ? '*' : 'default'));
-  const inside = parts(/\{([^}]*)\}/.exec(clause)?.[1] ?? '').filter((part) => !part.startsWith('type '));
+  const inside = parts(/\{(?<named>[^}]*)\}/.exec(clause)?.groups?.named ?? '').filter((part) => !part.startsWith('type '));
   return [...outside, ...inside.map((part) => part.split(/\s+as\s+/)[0] ?? part)];
 };
 
-const STATEMENT = /^[ \t]*(?:import|export)(\s+type)?\b([^;'"`=()]*?)\bfrom\s*(['"])([^'"\n]+)\3/gm;
-const SIDE_EFFECT = /^[ \t]*import\s*(['"])([^'"\n]+)\1/gm;
-const DYNAMIC = /\b(?:import|require)\(\s*(['"])([^'"\n]+)\1\s*\)/g;
+const STATEMENT = /^[ \t]*(?:import|export)(?<type>\s+type)?\b(?<clause>[^;'"`=()]*?)\bfrom\s*(?<quote>['"])(?<from>[^'"\n]+)\k<quote>/gm;
+const SIDE_EFFECT = /^[ \t]*import\s*(?<quote>['"])(?<from>[^'"\n]+)\k<quote>/gm;
+const DYNAMIC = /\b(?:import|require)\(\s*(?<quote>['"])(?<from>[^'"\n]+)\k<quote>\s*\)/g;
 
-type Alias = { start: string; to: string };
+interface Alias {
+  start: string;
+  to: string;
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
@@ -43,9 +53,13 @@ export const aliasesIn = (tsconfig: string | null, folder = '.'): Alias[] => {
 
 /** What an import's words reach, from the file they are in. */
 const reached = (file: string, words: string, aliases: Alias[]): string => {
-  if (words.startsWith('.')) return normalize(join(dirname(file), words));
+  if (words.startsWith('.')) {
+    return normalize(join(dirname(file), words));
+  }
   const alias = aliases.find(({ start }) => words.startsWith(start));
-  if (alias) return normalize(alias.to + words.slice(alias.start.length));
+  if (alias) {
+    return normalize(alias.to + words.slice(alias.start.length));
+  }
   // Without a tsconfig.json that says, `@/` is the app's own folder, as shadcn and Vite set it up.
   return words.replace(/^@\//, `${file.split('/')[0] ?? ''}/`);
 };
@@ -63,13 +77,18 @@ export const importsOf = (file: string, source: string, aliases: Alias[] = []): 
   return [...statements, ...whole].map((found) => ({ ...found, target: reached(file, found.target, aliases) }));
 };
 
-type Known = { aliases: Map<string, Alias[]>; imports: Map<string, Import[]> };
+interface Known {
+  aliases: Map<string, Alias[]>;
+  imports: Map<string, Import[]>;
+}
 const known = new WeakMap<Repo, Known>();
 
 /** The short forms that hold in a folder: those of the nearest tsconfig.json with any, as each package of a monorepo has its own. */
 const aliasesAt = (repo: Repo, aliases: Known['aliases'], folder: string): Alias[] => {
   const before = aliases.get(folder);
-  if (before) return before;
+  if (before) {
+    return before;
+  }
   const own = aliasesIn(repo.read(join(folder, 'tsconfig.json')), folder);
   const found = own.length > 0 || folder === '.' ? own : aliasesAt(repo, aliases, dirname(folder));
   aliases.set(folder, found);

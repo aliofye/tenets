@@ -7,7 +7,9 @@ import type { Files } from '../engine/types';
 import { addHooks, refreshHooks, removeHooks } from './hooks';
 
 const home = mkdtempSync(join(tmpdir(), 'tenets-hooks-'));
-afterAll(() => rmSync(home, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(home, { recursive: true, force: true });
+});
 
 const repoWith = (files: Files) => {
   const root = mkdtempSync(join(home, 'repo-'));
@@ -18,7 +20,9 @@ const repoWith = (files: Files) => {
     writeFileSync(join(root, file), text, { mode: 0o755 });
   };
   git('init', '-q');
-  for (const [file, text] of Object.entries(files)) write(file, text);
+  for (const [file, text] of Object.entries(files)) {
+    write(file, text);
+  }
   return { root, git, write, read: (file: string) => readFileSync(join(root, file), 'utf8'), has: (file: string) => existsSync(join(root, file)) };
 };
 
@@ -95,7 +99,9 @@ it('adds nothing to a Husky hook that is no shell script or leaves early, and fi
   const files = { '.husky/commit-msg': '#!/usr/bin/env node\nconsole.log(1);\n', '.husky/pre-push': 'npm test\nexit 0\n# done\n' };
   const { root, read } = repoWith(files);
   expect(addHooks(root)).toEqual(['.husky/commit-msg', '.husky/pre-push']);
-  for (const [file, text] of Object.entries(files)) expect(read(file)).toBe(text);
+  for (const [file, text] of Object.entries(files)) {
+    expect(read(file)).toBe(text);
+  }
   const later = repoWith({});
   addHooks(later.root);
   refreshHooks(later.root);
@@ -116,7 +122,7 @@ it('sees hooks of its own from a worktree too, and says when git runs others', (
     mkdirSync(join(tree, '.githooks'));
     writeFileSync(join(tree, '.githooks/pre-push'), 'node_modules/.bin/tenets check\n');
     refreshHooks(tree);
-    expect(log.mock.calls.flat().join()).toContain('so nothing checks a commit');
+    expect(log.mock.calls.flat().join(',')).toContain('so nothing checks a commit');
     expect(git('config', 'core.hooksPath').stdout).toBe('');
   } finally {
     log.mockRestore();

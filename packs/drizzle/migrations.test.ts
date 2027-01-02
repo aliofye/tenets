@@ -7,7 +7,9 @@ import { editedMigrations } from './migrations';
 
 const roots: string[] = [];
 afterAll(() => {
-  for (const root of roots) rmSync(root, { recursive: true, force: true });
+  for (const root of roots) {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 /** A repo of its own, with what a test does to it and what is then found. */
@@ -22,7 +24,9 @@ const repo = () => {
       mkdirSync(dirname(join(root, file)), { recursive: true });
       writeFileSync(join(root, file), text);
     },
-    remove: (file: string) => rmSync(join(root, file)),
+    remove: (file: string) => {
+      rmSync(join(root, file));
+    },
     commit: (message: string) => {
       git('add', '-A');
       git('commit', '-qm', message);
@@ -34,7 +38,9 @@ const repo = () => {
 
 it('finds a migration that is out and changed or gone, and lets new ones and the journal be', () => {
   const { write, remove, commit, push, edited } = repo();
-  for (const file of ['0000_one.sql', '0001_two.sql', 'meta/_journal.json']) write(`drizzle/${file}`, 'first');
+  for (const file of ['0000_one.sql', '0001_two.sql', 'meta/_journal.json']) {
+    write(`drizzle/${file}`, 'first');
+  }
   commit('first');
   write('drizzle/0000_one.sql', 'not out yet, so it may change');
   expect(edited()).toEqual([]);
@@ -53,10 +59,14 @@ it('finds a migration that is out and changed or gone, and lets new ones and the
 
 it('lets `drizzle-kit up` move a migration to a folder of its own, and no other move', () => {
   const { write, remove, commit, push, edited } = repo();
-  for (const file of ['0000_one.sql', '0001_two.sql', '0002_three.sql']) write(`drizzle/${file}`, `create ${file}`);
+  for (const file of ['0000_one.sql', '0001_two.sql', '0002_three.sql']) {
+    write(`drizzle/${file}`, `create ${file}`);
+  }
   commit('first');
   push();
-  for (const file of ['0000_one.sql', '0001_two.sql', '0002_three.sql']) remove(`drizzle/${file}`);
+  for (const file of ['0000_one.sql', '0001_two.sql', '0002_three.sql']) {
+    remove(`drizzle/${file}`);
+  }
   write('drizzle/20260101120000_one/migration.sql', 'create 0000_one.sql');
   write('drizzle/20260101120001_two/migration.sql', 'changed on the way');
   write('drizzle/0002_renamed.sql', 'create 0002_three.sql');
@@ -67,7 +77,9 @@ it('lets `drizzle-kit up` move a migration to a folder of its own, and no other 
 const withSnapshots = () => {
   const made = repo();
   const migrate = (name: string) => {
-    for (const file of ['migration.sql', 'snapshot.json']) made.write(`drizzle/${name}/${file}`, name);
+    for (const file of ['migration.sql', 'snapshot.json']) {
+      made.write(`drizzle/${name}/${file}`, name);
+    }
   };
   migrate('1_one');
   migrate('2_two');

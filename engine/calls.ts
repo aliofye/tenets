@@ -7,13 +7,21 @@ const DEPTH: Record<string, number> = { '(': 1, '[': 1, '{': 1, ')': -1, ']': -1
 const LONGEST = 4000;
 
 /** A call in some code: the line it starts on, what it is given, and the code that follows it. */
-export type Call = { line: number; args: string[]; after: string };
+export interface Call {
+  line: number;
+  args: string[];
+  after: string;
+}
 
 const read = (code: string): { args: string[]; length: number } => {
   const walk = [...code.matchAll(PART)].reduce(
     ({ depth, args, length }, { 0: part }) => {
-      if (depth < 0) return { depth, args, length };
-      if (depth === 0 && part === ',') return { depth, args: [...args, ''], length: length + 1 };
+      if (depth < 0) {
+        return { depth, args, length };
+      }
+      if (depth === 0 && part === ',') {
+        return { depth, args: [...args, ''], length: length + 1 };
+      }
       const next = depth + (DEPTH[part] ?? 0);
       return { depth: next, args: next < 0 ? args : [...args.slice(0, -1), `${args.at(-1) ?? ''}${part}`], length: length + part.length };
     },

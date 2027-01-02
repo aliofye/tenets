@@ -1,6 +1,6 @@
 import type { Check, FilePattern, Where } from '../engine/types.js';
 /** What modules may import, in the words of ESLint's `no-restricted-imports`. */
-export type ImportRule = {
+export interface ImportRule {
     /** The modules it is about: all of them when not said, so `ignores` then names the only ones that may. */
     files?: Where;
     /** Those among them it isn't about. */
@@ -13,7 +13,7 @@ export type ImportRule = {
     importNames?: string[];
     /** What types may come from all the same, or `true` for anything. */
     allowTypeImports?: FilePattern[] | true;
-};
+}
 /** Some modules never import others. */
 export declare const imports: (rule: ImportRule) => Check;
 /** A folder of code for more than one part of the project: a module only one part uses belongs to that part. */

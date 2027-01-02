@@ -20,6 +20,6 @@ export const test: Tool = {
       `--reporter-outfile=${report}`,
     ],
     only: (files) => ['bun', 'test', '--bail', ...files.map((file) => `./${file}`)],
-    run: ([, ...args], root, stop) => runBun(args, root, stop),
+    run: async ([, ...args], root, stop) => runBun(args, root, stop),
   }),
 };

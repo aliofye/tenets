@@ -13,7 +13,10 @@ export const appFolders = (app: 'web' | 'mobile'): Folders => ({
   [`${app}Stores`]: `{${app}}/stores`,
 });
 
-type App = { pack: string; app: 'web' | 'mobile' };
+interface App {
+  pack: string;
+  app: 'web' | 'mobile';
+}
 
 const unidirectional = ({ pack, app }: App): Tenet => ({
   id: `${pack}/unidirectional-imports`,

@@ -6,7 +6,7 @@ import { react } from '../react/pack';
 /** Expo knows which version of each package goes with its SDK. A project without it yet has nothing to ask. */
 const expoVersions: Check = {
   slow: true,
-  finds: (repo) => (/"expo"\s*:/.test(repo.read('package.json') ?? '') ? command(['bunx', 'expo', 'install', '--check']).finds(repo) : []),
+  finds: async (repo) => (/"expo"\s*:/.test(repo.read('package.json') ?? '') ? command(['bunx', 'expo', 'install', '--check']).finds(repo) : []),
 };
 
 const tenets: Tenet[] = [

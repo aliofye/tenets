@@ -9,7 +9,7 @@ const classesOf = ({ attributes }) => {
   return value?.type === 'Literal' ? String(value.value) : '';
 };
 
-const tooSmall = (classes) => classes.split(/\s+/).find((name) => Number(/^(?:size|h|w)-(\d+(?:\.\d+)?)$/.exec(name)?.[1] ?? 6) < 6);
+const tooSmall = (classes) => classes.split(/\s+/).find((name) => Number(/^(?:size|h|w)-(?<size>\d+(?:\.\d+)?)$/.exec(name)?.groups?.size ?? 6) < 6);
 
 export default {
   meta: {
@@ -20,7 +20,9 @@ export default {
     JSXOpeningElement: (node) => {
       const classes = PRESSED.has(node.name.name) ? classesOf(node) : '';
       const size = LARGER.test(classes) ? undefined : tooSmall(classes);
-      if (size) context.report({ node, messageId: 'small', data: { size } });
+      if (size) {
+        context.report({ node, messageId: 'small', data: { size } });
+      }
     },
   }),
 };

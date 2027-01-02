@@ -199,10 +199,10 @@ const tenets: Tenet[] = [
   },
 ];
 
-type TestingOptions = {
+interface TestingOptions {
   /** All of them together. */
   maxSeconds?: number;
-};
+}
 
 const fastRun = (maxSeconds: number): Tenet => ({
   id: 'testing/fast-test-run',

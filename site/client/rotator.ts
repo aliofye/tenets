@@ -12,7 +12,9 @@ export const shuffled = <Item>(items: Item[], chance: () => number): Item[] =>
 
 /** Names what breaks each tenet in turn, all of them before any comes again. It waits while the reader points at one. */
 export const startRotator = () => {
-  if (isStill()) return;
+  if (isStill()) {
+    return;
+  }
   const link = find<HTMLAnchorElement>('#sin');
   const first = link.hash.slice(1);
   const rest = shuffled(
@@ -22,7 +24,9 @@ export const startRotator = () => {
   const all = [...rest, [first, link.textContent] as const];
   const turn = { at: 0 };
   setInterval(() => {
-    if (document.hidden || link.matches(':hover, :focus')) return;
+    if (document.hidden || link.matches(':hover, :focus')) {
+      return;
+    }
     const [id, sin] = all[turn.at % all.length] ?? [first, ''];
     link.textContent = sin;
     link.href = `#${id}`;
