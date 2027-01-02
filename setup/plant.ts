@@ -73,7 +73,7 @@ const plannedProject = (root: string, packs: Pack[]) => projectOf(diskOf(root), 
 
 /**
  * Gives the project in `root` what these packs bring. In one that is there already, no file or setting of its own changes, but
- * for its package.json, which names Tenets, and AGENTS.md, which gets a part. Answers with the hooks it has of its own.
+ * for its package.json, which names Tenets, and AGENTS.md and CLAUDE.md, which get a part. Answers with the hooks it has of its own.
  */
 export const plant = async (root: string, asked: string[], fresh: boolean): Promise<string[]> => {
   const named = packsNamed(asked);

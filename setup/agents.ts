@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { guidesOf, MADE } from '../engine/guide';
 import type { Project } from '../engine/types';
@@ -45,9 +45,16 @@ export const tellAgents = (project: Project): string[] => {
   return [];
 };
 
-/** Has Claude Code read AGENTS.md too, in a project that tells it nothing yet. */
+/** Whether the two are one file, as where one is a link to the other. */
+const isOne = (root: string): boolean =>
+  [CLAUDE, AGENTS].every((name) => existsSync(join(root, name))) && realpathSync(join(root, CLAUDE)) === realpathSync(join(root, AGENTS));
+
+/** Has Claude Code read AGENTS.md too, unless its own file brings that in already. */
 export const tellClaude = (root: string) => {
-  if (read(root, CLAUDE) === undefined) writeFileSync(join(root, CLAUDE), withPart('', POINTER, MARKDOWN) ?? '');
+  const text = read(root, CLAUDE) ?? '';
+  if (/(?:^|\s)@(?:\.\/)?AGENTS\.md\b/.test(text) || isOne(root)) return;
+  const told = withPart(text, POINTER, MARKDOWN);
+  if (told !== undefined) writeFileSync(join(root, CLAUDE), told);
 };
 
 /** Takes Tenets' part out of a file, and the file with it when nothing of the project's is left. Answers with its name when someone changed the part. */
