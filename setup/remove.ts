@@ -6,13 +6,12 @@ import { MADE } from '../engine/guide';
 import { untellAgents } from './agents';
 import { removeHooks } from './hooks';
 import { changePackage, installerOf, installPackages, NAME, PREPARE, readPackage } from './install';
-import { OLD_PREPARES } from './migrations';
 import { withoutEntry } from './packageFile';
 import { unlinkSkills } from './skills';
 
 const CONFIG = 'tenets.config.ts';
 /** A script that does nothing but call Tenets. */
-const isOurs = (script: string): boolean => [PREPARE, ...OLD_PREPARES].includes(script) || /^(?:bunx |npx )?tenets [\w -]+$/.test(script);
+const isOurs = (script: string): boolean => script === PREPARE || /^(?:bunx |npx )?tenets [\w -]+$/.test(script);
 const COMMANDS = ['check', 'format', 'guide', 'link', 'review', 'rules', 'baseline', 'update', 'test', 'list', 'explain'];
 /** The scripts a package manager runs by itself, where a command that is gone fails each install. */
 const AT_INSTALL = new Set(['preinstall', 'install', 'postinstall', 'preprepare', 'prepare', 'postprepare']);

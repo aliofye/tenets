@@ -2,7 +2,8 @@
 
 > [!WARNING]
 > **Tenets is pre-alpha. Do not use it in production.** Any version may break what the last one did, and an update may turn a green
-> check red. Pin the version you use, and read the [changelog](CHANGELOG.md) before you take the next.
+> check red. There is no backwards compatibility: `bunx tenets update` takes you to the newest version, breaking changes included,
+> and migrates your project to it. Pin the version you use, and read the [changelog](CHANGELOG.md) before you take the next.
 
 Tenets is for people who build with AI agents. It keeps the code easy to change, so the tenth feature is as easy to add as the
 first: what recognised experts and the authors of your tools say good code is, taught to whoever writes it and checked as it

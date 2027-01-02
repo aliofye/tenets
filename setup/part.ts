@@ -13,8 +13,7 @@ const ABOUT = 'this part is from Tenets, and an update brings it up to date';
 export const MARKDOWN: Marks = {
   start: (id) => `<!-- tenets ${id}: ${ABOUT} -->`,
   end: '<!-- /tenets -->',
-  // The second way is how it began before parts had an id.
-  found: /<!-- tenets(?: (?<mark>[0-9a-f]{8}): [^\n]*|: `tenets add` writes this part) -->\r?\n(?<body>[\s\S]*?)\r?\n<!-- \/tenets -->/,
+  found: /<!-- tenets (?<mark>[0-9a-f]{8}): [^\n]* -->\r?\n(?<body>[\s\S]*?)\r?\n<!-- \/tenets -->/,
   laidOut: /[\s*_\\-]+/g,
 };
 
@@ -28,14 +27,14 @@ export const SHELL: Marks = {
 /** What a part says, but for the signs a formatter of such a file may change. */
 const idOf = (body: string, { laidOut }: Marks): string => createHash('sha256').update(body.replace(laidOut, '')).digest('hex').slice(0, 8);
 
-/** Where the part is, and whether someone changed it since Tenets wrote it. One from before parts had an id is taken for unchanged. */
+/** Where the part is, and whether someone changed it since Tenets wrote it. */
 const partIn = (text: string, marks: Marks): { start: number; end: number; isTheirs: boolean } | undefined => {
   const part = marks.found.exec(text);
   if (!part) {
     return undefined;
   }
-  const [whole, id, body = ''] = part;
-  return { start: part.index, end: part.index + whole.length, isTheirs: id !== undefined && id !== idOf(body, marks) };
+  const [whole, id = '', body = ''] = part;
+  return { start: part.index, end: part.index + whole.length, isTheirs: id !== idOf(body, marks) };
 };
 
 /** The text with this part in it: in place of the one there, or after the rest, which stays as it is. Nothing when someone changed the part: it is theirs then. */

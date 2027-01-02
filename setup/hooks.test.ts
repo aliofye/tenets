@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { Files } from '../engine/types';
 import { addHooks, refreshHooks, removeHooks } from './hooks';
+import { SHELL, withPart } from './part';
 
 const home = mkdtempSync(join(tmpdir(), 'tenets-hooks-'));
 afterAll(() => {
@@ -52,33 +53,14 @@ it('comes and goes without a trace', () => {
   expect([husky.read('.husky/pre-commit'), husky.has('.husky/pre-push')]).toEqual(['echo theirs', false]);
 });
 
-it('brings a hook from an older version up to date, and leaves one that is not its own or was changed', () => {
-  const old =
-    '#!/bin/sh\n# Runs every check, the tests too, before anything is pushed.\nunset $(git rev-parse --local-env-vars)\nexec node_modules/.bin/tenets check </dev/null\n';
-  const { root, read, write } = repoWith({ '.githooks/pre-push': old, '.githooks/pre-commit': '#!/bin/sh\nmake test\n' });
-  expect(refreshHooks(root)).toEqual([]);
-  const now = read('.githooks/pre-push');
-  expect(now).not.toContain('exec');
-  expect(now.match(/tenets check/g)).toHaveLength(1);
-  expect(addHooks(root)).toEqual(['.githooks/pre-commit']);
-  expect(read('.githooks/pre-commit')).toBe('#!/bin/sh\nmake test\n');
-  write('.githooks/pre-push', now.replace('tenets check', 'tenets check --quick'));
-  expect([refreshHooks(root), removeHooks(root)]).toEqual([['.githooks/pre-push'], ['.githooks/pre-push']]);
+it('leaves a hook that someone wrote, or that they changed, to the letter', () => {
+  const { root, read, write } = repoWith({ '.githooks/pre-commit': '#!/bin/sh\nnode_modules/.bin/tenets check --quick && npm run e2e\n' });
+  addHooks(root);
+  write('.githooks/pre-push', read('.githooks/pre-push').replace('tenets check', 'tenets check --quick'));
+  expect(refreshHooks(root)).toContain('.githooks/pre-push');
+  expect(removeHooks(root)).toEqual(['.githooks/pre-push']);
+  expect(read('.githooks/pre-commit')).toBe('#!/bin/sh\nnode_modules/.bin/tenets check --quick && npm run e2e\n');
   expect(read('.githooks/pre-push')).toContain('check --quick');
-});
-
-it('leaves what someone made of an old hook, to the letter', () => {
-  const own = ['if [ -z "$SKIP" ]; then\nnode_modules/.bin/tenets check --quick\nfi\n', 'node_modules/.bin/tenets check --quick && npm run e2e\n'];
-  for (const text of own.map((lines) => `#!/bin/sh\n${lines}`)) {
-    const { root, read } = repoWith({ '.githooks/pre-commit': text });
-    refreshHooks(root);
-    removeHooks(root);
-    expect(read('.githooks/pre-commit')).toBe(text);
-  }
-  const { root, read } = repoWith({ '.husky/pre-push': '# Runs e2e\nnode_modules/.bin/tenets check\n' });
-  refreshHooks(root);
-  removeHooks(root);
-  expect(read('.husky/pre-push')).toBe('# Runs e2e\n');
 });
 
 it('adds nothing where the project has hooks of its own, whoever put them there', () => {
@@ -120,7 +102,7 @@ it('sees hooks of its own from a worktree too, and says when git runs others', (
   const log = spyOn(console, 'log').mockImplementation(() => undefined);
   try {
     mkdirSync(join(tree, '.githooks'));
-    writeFileSync(join(tree, '.githooks/pre-push'), 'node_modules/.bin/tenets check\n');
+    writeFileSync(join(tree, '.githooks/pre-push'), withPart('', 'node_modules/.bin/tenets check', SHELL) ?? '');
     refreshHooks(tree);
     expect(log.mock.calls.flat().join(',')).toContain('so nothing checks a commit');
     expect(git('config', 'core.hooksPath').stdout).toBe('');

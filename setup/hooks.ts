@@ -23,20 +23,6 @@ else
   echo "Tenets is not installed here, so nothing was checked" >&2
 fi`;
 
-/** All that a hook ever ended in before its part was marked. Any other line is someone's own. */
-const OLD = new RegExp(
-  `(?:^# (?:${[
-    'Checks the commit message: `bun run guide` says how to write one',
-    'Checks the code, and runs the tests that import what changed, so what breaks a rule never lands',
-    'Runs the quick checks, so code that breaks a rule never lands',
-    'Runs every check, the tests too, before anything is pushed',
-    'Git tells a hook which repo it is in, which would send any git command of the tests to this one: forget it first',
-  ].join(
-    '|',
-  )})\\.\\n|^unset \\$\\(git rev-parse --local-env-vars\\)\\n)*^(?:exec )?node_modules/\\.bin/tenets (?:check(?: --quick)?|commit-msg "\\$1")(?: </dev/null)?\\n*(?![^])`,
-  'm',
-);
-
 /** Whether Husky has the project's git hooks. It points git at its own folder, so hooks anywhere else would never run. */
 const hasHusky = (root: string): boolean => existsSync(join(root, HUSKY));
 
@@ -58,7 +44,7 @@ const hooksIn = (root: string, folder: string): Hook[] =>
 const oursIn = (root: string) =>
   [OWN, HUSKY].flatMap((folder) => hooksIn(root, folder)).flatMap(({ text, ...hook }) => (text !== undefined && isOurs(text) ? [{ ...hook, text }] : []));
 
-const isOurs = (text: string): boolean => hasPart(text, SHELL) || OLD.test(text);
+const isOurs = (text: string): boolean => hasPart(text, SHELL);
 
 /** Whether what is put after this text would run, and as what it is: a hook may be in any language, or leave early. */
 const goesOn = (text: string): boolean => {
@@ -120,7 +106,7 @@ const turnOn = (root: string) => {
 /** Brings the hooks that are there up to date, and has git run them. Answers with those someone changed, which stay as they are. */
 export const refreshHooks = (root: string): string[] => {
   const kept = oursIn(root).flatMap(({ name, file, text, body }) => {
-    const now = withPart(text.replace(OLD, ''), body, SHELL);
+    const now = withPart(text, body, SHELL);
     if (now === undefined) {
       return [name];
     }
@@ -137,7 +123,7 @@ export const refreshHooks = (root: string): string[] => {
 /** Takes the hooks out, and what the project added to them stays. Answers with those someone changed, which stay whole. */
 export const removeHooks = (root: string): string[] => {
   const kept = oursIn(root).flatMap(({ name, file, text }) => {
-    const now = withoutPart(text.replace(OLD, ''), SHELL);
+    const now = withoutPart(text, SHELL);
     if (now === undefined) {
       return [name];
     }

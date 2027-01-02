@@ -6,6 +6,7 @@ it: read all three first.
 
 - `bun check` checks what Tenets holds to, and `bun run format` lays out the files.
 - A tenet that is new or stricter reaches every project that updates, so say in the commit what it finds and why.
+- **No backwards compatibility.** Tenets is pre-alpha. Every change is made the way it should be, and breaks what it has to: no shims, no aliases, no deprecation periods, no code for old versions or old formats, and no default that protects someone who might still rely on the old one. `tenets update` takes a project to the newest version, breaking changes included, and migrates it. What you rename or take out goes in `setup/migrations.ts`, for the version that does it, and entries for versions nobody is on are deleted.
 - Never loosen a tenet so that a project passes: the project is what changes.
 - This repo is public: nothing private to a project goes in it.
 

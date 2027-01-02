@@ -67,6 +67,8 @@ To try a change in another project first, run `bun pm pack` and set `TENETS_FROM
 2. Raise the version in `package.json` and in the two commands of the README, and commit.
 3. Push, wait for CI, and push a tag of the same name, such as `v0.4.0`. The push is stopped when the changelog says nothing of a tag on the last commit, and CI looks at every tag.
 
+**No backwards compatibility.** Tenets is pre-alpha. Every change is made the way it should be, and breaks what it has to: no shims, no aliases, no deprecation periods, no code for old versions or old formats, and no default that protects someone who might still rely on the old one. `tenets update` takes a project to the newest version, breaking changes included, and migrates it.
+
 When it takes out or renames a
 pack, a tenet, an option or a command, say so in `setup/migrations.ts` too: `tenets update` then does it in each project. This repo is public: nothing private to a
 project goes in it.

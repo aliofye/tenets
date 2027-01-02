@@ -15,3 +15,4 @@ Every change to Tenets is held to these. When two of them conflict, the one high
 8. **Strong defaults, easy to drop.** Each tenet names its source or says that it is an opinion. Opinions that help are on in a new project, and a project can turn them off.
 9. **The person decides about old code.** Tenets shows every problem in code that was there before it, and they choose what to fix now and what to record for later.
 10. **Fix the code, not the tenet.** A tenet changes only when it is wrong, never to let a project pass.
+11. **No backwards compatibility.** Tenets is pre-alpha: what is wrong is changed at once, without shims, aliases or support for old versions. `tenets update` takes a project to the newest version, breaking changes included, and migrates it.
