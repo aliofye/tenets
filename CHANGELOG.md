@@ -18,11 +18,12 @@ More is found than before, so an update may stop at code that passed. `bunx tene
 
 ### Fixed
 
-- `typescript/recommended-rules` reports casts to a narrower type, such as `x as unknown as Order`, methods taken off their object, functions that could be outside another, and generators without a `yield`. They were on, and what they found was lost.
+- `typescript/recommended-rules` reports casts to a narrower type, such as `x as unknown as Order`, methods taken off their object, functions that could be outside another (not in a component's file), and generators without a `yield`. They were on, and what they found was lost.
 - A commit is held to what is in it. A file staged with a mistake and put right only on disk went in with the mistake, and a file you never added could stop a commit. Where the two differ, a copy of what is staged is checked.
 - A command that is not there fails. `tenets chekc` printed the help and passed, so a typo in CI checked nothing.
 - `tenets add` points a `CLAUDE.md` you have already at `AGENTS.md`, in a marked part that `tenets remove` takes out. It used to skip it without a word. `tenets update` does the same once, for a project that has Tenets already.
 - `style/max-lines-per-function` counts right where there are emoji.
+- A lint rule for some folders holds only in those: one for `server/http/routes` also found `examples/server/http/routes`.
 
 ## 0.15.1
 

@@ -25,6 +25,8 @@ const QUIET_IN_TESTS = {
   'typescript/no-unsafe-type-assertion': 'off',
   'unicorn/consistent-function-scoping': 'off',
 };
+/** React's own guide keeps what a component does on an event inside it. */
+const QUIET_IN_COMPONENTS = { 'unicorn/consistent-function-scoping': 'off' };
 
 const projectTenets: Tenet[] = [
   {
@@ -33,7 +35,7 @@ const projectTenets: Tenet[] = [
     why: 'What they find is wrong, or likely to be',
     how: 'A line that must break a rule says why, in `// eslint-disable-next-line <rule> -- <reason>`',
     source: { name: 'Bun, Lint: Turn on a group of rules', url: 'https://bun.com/docs/lint#turn-on-a-group-of-rules' },
-    check: [lintRest(), lint(QUIET), lint(QUIET_IN_TESTS, { files: TESTS })],
+    check: [lintRest(), lint(QUIET), lint(QUIET_IN_TESTS, { files: TESTS }), lint(QUIET_IN_COMPONENTS, { files: ['**/*.tsx', '**/*.jsx'] })],
   },
   {
     id: 'typescript/no-unused-code',

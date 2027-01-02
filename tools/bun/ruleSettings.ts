@@ -28,7 +28,10 @@ export const ruleSettings = ({ tenets, off, repo }: Project): string => {
   // The linter brings some rules by itself, so those of a tenet that is off are turned off by name.
   const dropped = allOff(joined(lintOf(off.map(({ tenet }) => tenet)).filter(({ rules }) => !Object.keys(rules).some((rule) => rule in wide))));
   const some = all.filter((one) => !isWide(one));
-  const globs = (patterns: Where) => repo.where(patterns).flatMap((pattern) => globsOf(pattern).map((glob) => (glob.startsWith('**') ? glob : `**/${glob}`)));
+  // From the top of the project, and not in any folder that has one by the same name.
+  const top = repo.root.replaceAll(/[[\]{}*?!]/g, '?');
+  const globs = (patterns: Where) =>
+    repo.where(patterns).flatMap((pattern) => globsOf(pattern).map((glob) => (glob.startsWith('**') ? glob : `${top}/${glob}`)));
   const overrides = [
     ...some.map(({ rules, files = [] }) => ({ files: globs(files), rules })).filter((one) => one.files.length > 0),
     { files: TESTS, rules: allOff(joined(all.filter(({ ignoreTests }) => ignoreTests))) },

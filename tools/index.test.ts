@@ -9,7 +9,7 @@ import { diskOf, madeUp } from '../engine/repo';
 import { rulesOf } from '../engine/ruleList';
 import { runTool } from '../engine/runTool';
 import type { Files, Job, Pack } from '../engine/types';
-import { shadcn, style, testing } from '../packs';
+import { hono, shadcn, structure, style, testing } from '../packs';
 
 // What holds any tool that does one of these jobs, today's or the next. What a linter has to find is in the packs' examples.
 const PACKAGE = join(import.meta.dirname, '..');
@@ -55,6 +55,15 @@ describe.concurrent('the tool for', () => {
     );
     const casts = found.flat().filter(({ says }) => says.includes('no-unsafe-type-assertion'));
     expect(casts.map(({ file }) => file)).toEqual(['cast.ts']);
+  });
+
+  it('linting holds to a rule of some files only those, and lets a component keep its handlers inside', async () => {
+    const long = `export const route = () => {\n${Array.from({ length: 10 }, (_, at) => `  console.log(${at});\n`).join('')}};\n`;
+    const inside = "export const Hello = () => {\n  const hello = () => console.log('hello');\n  return hello;\n};\n";
+    const files = { 'server/http/routes/a.ts': long, 'examples/server/http/routes/a.ts': long, 'hello.tsx': inside, 'hello.ts': inside };
+    const { ask } = projectWith(files, [structure(), hono()]);
+    const found = (await ask('lint')).filter(({ says }) => /max-statements|function-scoping/.test(says));
+    expect(found.map(({ file = '' }) => file).toSorted()).toEqual(['hello.ts', 'server/http/routes/a.ts']);
   });
 
   it('unused code names a file, an export and a package', async () => {
